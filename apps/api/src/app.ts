@@ -10,7 +10,7 @@ import {
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
-import type { ApiKeyOwner, Store } from "@baret/store";
+import { type ApiKeyOwner, MAX_USAGE_DAYS, type Store } from "@baret/store";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
@@ -31,7 +31,7 @@ export interface ApiDeps {
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
-  store?: Pick<Store, "ping" | "findApiKey"> | null;
+  store?: Pick<Store, "ping" | "findApiKey" | "countCheck" | "usageOf"> | null;
 }
 
 /** Who sent a request: an owner key (BARET_API_KEYS), a managed key, or nobody (open API). */
@@ -195,6 +195,52 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   if (deps.market) await registerMarketWebhook(app, deps.market, sendError);
+
+  /**
+   * Usage metering (TP.4): a check is counted once it has been answered with a verdict (200),
+   * for a managed key. Counting runs after the answer is sent: a failure is logged, and never
+   * changes or delays a verdict.
+   */
+  app.addHook("onResponse", async (req, reply) => {
+    const store = deps.store;
+    const caller = req.caller;
+    if (!store || caller?.kind !== "managed" || reply.statusCode !== 200) return;
+    if (req.method !== "POST" || req.routeOptions.url !== "/v1/analyze") return;
+    const chain = (req.body as { chain?: unknown } | undefined)?.chain;
+    if (typeof chain !== "string") return;
+    try {
+      await store.countCheck(caller.id, chain);
+    } catch (err) {
+      req.log.error({ err, key: caller.prefix }, "usage not counted");
+    }
+  });
+
+  /** The caller's own usage, per UTC day and chain (managed keys only). */
+  app.get<{ Querystring: { days?: string } }>("/v1/usage", async (req, reply) => {
+    const caller = req.caller;
+    if (!deps.store) {
+      return sendError(reply, 503, "store_unavailable", "usage is not kept on this deployment");
+    }
+    if (caller?.kind !== "managed") {
+      return sendError(reply, 400, "managed_key_required", "usage is kept for managed keys only");
+    }
+    const days = req.query.days === undefined ? 30 : Number(req.query.days);
+    if (!Number.isInteger(days) || days < 1 || days > MAX_USAGE_DAYS) {
+      return sendError(reply, 400, "invalid_request", `days must be 1..${MAX_USAGE_DAYS}`);
+    }
+    try {
+      const rows = await deps.store.usageOf(caller.id, days);
+      return {
+        key: { prefix: caller.prefix, label: caller.label },
+        days,
+        total: rows.reduce((sum, r) => sum + r.checks, 0),
+        usage: rows,
+      };
+    } catch (err) {
+      req.log.error({ err }, "store unavailable during usage read");
+      return sendError(reply, 503, "store_unavailable", "usage could not be read");
+    }
+  });
 
   app.post("/v1/analyze", async (req, reply) => {
     try {

@@ -5,6 +5,7 @@
  *   pnpm --filter @baret/api keys create "<who it is for>"   prints the key once
  *   pnpm --filter @baret/api keys list
  *   pnpm --filter @baret/api keys revoke <id or prefix>
+ *   pnpm --filter @baret/api keys usage [id or prefix] [days]   checks per key (default 30 days)
  *
  * Against Render, use the database's external URL with `?sslmode=require` (the internal URL
  * only resolves inside Render).
@@ -37,8 +38,22 @@ try {
   } else if (command === "revoke" && arg) {
     const revoked = await store.revokeApiKey(arg);
     say(revoked.length === 0 ? `no live key matches ${arg}` : `revoked ${revoked[0]?.prefix}`);
+  } else if (command === "usage") {
+    const days = process.argv[4] ? Number(process.argv[4]) : 30;
+    const keys = (await store.listApiKeys()).filter(
+      (k) => arg === undefined || k.id === arg || k.prefix === arg,
+    );
+    if (keys.length === 0) say(`no key matches ${arg}`);
+    for (const k of keys) {
+      const rows = await store.usageOf(k.id, days);
+      const total = rows.reduce((sum, r) => sum + r.checks, 0);
+      say(`${k.prefix}  ${k.label}: ${total} checks in ${days} days`);
+      if (arg !== undefined) for (const r of rows) say(`  ${r.day}  ${r.chain}  ${r.checks}`);
+    }
   } else {
-    fail('usage: keys create "<label>" | keys list | keys revoke <id or prefix>');
+    fail(
+      'usage: keys create "<label>" | list | revoke <id or prefix> | usage [id or prefix] [days]',
+    );
     process.exitCode = 1;
   }
 } catch (err) {

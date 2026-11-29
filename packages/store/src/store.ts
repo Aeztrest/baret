@@ -9,6 +9,7 @@ import {
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { PgSql, type Sql } from "./sql.js";
+import { countCheck, type UsageRow, usageOf } from "./usage.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
 export class Store {
@@ -48,6 +49,15 @@ export class Store {
 
   revokeApiKey(idOrPrefix: string): Promise<ApiKeyRow[]> {
     return revokeApiKey(this.sql, idOrPrefix);
+  }
+
+  /** One check answered with a verdict, for a managed key. */
+  countCheck(keyId: string, chain: string, at: Date = new Date()): Promise<void> {
+    return countCheck(this.sql, keyId, chain, at);
+  }
+
+  usageOf(keyId: string, days: number, now: Date = new Date()): Promise<UsageRow[]> {
+    return usageOf(this.sql, keyId, days, now);
   }
 
   close(): Promise<void> {

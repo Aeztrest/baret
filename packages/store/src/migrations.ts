@@ -22,4 +22,19 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX api_keys_prefix ON api_keys (prefix);
     `,
   },
+  {
+    id: 2,
+    name: "usage_daily",
+    // One counter per managed key, chain (CAIP-2) and UTC day: what a plan limit and an
+    // invoice read. Owner and anonymous calls are not billed and are not counted here.
+    sql: `
+      CREATE TABLE usage_daily (
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        chain text NOT NULL,
+        day date NOT NULL,
+        checks integer NOT NULL CHECK (checks > 0),
+        PRIMARY KEY (key_id, day, chain)
+      );
+    `,
+  },
 ];
