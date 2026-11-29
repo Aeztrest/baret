@@ -75,7 +75,18 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Tables: `api_keys` (TP.3, §4), `usage_daily` (TP.4: one counter per managed key, chain and UTC day). Planned on it: plans and a log of every `/v1/analyze` call (TP.5, TP.7); a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Tables: `api_keys` (TP.3, §4), `usage_daily` (TP.4: one counter per managed key, chain and UTC day), `check_log` (TP.5, below). Planned on it: plans (TP.7).
+
+**Check log (TP.5, ADR-0016 §3).** Every `POST /v1/analyze` call, whatever its answer, is written to `check_log` after the answer is sent; a failed write is logged and never changes or delays a verdict. On when the store is open and `BARET_ENV` is not `production` (ADR-0016 §5: production waits for the privacy review, TP.13); set in `apps/api/src/main.ts`. A row holds:
+
+| Column | What |
+|---|---|
+| `at`, `duration_ms`, `request_id`, `engine_version` | when, how long the answer took, Fastify's request id, the engine that answered |
+| `caller`, `key_id` | `owner` / `managed` / `anonymous`; the managed key's id |
+| `status`, `decision` | the HTTP status; the verdict's decision when it is 200 |
+| `chain` | the body's `chain` as sent (may be one the API does not serve) |
+| `client_ip`, `user_agent`, `origin` | the client as `clientOf` resolves it (the same trust rules as the rate limit), raw (owner, 2026-11-29); the two headers as sent |
+| `request`, `response` | the body as received and the answer as sent (verdict or error envelope), as JSON; NUL characters become U+FFFD so a hostile body is still kept | Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

@@ -6,6 +6,7 @@ import {
   listApiKeys,
   revokeApiKey,
 } from "./api-keys.js";
+import { type CheckLogEntry, logCheck } from "./check-log.js";
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { PgSql, type Sql } from "./sql.js";
@@ -58,6 +59,11 @@ export class Store {
 
   usageOf(keyId: string, days: number, now: Date = new Date()): Promise<UsageRow[]> {
     return usageOf(this.sql, keyId, days, now);
+  }
+
+  /** One `/v1/analyze` call for the check log (TP.5). */
+  logCheck(entry: CheckLogEntry): Promise<void> {
+    return logCheck(this.sql, entry);
   }
 
   close(): Promise<void> {

@@ -76,6 +76,7 @@ const noKeys = {
   findApiKey: async () => null,
   countCheck: unused,
   usageOf: unused,
+  logCheck: unused,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
