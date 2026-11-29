@@ -68,10 +68,18 @@ async function start(
   return app;
 }
 
-const noKeys = { ping: async () => true, findApiKey: async () => null };
+const unused = async () => {
+  throw new Error("not in this test");
+};
+const noKeys = {
+  ping: async () => true,
+  findApiKey: async () => null,
+  countCheck: unused,
+  usageOf: unused,
+};
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
-  ping: async () => true,
+  ...noKeys,
   findApiKey: async (key: string) =>
     key === MANAGED
       ? { id: "0b6b9a4e-0000-4000-8000-000000000001", prefix: "bk_mmmmmmm", label: "pilot" }
@@ -175,6 +183,7 @@ describe("POST /v1/analyze", () => {
 
   it("answers 503, never lets the request through, when the store cannot be read", async () => {
     const down = {
+      ...noKeys,
       ping: async () => false,
       findApiKey: async () => {
         throw new Error("connection refused");

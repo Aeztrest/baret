@@ -17,6 +17,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | GET | `/health/ready` | Per enabled chain: RPC reachable, right chain, simulation mode; `store` (`ok` / `unreachable` / `off`, ADR-0016) — **built** (provider flags come with T1.7) | 1 |
 | GET | `/v1/chains` | Enabled chains and their capabilities (`docs/architecture/chain-adapters.md` §6) — **built** | 1 |
 | POST | `/v1/analyze` | One transaction / message → `Verdict` — **built** | 1 |
+| GET | `/v1/usage?days=` | The calling managed key's checks per UTC day and chain (`days` 1–90, default 30): `{ key: { prefix, label }, days, total, usage: [{ day, chain, checks }] }`. A check counts once it is answered with a verdict (200); counting runs after the answer and never changes or delays it. Owner keys and open calls are not counted (400 `managed_key_required`); no store → 503 `store_unavailable` — **built** (TP.4) | P |
 | GET | `/v1/policy/templates?chain=` | Templates filled for one chain — **built** | 1 |
 | POST | `/v1/market/webhook` | NEAR Agent Market events (ADR-0013): only when `NEAR_MARKET_TOKEN` and `NEAR_MARKET_WEBHOOK_SECRET` are set. Authenticated by the market's HMAC signature (`X-Market-Signature` over `<timestamp>.<raw body>`, timestamp within 5 min), not by API key; 401 otherwise. `hire.created` → 202 at once, then the brief is analysed in process and the verdict delivered; a repeated `X-Market-Delivery` → 200 `duplicate`; other events → 200 `ignored` — **built** | NEAR |
 | POST | `/v1/explain` | Plain-language explanation of a verdict this server returned (LLM; decision copied, never generated) | 2 |
@@ -51,7 +52,8 @@ One envelope: `{ "error": { "code", "message", "details"? } }`.
 | 400 | `invalid_request` | Body off schema, zero address, wrong chain id inside the transaction, … |
 | 400 | `chain_unsupported` | Chain unknown or not enabled on this deployment |
 | 401 / 402 | `unauthorized` / `payment_required` | No key when one is required, or a key that is unknown or revoked / no x402 payment (planned) |
-| 503 | `store_unavailable` | A managed key could not be checked because the store did not answer — **never let through** |
+| 503 | `store_unavailable` | A managed key could not be checked because the store did not answer — **never let through**; or usage could not be read |
+| 400 | `managed_key_required` | `/v1/usage` called with an owner key or no key |
 | 429 | `rate_limited`, `daily_limit` | Limits |
 | 503 | `rpc_unavailable` | The chain cannot be read or answers as another chain — **never a verdict** |
 | 503 | `<feature>_unavailable` | Optional feature not configured or its provider failed |
@@ -62,7 +64,7 @@ Clients treat any non-2xx as **Blocked** ("Can't reach Baret").
 
 - Development: open. Staging: open with IP limits. Production: `x-api-key` (required; refused at start-up without `BARET_API_KEYS`) or, later, x402 payment.
 - **Keys (built, TP.3; `apps/api/src/app.ts`):** a key is required when `BARET_API_KEYS` is set. Two kinds: **owner keys** (`BARET_API_KEYS`, for the owner and the bootstrap) and **managed keys** (`bk_` + 43 base64url characters, issued per customer, stored as a SHA-256 in the store's `api_keys` table, never in clear). A key that is sent is always checked, even when keys are not required, so a request is never counted under a key it does not hold: unknown or revoked → 401 `unauthorized`; the store cannot be read → 503 `store_unavailable` (fail-closed; an owner key still works). Health routes and the signed market webhook need no key. The request carries its caller (`owner`, or `managed` with the key's id, prefix and label) for usage and the check log (TP.4, TP.5).
-- **Issuing keys (owner):** `pnpm --filter @baret/api keys create "<who it is for>"` prints the key once; `keys list`; `keys revoke <id or prefix>` (a prefix that names two live keys revokes none). It uses `DATABASE_URL` (from `apps/api/.env` or the shell); against Render use the database's external URL with `?sslmode=require`. Code: `apps/api/src/keys-cli.ts`.
+- **Issuing keys (owner):** `pnpm --filter @baret/api keys create "<who it is for>"` prints the key once; `keys list`; `keys revoke <id or prefix>` (a prefix that names two live keys revokes none); `keys usage [id or prefix] [days]` (every key's total, or one key's days). It uses `DATABASE_URL` (from `apps/api/.env` or the shell); against Render use the database's external URL with `?sslmode=require`. Code: `apps/api/src/keys-cli.ts`.
 - Per-IP limit everywhere, per-key limit when a key is used, stricter per-route limits on LLM and write routes, daily budgets on anything that costs money (LLM calls, paid provider lookups).
 - CORS: explicit origin list per environment.
 - Before mainnet the per-IP bucket must be correct behind Render's proxy (Metropolis G-01: every visitor shared one bucket).
@@ -73,7 +75,7 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Tables: `api_keys` (TP.3, §4). Planned on it: usage, plans and a log of every `/v1/analyze` call (TP.4–TP.7); a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Tables: `api_keys` (TP.3, §4), `usage_daily` (TP.4: one counter per managed key, chain and UTC day). Planned on it: plans and a log of every `/v1/analyze` call (TP.5, TP.7); a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

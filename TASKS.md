@@ -88,7 +88,8 @@ Order is the order of work. Owner-only steps are marked (owner).
   → 2026-11-29: `packages/store` (`Sql`, `PgSql`, `migrate`, `Store`), API wiring (`DATABASE_URL`, migrate at boot, `/health/ready` `store`, close on shutdown); 10 store tests on PGlite (direct and through node-postgres over the wire), 2 API tests; a boot against an unreachable database refuses. Owner step still open: the staging database.
 - [x] **TP.3 Managed API keys** (from T2.10) — `api_keys` table (hashed key, prefix, label, plan, created, revoked); `pnpm keys:create` / `keys:revoke` for the owner; the API accepts a key from the store; a store that cannot be read → 503 `store_unavailable`. `BARET_API_KEYS` stays as the owner's bootstrap keys. Depends: TP.2.
   → 2026-11-29: migration 1 `api_keys` (SHA-256 only), store key methods, the API takes managed keys beside owner keys (a sent key is always checked; store down → 503 `store_unavailable`), `pnpm --filter @baret/api keys create|list|revoke` (run end to end against PGlite over TCP); 5 store tests, 4 API tests.
-- [ ] **TP.4 Usage metering** (from T2.10) — one counter per key, chain and day; `GET /v1/usage` for the caller's own key; `pnpm usage:report` for the owner. Depends: TP.3.
+- [x] **TP.4 Usage metering** (from T2.10) — one counter per key, chain and day; `GET /v1/usage` for the caller's own key; `pnpm usage:report` for the owner. Depends: TP.3.
+  → 2026-11-29: migration 2 `usage_daily`; a verdict (200) for a managed key is counted after the answer (a failed count is logged, the verdict unchanged); `GET /v1/usage`; the owner's report is `keys usage` in the same CLI (no separate `usage:report`). 3 store tests, 5 API tests on a real store (PGlite).
 - [ ] **TP.5 Check log** — every `/v1/analyze` call stored (ADR-0016 §3): request, verdict, key id, chain, timings, engine version, user agent, client IP (raw, owner 2026-11-29); staging only (ADR-0016 §5). A failed write never changes or delays a verdict. Depends: TP.2.
 - [ ] **TP.6 What the data holds** — `pnpm data:report`: checks per chain and decision, top finding codes, most-flagged addresses and contracts, distinct clients; and a section in `docs/architecture/api.md` listing every field collected and what it could feed (reputation, feed, reports). The owner's question of 2026-11-29: "what data can we collect". Depends: TP.5 and a few weeks of traffic.
 - [ ] **TP.7 Plans and limits** — `plans` table (Free 10k checks a month, Builder, Growth, Scale per `docs/PRODUCT.md` §4); over the plan → 429 `monthly_limit`; per-key per-minute limit. Depends: TP.4.
@@ -175,7 +176,8 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - [ ] **T2.7 `/v1/explain`, `/v1/policy/draft`, `/mcp`, `/v1/audit/*`** — depends D5; audit needs the Envio indexer (decide its location, porting plan §3).
 - [ ] **T2.8 `packages/agent-kit` (EVM) + CLI** — port; x402 buyer (EIP-3009).
 - [ ] **T2.9 Browser end-to-end tests** — Playwright: extension sign flow, two showcase scenarios.
-- [ ] **T2.10 Usage metering and API keys (moved forward from Phase 6)** — split on 2026-11-29 into TP.3 (keys) and TP.4 (metering); done when both are. — per-key usage counted per chain and per day, simple key issuance by the owner; no billing yet. Why: the first pilots (M7–9 in the business model, `docs/PRODUCT.md` §4) must show who used what. Depends: D6 (store) or a minimal Postgres.
+- [x] **T2.10 Usage metering and API keys (moved forward from Phase 6)** — split on 2026-11-29 into TP.3 (keys) and TP.4 (metering); done when both are. — per-key usage counted per chain and per day, simple key issuance by the owner; no billing yet. Why: the first pilots (M7–9 in the business model, `docs/PRODUCT.md` §4) must show who used what. Depends: D6 (store) or a minimal Postgres.
+  → done 2026-11-29 with TP.3 and TP.4.
 
 ## Phase 3 — Stellar
 
