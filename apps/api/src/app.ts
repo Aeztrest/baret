@@ -10,7 +10,7 @@ import {
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
-import type { Store } from "@baret/store";
+import type { ApiKeyOwner, Store } from "@baret/store";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
@@ -31,7 +31,16 @@ export interface ApiDeps {
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
-  store?: Pick<Store, "ping"> | null;
+  store?: Pick<Store, "ping" | "findApiKey"> | null;
+}
+
+/** Who sent a request: an owner key (BARET_API_KEYS), a managed key, or nobody (open API). */
+export type Caller = { kind: "owner" } | ({ kind: "managed" } & ApiKeyOwner);
+
+declare module "fastify" {
+  interface FastifyRequest {
+    caller: Caller | null;
+  }
 }
 
 /** The API's one error envelope (docs/architecture/api.md §3). */
@@ -92,15 +101,39 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     reply.header("content-security-policy", "default-src 'none'; frame-ancestors 'none'");
   });
 
-  // API keys: required when configured. Health stays open for uptime checks; the market's
-  // webhook carries no key but is signed, and is checked by its signature instead.
+  /**
+   * API keys (TP.3). A key is required when BARET_API_KEYS is set (production always). A key
+   * that is sent is always checked, required or not, so a caller is never counted under a key
+   * it does not hold: an owner key from BARET_API_KEYS, else a managed key from the store.
+   * A store that cannot be read answers 503 (fail-closed): never "unknown", never let through.
+   * Health stays open for uptime checks; the market's webhook is checked by its signature.
+   */
+  app.decorateRequest("caller", null);
   app.addHook("onRequest", async (req, reply) => {
-    if (config.apiKeys.length === 0 || req.url.startsWith("/health")) return;
+    if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
     const key = req.headers["x-api-key"];
-    if (typeof key !== "string" || !config.apiKeys.includes(key)) {
+    if (key === undefined) {
+      if (config.apiKeys.length === 0) return;
       return sendError(reply, 401, "unauthorized", "missing or unknown x-api-key");
     }
+    if (typeof key === "string" && config.apiKeys.includes(key)) {
+      req.caller = { kind: "owner" };
+      return;
+    }
+    if (typeof key === "string" && deps.store) {
+      try {
+        const owner = await deps.store.findApiKey(key);
+        if (owner) {
+          req.caller = { kind: "managed", ...owner };
+          return;
+        }
+      } catch (err) {
+        req.log.error({ err }, "store unavailable during key lookup");
+        return sendError(reply, 503, "store_unavailable", "the key could not be checked");
+      }
+    }
+    return sendError(reply, 401, "unauthorized", "missing or unknown x-api-key");
   });
 
   /**

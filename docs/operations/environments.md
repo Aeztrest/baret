@@ -32,7 +32,7 @@ Last verified: 2026-11-07
 | `CHAIN_NEAR_TESTNET_RPC_URL`, `CHAIN_NEAR_MAINNET_RPC_URL` | NEAR | JSON-RPC endpoint (staging: FastNEAR `https://test.rpc.fastnear.com` / `https://free.rpc.fastnear.com`; `rpc.<network>.near.org` is rate limited and answered in about 3 s on 2026-11-09, which made analyses time out); setting it serves the chain |
 | `CHAIN_<SLUG>_SPECULATIVE_URL` | Casper, no | speculative execution endpoint (if Phase 4 confirms one) |
 | `CHAIN_<SLUG>_INDEXER_URL` | no | indexer GraphQL for `/v1/audit/*` |
-| `BARET_API_KEYS` | production | comma-separated static keys |
+| `BARET_API_KEYS` | production | comma-separated owner keys (secret); set: every `/v1` request needs a key, an owner key or a managed key from the store (TP.3) |
 | `BARET_CORS_ORIGINS` | staging, production | comma-separated origins |
 | `BARET_RATE_LIMIT_PER_MINUTE` | no | per IP, default 120 |
 | `BARET_REQUEST_TIMEOUT_MS` | no | default 8000 |
@@ -43,7 +43,7 @@ Last verified: 2026-11-07
 | `NEAR_MARKET_TOKEN` | with the market webhook | the Baret agent's NEAR Agent Market token (`aat_…`, secret); set together with the next one or not at all (the API refuses to start with only one) |
 | `NEAR_MARKET_WEBHOOK_SECRET` | with the market webhook | the webhook signing secret from the agent's Edit page (`whsec_…`, 32+ characters, secret); both set: `POST /v1/market/webhook` exists (ADR-0013) |
 | `NEAR_MARKET_API` | no | the Agent Market API (default `https://market.near.ai`) |
-| `DATABASE_URL` | staging, production (from TP.3) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store, migrates at start-up and refuses to boot if that fails; `/health/ready` reports `store`. Empty: no store |
+| `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store, migrates at start-up and refuses to boot if that fails; `/health/ready` reports `store`. Empty: no store |
 | `BARET_ATTESTATION_KEY` | no | ed25519 key for signed verdicts (planned) |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
 | `CLEANVERSE_*` | no | compliance |
