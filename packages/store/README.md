@@ -1,6 +1,6 @@
 # @baret/store
 
-Status: **built** (2026-11-29): connection and migrations; the first tables come with TP.3 (API keys)
+Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3)
 
 The API's Postgres (ADR-0016): one Render Postgres per environment, reached only through this package. No chain code, no `@baret` dependency.
 
@@ -9,7 +9,8 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 | `src/sql.ts` | `Sql`: the store's whole view of a database (`query`, `exec`, `transaction`, `close`). `PgSql`: node-postgres pool with a timeout per query and per connection attempt. |
 | `src/migrate.ts` | `migrate`: applies pending migrations in one transaction under an advisory lock; refuses a database ahead of the code, a renamed migration, or a list with gaps. |
 | `src/migrations.ts` | `MIGRATIONS`: the schema, append only. |
-| `src/store.ts` | `Store` (`migrate`, `ping`, `close`), `openStore({ url, timeoutMs })`. Features add their methods here. |
+| `src/api-keys.ts` | Managed API keys (TP.3): `createApiKey` (`bk_` + 32 random bytes; only the SHA-256 is stored, the key is returned once), `findApiKey` (live keys only; throws, never null, when the database fails), `listApiKeys`, `revokeApiKey` (by id or prefix; an ambiguous prefix revokes none). |
+| `src/store.ts` | `Store` (`migrate`, `ping`, the key methods, `close`), `openStore({ url, timeoutMs })`. Features add their methods here. |
 | `src/testing/pglite.ts` | Tests only: a real Postgres in WebAssembly (PGlite) behind `Sql`, so every query is checked by Postgres without a server. `src/pg.test.ts` also runs `PgSql` (node-postgres) over the wire protocol against PGlite on a local port. |
 
 Every row read is parsed with a Zod schema before it leaves the package. `pnpm --filter @baret/store test` runs against PGlite; no database or Docker needed.

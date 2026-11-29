@@ -65,7 +65,7 @@ baret/
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |
 | `packages/engine` | `@baret/engine` | no — **built** | `createEngine`, `decide`; Metropolis parity tests | `docs/architecture/engine.md` |
 | `packages/providers` | `@baret/providers` | no | Optional data sources and LLM client | `docs/architecture/providers.md` |
-| `packages/store` | `@baret/store` | no — **built** (connection, migrations; tables come with TP.3–TP.5) | Postgres connection (node-postgres), SQL migrations under an advisory lock, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
+| `packages/store` | `@baret/store` | no — **built** (connection, migrations, API keys; usage and the check log come with TP.4–TP.5) | Postgres connection (node-postgres), SQL migrations under an advisory lock, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
 | `packages/guard` | `@baret/guard` | **yes** — **built** (0.2.0, not yet published) | Client for `/v1/analyze`, verdict helpers; re-exports `@baret/core` | `docs/architecture/sdk.md` |
 | `packages/agent-kit` | `@baret/agent-kit` | **yes** | `AgentWallet`, signers, x402 buyer, `baret` CLI | `docs/architecture/sdk.md` |
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |

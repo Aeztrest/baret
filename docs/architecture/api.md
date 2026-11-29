@@ -25,7 +25,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | POST | `/mcp` | Baret checks as MCP tools for agents | 2 |
 | POST | `/v1/analyze/batch` | Several requests, one answer each | 6 |
 | — | x402 paywall on `/v1/analyze` | Pay per check without an API key | 6 |
-| POST/GET | `/v1/keys` | Self-serve API keys and usage | 6 |
+| POST/GET | `/v1/keys` | Self-serve API keys (TP.9; keys are issued by the owner's CLI until then) | P |
 
 `/v1/analyze` body:
 
@@ -50,7 +50,8 @@ One envelope: `{ "error": { "code", "message", "details"? } }`.
 |---|---|---|
 | 400 | `invalid_request` | Body off schema, zero address, wrong chain id inside the transaction, … |
 | 400 | `chain_unsupported` | Chain unknown or not enabled on this deployment |
-| 401 / 402 | `unauthorized` / `payment_required` | No key and no x402 payment (when the API is not open) |
+| 401 / 402 | `unauthorized` / `payment_required` | No key when one is required, or a key that is unknown or revoked / no x402 payment (planned) |
+| 503 | `store_unavailable` | A managed key could not be checked because the store did not answer — **never let through** |
 | 429 | `rate_limited`, `daily_limit` | Limits |
 | 503 | `rpc_unavailable` | The chain cannot be read or answers as another chain — **never a verdict** |
 | 503 | `<feature>_unavailable` | Optional feature not configured or its provider failed |
@@ -59,7 +60,9 @@ Clients treat any non-2xx as **Blocked** ("Can't reach Baret").
 
 ## 4. Auth and limits
 
-- Development: open. Staging: open with IP limits. Production: `x-api-key` (static keys from env first, managed keys in Phase 6) or x402 payment.
+- Development: open. Staging: open with IP limits. Production: `x-api-key` (required; refused at start-up without `BARET_API_KEYS`) or, later, x402 payment.
+- **Keys (built, TP.3; `apps/api/src/app.ts`):** a key is required when `BARET_API_KEYS` is set. Two kinds: **owner keys** (`BARET_API_KEYS`, for the owner and the bootstrap) and **managed keys** (`bk_` + 43 base64url characters, issued per customer, stored as a SHA-256 in the store's `api_keys` table, never in clear). A key that is sent is always checked, even when keys are not required, so a request is never counted under a key it does not hold: unknown or revoked → 401 `unauthorized`; the store cannot be read → 503 `store_unavailable` (fail-closed; an owner key still works). Health routes and the signed market webhook need no key. The request carries its caller (`owner`, or `managed` with the key's id, prefix and label) for usage and the check log (TP.4, TP.5).
+- **Issuing keys (owner):** `pnpm --filter @baret/api keys create "<who it is for>"` prints the key once; `keys list`; `keys revoke <id or prefix>` (a prefix that names two live keys revokes none). It uses `DATABASE_URL` (from `apps/api/.env` or the shell); against Render use the database's external URL with `?sslmode=require`. Code: `apps/api/src/keys-cli.ts`.
 - Per-IP limit everywhere, per-key limit when a key is used, stricter per-route limits on LLM and write routes, daily budgets on anything that costs money (LLM calls, paid provider lookups).
 - CORS: explicit origin list per environment.
 - Before mainnet the per-IP bucket must be correct behind Render's proxy (Metropolis G-01: every visitor shared one bucket).
@@ -70,7 +73,7 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Planned on it: API keys, usage, plans and a log of every `/v1/analyze` call (TP.3–TP.5); a store that cannot be read during key lookup will answer 503 `store_unavailable`, and a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Tables: `api_keys` (TP.3, §4). Planned on it: usage, plans and a log of every `/v1/analyze` call (TP.4–TP.7); a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

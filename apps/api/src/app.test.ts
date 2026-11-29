@@ -68,6 +68,16 @@ async function start(
   return app;
 }
 
+const noKeys = { ping: async () => true, findApiKey: async () => null };
+const MANAGED = `bk_${"m".repeat(43)}`;
+const keyStore = {
+  ping: async () => true,
+  findApiKey: async (key: string) =>
+    key === MANAGED
+      ? { id: "0b6b9a4e-0000-4000-8000-000000000001", prefix: "bk_mmmmmmm", label: "pilot" }
+      : null,
+};
+
 const body = {
   chain: "eip155:10143",
   request: { kind: "call", tx: { from: USER } },
@@ -133,6 +143,52 @@ describe("POST /v1/analyze", () => {
     expect(ok.statusCode).toBe(200);
     expect((await a.inject({ url: "/health" })).statusCode).toBe(200);
   });
+
+  const analyze = (a: FastifyInstance, key?: string) =>
+    a.inject({
+      method: "POST",
+      url: "/v1/analyze",
+      payload: body,
+      headers: key === undefined ? {} : { "x-api-key": key },
+    });
+
+  it("takes a managed key from the store, beside the owner keys (TP.3)", async () => {
+    const a = await start(undefined, ["k1"], keyStore);
+    expect((await analyze(a, MANAGED)).statusCode).toBe(200);
+    expect((await analyze(a, "k1")).statusCode).toBe(200);
+    expect((await analyze(a, `bk_${"x".repeat(43)}`)).statusCode).toBe(401);
+    expect((await analyze(a)).statusCode).toBe(401);
+  });
+
+  it("checks a key that is sent even when keys are not required", async () => {
+    const a = await start(undefined, [], keyStore);
+    expect((await analyze(a)).statusCode).toBe(200);
+    expect((await analyze(a, MANAGED)).statusCode).toBe(200);
+    const wrong = await analyze(a, "not-a-key");
+    expect(wrong.statusCode).toBe(401);
+    expect(wrong.json().error.code).toBe("unauthorized");
+  });
+
+  it("refuses an unknown key when there is no store", async () => {
+    expect((await analyze(await start(), MANAGED)).statusCode).toBe(401);
+  });
+
+  it("answers 503, never lets the request through, when the store cannot be read", async () => {
+    const down = {
+      ping: async () => false,
+      findApiKey: async () => {
+        throw new Error("connection refused");
+      },
+    };
+    const a = await start(undefined, [], down);
+    const res = await analyze(a, MANAGED);
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("store_unavailable");
+    expect(res.body).not.toContain("refused");
+    // An owner key does not need the store.
+    await a.close();
+    expect((await analyze(await start(undefined, ["k1"], down), "k1")).statusCode).toBe(200);
+  });
 });
 
 describe("GET /health", () => {
@@ -187,13 +243,13 @@ describe("chains and templates", () => {
   });
 
   it("needs the store to answer when there is one (ADR-0016)", async () => {
-    const up = await (await start(undefined, [], { ping: async () => true })).inject({
+    const up = await (await start(undefined, [], { ...noKeys, ping: async () => true })).inject({
       url: "/health/ready",
     });
     expect(up.statusCode).toBe(200);
     expect(up.json().store).toBe("ok");
     await app?.close();
-    const down = await (await start(undefined, [], { ping: async () => false })).inject({
+    const down = await (await start(undefined, [], { ...noKeys, ping: async () => false })).inject({
       url: "/health/ready",
     });
     expect(down.statusCode).toBe(503);
