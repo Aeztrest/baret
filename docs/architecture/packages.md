@@ -65,7 +65,7 @@ baret/
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |
 | `packages/engine` | `@baret/engine` | no — **built** | `createEngine`, `decide`; Metropolis parity tests | `docs/architecture/engine.md` |
 | `packages/providers` | `@baret/providers` | no | Optional data sources and LLM client | `docs/architecture/providers.md` |
-| `packages/store` | `@baret/store` | no — planned (TP.2) | Postgres connection, SQL migrations, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
+| `packages/store` | `@baret/store` | no — **built** (connection, migrations; tables come with TP.3–TP.5) | Postgres connection (node-postgres), SQL migrations under an advisory lock, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
 | `packages/guard` | `@baret/guard` | **yes** — **built** (0.2.0, not yet published) | Client for `/v1/analyze`, verdict helpers; re-exports `@baret/core` | `docs/architecture/sdk.md` |
 | `packages/agent-kit` | `@baret/agent-kit` | **yes** | `AgentWallet`, signers, x402 buyer, `baret` CLI | `docs/architecture/sdk.md` |
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |
@@ -93,7 +93,7 @@ A package may import only from the packages in its row (plus external libraries 
 | `chains` | `core` | none |
 | `chain-<family>` | `core`, `chains` | its own family's library only (NEAR: `near-api-js`, `@near-js/*`) |
 | `providers` | `core` | none |
-| `store` | `core` | none |
+| `store` | none | none |
 | `engine` | `core`, `chains`, `providers`, `chain-*/engine` (through the registry only) | none |
 | `guard` | `core` | none |
 | `agent-kit` | `core`, `guard`, `chains`, `chain-*/wallet` | via adapters only |
@@ -105,7 +105,7 @@ A package may import only from the packages in its row (plus external libraries 
 | `demo-evm` | `core`, `chains` | the EVM libraries (viem, wagmi), like a real dApp (ADR-0010) |
 | `demo-near` | `core`, `chains`, `content`, `agent-market` (the Agent Market poller) | near-api-js (ADR-0010, ADR-0011) |
 | `agent-market` | `content` (finding words and simulation refusal reasons in the deliverable) | none |
-| `apps/api` | `engine`, `providers`, `chains`, `core`, `content`, `agent-market` (the market webhook), `chain-*/engine` (composition root: it builds the adapters) | none directly |
+| `apps/api` | `engine`, `providers`, `chains`, `core`, `content`, `agent-market` (the market webhook), `store` (ADR-0016), `chain-*/engine` (composition root: it builds the adapters) | none directly |
 | `apps/extension` | `wallet-core`, `guard`, `ui`, `content`, `chains`, `core`, `routes` | none directly |
 | `apps/web` | `guard`, `ui`, `web-ui`, `content`, `chains`, `core`, `wallet-core` (demo signing), `routes`, `demo-evm`, `demo-near` (its browser-safe entry: read-only vault view, `/near`) | none directly |
 

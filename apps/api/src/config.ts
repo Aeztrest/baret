@@ -63,6 +63,17 @@ const envSchema = z.object({
     .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
     .pipe(z.string().min(32, "must be the market's signing secret (32+ characters)").nullable()),
   NEAR_MARKET_API: z.string().url().default("https://market.near.ai"),
+  /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
+  DATABASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
+    .pipe(
+      z
+        .string()
+        .regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// URL")
+        .nullable(),
+    ),
 });
 
 export interface ChainEndpoints {
@@ -86,6 +97,8 @@ export interface ApiConfig {
   chains: ChainEndpoints[];
   /** Agent Market webhook settings; null when the webhook is off. */
   market: { token: string; webhookSecret: string; apiUrl: string } | null;
+  /** Postgres URL (ADR-0016); null: no store. */
+  databaseUrl: string | null;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): ApiConfig {
@@ -133,5 +146,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
             apiUrl: e.NEAR_MARKET_API,
           }
         : null,
+    databaseUrl: e.DATABASE_URL,
   };
 }

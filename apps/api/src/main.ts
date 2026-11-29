@@ -20,6 +20,7 @@ import {
 import { getDeployment, getShowcase, knownAddresses } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { createEngine } from "@baret/engine";
+import { openStore } from "@baret/store";
 
 import { buildApp } from "./app.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
@@ -112,9 +113,17 @@ const engine = createEngine({
   verdictTtlSeconds: config.verdictTtlSeconds,
 });
 
+// The store (ADR-0016). A migration that fails stops the boot: serving on a schema the code
+// does not match is worse than not serving.
+const store = config.databaseUrl
+  ? openStore({ url: config.databaseUrl, timeoutMs: config.requestTimeoutMs })
+  : null;
+const migrated = store ? await store.migrate() : [];
+
 const app = await buildApp({
   config,
   engine,
+  store,
   health: (chain) => (chain.family === "near" ? near : evm).health(chain),
   commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
   // A hire is analysed in process, by the same engine as /v1/analyze; any error is "no
@@ -134,6 +143,12 @@ if (engine.chains.length === 0) {
 app.log.info(
   config.market ? "Agent Market webhook on POST /v1/market/webhook" : "Agent Market webhook off",
 );
+if (store) {
+  app.addHook("onClose", () => store.close());
+  app.log.info({ migrated }, "store open");
+} else {
+  app.log.info("DATABASE_URL is empty: no store");
+}
 if (config.apiKeys.length === 0) {
   app.log.warn("BARET_API_KEYS is empty: /v1 endpoints are open. Set it before production.");
 }

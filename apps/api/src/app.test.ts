@@ -10,7 +10,7 @@ import { createEngine } from "@baret/engine";
 import type { FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { buildApp } from "./app.js";
+import { type ApiDeps, buildApp } from "./app.js";
 import { clientOf } from "./client.js";
 import { loadConfig } from "./config.js";
 
@@ -46,8 +46,10 @@ afterEach(async () => {
 async function start(
   answer: () => Promise<AdapterResult> = async () => clean,
   apiKeys: string[] = [],
+  store: ApiDeps["store"] = null,
 ) {
   app = await buildApp({
+    store,
     config: {
       logLevel: "silent",
       apiKeys,
@@ -181,6 +183,21 @@ describe("chains and templates", () => {
     const res = await (await start()).inject({ url: "/health/ready" });
     expect(res.statusCode).toBe(200);
     expect(res.json().chains[0]).toMatchObject({ chain: "eip155:10143", reachable: true });
+    expect(res.json().store).toBe("off");
+  });
+
+  it("needs the store to answer when there is one (ADR-0016)", async () => {
+    const up = await (await start(undefined, [], { ping: async () => true })).inject({
+      url: "/health/ready",
+    });
+    expect(up.statusCode).toBe(200);
+    expect(up.json().store).toBe("ok");
+    await app?.close();
+    const down = await (await start(undefined, [], { ping: async () => false })).inject({
+      url: "/health/ready",
+    });
+    expect(down.statusCode).toBe(503);
+    expect(down.json()).toMatchObject({ status: "not_ready", store: "unreachable" });
   });
 });
 
@@ -197,5 +214,13 @@ describe("loadConfig", () => {
     expect(() => loadConfig({ PORT: "abc" })).toThrow(/PORT/);
     expect(() => loadConfig({ BARET_ENV: "production" })).toThrow(/BARET_API_KEYS/);
     expect(loadConfig({ BARET_API_KEYS: "a, b" }).apiKeys).toEqual(["a", "b"]);
+  });
+
+  it("takes a postgres URL for the store and refuses anything else", () => {
+    expect(loadConfig({}).databaseUrl).toBeNull();
+    expect(loadConfig({ DATABASE_URL: " " }).databaseUrl).toBeNull();
+    const url = "postgresql://baret:pw@db.internal:5432/baret";
+    expect(loadConfig({ DATABASE_URL: url }).databaseUrl).toBe(url);
+    expect(() => loadConfig({ DATABASE_URL: "mysql://x" })).toThrow(/DATABASE_URL/);
   });
 });

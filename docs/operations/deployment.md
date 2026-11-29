@@ -19,6 +19,7 @@ Blueprint `render.yaml` at the repo root (pattern from `Baret-Metropolis/render.
 - Set up by the owner on 2026-11-07 (Render → New → Blueprint → `Aeztrest/baret`). Checked live the same day: `/health` reports the deployed commit (`517f94e` = `main`), `/health/ready` ready with trace on Monad testnet, security headers present; the drainer's sink and the NovaSwap drainer approval Blocked, a plain transfer Safe; `@baret/guard` from its packed tarball got the same answers.
 - Per-client rate limits behind Render: `BARET_PROXY_DIRECT_HOPS=3` in `render.yaml`, measured 2026-11-07 with `/health` `forwardedHops` (3 entries on a direct request; forged entries only add on the left) (T2.11).
 - `healthCheckPath: /health`. Secrets are `sync: false` and entered in the Render dashboard.
+- Store (ADR-0016): one Render Postgres per environment, Frankfurt, created by the owner in the dashboard (not in the blueprint, because it is a paid service); its internal URL goes into `DATABASE_URL`. Migrations run when the API starts (`packages/store`); a failed migration stops the deploy's boot, so Render keeps the previous instance. Staging database: not created yet (TP.2, owner).
 - Free plan sleeps (first request 30–60 s; Metropolis G-03). Warm it before demos or use a paid plan.
 
 ## 2. Vercel — `apps/web`

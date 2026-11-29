@@ -20,7 +20,7 @@ The API keeps no state: API keys are a fixed list in `BARET_API_KEYS`, the rate 
 
 - `ARCHITECTURE.md` §6 changes: the server now stores requests, including the policy a caller sends.
 - The owner creates and pays for the database on Render and sets `DATABASE_URL` (one per environment).
-- CI runs a Postgres service for `packages/store` tests.
+- `packages/store` tests run against PGlite (Postgres compiled to WebAssembly), directly and over the wire protocol through node-postgres, so CI and a laptop need no database server.
 - Retention, deletion on request and the legal basis are open until TP.13; until then the log grows without a limit (staging traffic is small).
 
 ## Alternatives considered
