@@ -37,4 +37,32 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 3,
+    name: "check_log",
+    // Every /v1/analyze call as received and as answered (ADR-0016 §3; owner, 2026-11-29:
+    // keep everything, raw, the client IP included; the privacy review TP.13 tunes it).
+    // chain and decision are copied out of the JSON so the data report can group on them.
+    sql: `
+      CREATE TABLE check_log (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        at timestamptz NOT NULL DEFAULT now(),
+        caller text NOT NULL CHECK (caller IN ('owner', 'managed', 'anonymous')),
+        key_id uuid REFERENCES api_keys (id),
+        status integer NOT NULL,
+        chain text,
+        decision text,
+        duration_ms integer NOT NULL,
+        engine_version text NOT NULL,
+        request_id text NOT NULL,
+        client_ip text,
+        user_agent text,
+        origin text,
+        request jsonb,
+        response jsonb
+      );
+      CREATE INDEX check_log_at ON check_log (at);
+      CREATE INDEX check_log_chain_at ON check_log (chain, at);
+    `,
+  },
 ];

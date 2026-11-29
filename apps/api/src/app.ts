@@ -31,7 +31,12 @@ export interface ApiDeps {
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
-  store?: Pick<Store, "ping" | "findApiKey" | "countCheck" | "usageOf"> | null;
+  store?: Pick<Store, "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck"> | null;
+  /**
+   * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
+   * privacy review (TP.13); the composition root decides.
+   */
+  checkLog?: boolean;
 }
 
 /** Who sent a request: an owner key (BARET_API_KEYS), a managed key, or nobody (open API). */
@@ -212,6 +217,61 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       await store.countCheck(caller.id, chain);
     } catch (err) {
       req.log.error({ err, key: caller.prefix }, "usage not counted");
+    }
+  });
+
+  /**
+   * The check log (TP.5): every /v1/analyze call as received and as answered, written after
+   * the answer is sent. A failed write is logged and never changes or delays a verdict.
+   */
+  const answers = new WeakMap<object, unknown>();
+  app.addHook("onSend", async (req, _reply, payload) => {
+    if (deps.checkLog && req.method === "POST" && req.routeOptions.url === "/v1/analyze") {
+      answers.set(req, payload);
+    }
+    return payload;
+  });
+  app.addHook("onResponse", async (req, reply) => {
+    const store = deps.store;
+    if (!store || !deps.checkLog) return;
+    if (req.method !== "POST" || req.routeOptions.url !== "/v1/analyze") return;
+    const parse = (raw: unknown) => {
+      if (typeof raw !== "string") return null;
+      try {
+        return JSON.parse(raw) as unknown;
+      } catch {
+        return null;
+      }
+    };
+    const request = req.body ?? null;
+    const response = parse(answers.get(req));
+    const field = (value: unknown, name: string) => {
+      const v = (value as Record<string, unknown> | null)?.[name];
+      return typeof v === "string" ? v : null;
+    };
+    const header = (name: string) => {
+      const v = req.headers[name];
+      return typeof v === "string" ? v : null;
+    };
+    const caller = req.caller;
+    try {
+      await store.logCheck({
+        caller: caller?.kind ?? "anonymous",
+        keyId: caller?.kind === "managed" ? caller.id : null,
+        status: reply.statusCode,
+        chain: field(request, "chain"),
+        decision: reply.statusCode === 200 ? field(response, "decision") : null,
+        durationMs: reply.elapsedTime,
+        engineVersion: ENGINE_VERSION,
+        requestId: req.id,
+        clientIp: clientOf(req, config.proxyTrust),
+        userAgent: header("user-agent"),
+        origin: header("origin"),
+        request,
+        response,
+      });
+    } catch (err) {
+      req.log.error({ err }, "check not logged");
     }
   });
 

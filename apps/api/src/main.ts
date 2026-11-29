@@ -124,6 +124,8 @@ const app = await buildApp({
   config,
   engine,
   store,
+  // ADR-0016 §5: no check log in production until the privacy review (TP.13).
+  checkLog: store !== null && config.env !== "production",
   health: (chain) => (chain.family === "near" ? near : evm).health(chain),
   commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
   // A hire is analysed in process, by the same engine as /v1/analyze; any error is "no
@@ -145,7 +147,7 @@ app.log.info(
 );
 if (store) {
   app.addHook("onClose", () => store.close());
-  app.log.info({ migrated }, "store open");
+  app.log.info({ migrated, checkLog: config.env !== "production" }, "store open");
 } else {
   app.log.info("DATABASE_URL is empty: no store");
 }

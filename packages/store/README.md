@@ -1,6 +1,6 @@
 # @baret/store
 
-Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4)
+Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4), check log (TP.5)
 
 The API's Postgres (ADR-0016): one Render Postgres per environment, reached only through this package. No chain code, no `@baret` dependency.
 
@@ -11,6 +11,7 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 | `src/migrations.ts` | `MIGRATIONS`: the schema, append only. |
 | `src/api-keys.ts` | Managed API keys (TP.3): `createApiKey` (`bk_` + 32 random bytes; only the SHA-256 is stored, the key is returned once), `findApiKey` (live keys only; throws, never null, when the database fails), `listApiKeys`, `revokeApiKey` (by id or prefix; an ambiguous prefix revokes none). |
 | `src/usage.ts` | Usage metering (TP.4): `countCheck` (one upsert per key, chain, UTC day), `usageOf` (the last 1–90 days, today included). |
+| `src/check-log.ts` | The check log (TP.5): `logCheck` writes one `/v1/analyze` call (columns: `docs/architecture/api.md` §6). |
 | `src/testing/` | exported as `@baret/store/testing` for the API's tests. |
 | `src/store.ts` | `Store` (`migrate`, `ping`, the key and usage methods, `close`), `openStore({ url, timeoutMs })`. Features add their methods here. |
 | `src/testing/pglite.ts` | Tests only: a real Postgres in WebAssembly (PGlite) behind `Sql`, so every query is checked by Postgres without a server. `src/pg.test.ts` also runs `PgSql` (node-postgres) over the wire protocol against PGlite on a local port. |
