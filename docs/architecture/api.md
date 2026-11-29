@@ -14,7 +14,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | Method | Path | Purpose | Phase |
 |---|---|---|---|
 | GET | `/health` | Liveness, running commit, `forwardedHops` (count of X-Forwarded-For entries, to set the proxy hops) — **built** | 1 |
-| GET | `/health/ready` | Per enabled chain: RPC reachable, right chain, simulation mode — **built** (provider flags come with T1.7) | 1 |
+| GET | `/health/ready` | Per enabled chain: RPC reachable, right chain, simulation mode; `store` (`ok` / `unreachable` / `off`, ADR-0016) — **built** (provider flags come with T1.7) | 1 |
 | GET | `/v1/chains` | Enabled chains and their capabilities (`docs/architecture/chain-adapters.md` §6) — **built** | 1 |
 | POST | `/v1/analyze` | One transaction / message → `Verdict` — **built** | 1 |
 | GET | `/v1/policy/templates?chain=` | Templates filled for one chain — **built** | 1 |
@@ -70,7 +70,7 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Decided 2026-11-29 (ADR-0016): a Render Postgres database per environment, reached through `packages/store`, will hold API keys, usage, plans and a log of every `/v1/analyze` call; a store that cannot be read during key lookup answers 503 `store_unavailable`, a failed log write never changes a verdict. Not built yet (TP.2–TP.5). Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock; a failure or a database ahead of the code stops the boot), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). Planned on it: API keys, usage, plans and a log of every `/v1/analyze` call (TP.3–TP.5); a store that cannot be read during key lookup will answer 503 `store_unavailable`, and a failed log write will never change a verdict. Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

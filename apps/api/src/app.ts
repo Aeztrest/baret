@@ -10,6 +10,7 @@ import {
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
+import type { Store } from "@baret/store";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
@@ -29,6 +30,8 @@ export interface ApiDeps {
   commit?: string | null;
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
+  /** The Postgres store (ADR-0016); absent: the API keeps no state. */
+  store?: Pick<Store, "ping"> | null;
 }
 
 /** The API's one error envelope (docs/architecture/api.md §3). */
@@ -113,13 +116,22 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     viaEdge: viaEdge(req, config.proxyTrust),
   }));
 
-  /** Ready when every served chain answers as the chain it should be. */
+  /** Ready when every served chain answers as the chain it should be, and the store, if any, answers. */
   app.get("/health/ready", async (_req, reply) => {
-    const chains = await Promise.all(
-      engine.chains.map(async (chain) => ({ chain: chain.id, ...(await deps.health(chain)) })),
-    );
-    const ready = chains.length > 0 && chains.every((c) => c.reachable && c.rightChain);
-    return reply.code(ready ? 200 : 503).send({ status: ready ? "ready" : "not_ready", chains });
+    const [chains, storeUp] = await Promise.all([
+      Promise.all(
+        engine.chains.map(async (chain) => ({ chain: chain.id, ...(await deps.health(chain)) })),
+      ),
+      deps.store ? deps.store.ping() : Promise.resolve(null),
+    ]);
+    const store = storeUp === null ? "off" : storeUp ? "ok" : "unreachable";
+    const ready =
+      chains.length > 0 &&
+      chains.every((c) => c.reachable && c.rightChain) &&
+      store !== "unreachable";
+    return reply
+      .code(ready ? 200 : 503)
+      .send({ status: ready ? "ready" : "not_ready", chains, store });
   });
 
   /** The chains this deployment serves and what each can do (chain-adapters.md §6). */

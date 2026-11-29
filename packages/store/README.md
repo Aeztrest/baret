@@ -1,0 +1,17 @@
+# @baret/store
+
+Status: **built** (2026-11-29): connection and migrations; the first tables come with TP.3 (API keys)
+
+The API's Postgres (ADR-0016): one Render Postgres per environment, reached only through this package. No chain code, no `@baret` dependency.
+
+| File | What |
+|---|---|
+| `src/sql.ts` | `Sql`: the store's whole view of a database (`query`, `exec`, `transaction`, `close`). `PgSql`: node-postgres pool with a timeout per query and per connection attempt. |
+| `src/migrate.ts` | `migrate`: applies pending migrations in one transaction under an advisory lock; refuses a database ahead of the code, a renamed migration, or a list with gaps. |
+| `src/migrations.ts` | `MIGRATIONS`: the schema, append only. |
+| `src/store.ts` | `Store` (`migrate`, `ping`, `close`), `openStore({ url, timeoutMs })`. Features add their methods here. |
+| `src/testing/pglite.ts` | Tests only: a real Postgres in WebAssembly (PGlite) behind `Sql`, so every query is checked by Postgres without a server. `src/pg.test.ts` also runs `PgSql` (node-postgres) over the wire protocol against PGlite on a local port. |
+
+Every row read is parsed with a Zod schema before it leaves the package. `pnpm --filter @baret/store test` runs against PGlite; no database or Docker needed.
+
+The API opens the store when `DATABASE_URL` is set and migrates at start-up (`apps/api/src/main.ts`); details in `docs/architecture/api.md` §6.

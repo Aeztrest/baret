@@ -45,6 +45,8 @@ const RULES = {
   "packages/demo-near": ["core", "chains", "content", "agent-market"],
   // Baret on NEAR Agent Market: shared by the API's webhook and the demo poller (TN.13).
   "packages/agent-market": ["content"],
+  // The API's Postgres (ADR-0016): no @baret dependency, no chain code.
+  "packages/store": [],
   // The API is the composition root: it builds each family's adapter (chain-*/engine).
   "apps/api": [
     "engine",
@@ -53,6 +55,7 @@ const RULES = {
     "core",
     "content",
     "agent-market",
+    "store",
     ...CHAIN_ADAPTERS,
   ],
   "apps/extension": ["wallet-core", "guard", "ui", "content", "chains", "core", "routes"],

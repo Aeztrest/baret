@@ -55,3 +55,7 @@ services:
         sync: false
       - key: NEAR_MARKET_WEBHOOK_SECRET
         sync: false
+      # The store (ADR-0016): the internal URL of the staging Render Postgres, which the
+      # owner creates by hand (a paid service, so it is not declared in this blueprint).
+      - key: DATABASE_URL
+        sync: false
