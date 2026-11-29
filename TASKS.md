@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-11-07
+Last updated: 2026-11-29
 
 The single task list for the project. Every session reads "Now" and "Waiting on a decision" first (`CLAUDE.md`). Rules:
 
@@ -13,18 +13,19 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 
 ## Now
 
-**NEAR HACKATHON week (2026-11-08 → 11-14)**: see the section below; Phase 2 pauses. Before it: Phase 1 done, Phase 2 web app ported up to the six demo sites. After the hackathon: T2.4 (`/docs`, `/partners`), T2.2/T2.3 (wallet-core, extension), T1.7 (providers). Owner-side Phase 0 items still open: T0.7, T0.8, T0.9, T0.12–T0.14.
+**Phase P — API SaaS (from 2026-11-29, ADR-0015, ADR-0016)**: Baret is sold as an API first; the extension waits (Later). Work goes task by task in the order of the Phase P section below, starting with TP.2 (`packages/store`). The NEAR HACKATHON is submitted (results pending). Phase 2 web work left that still matters for API customers: T2.4 `/docs`. Owner-side Phase 0 items still open: T0.7, T0.8, T0.9, T0.12–T0.14.
 
 ## Waiting on a decision (owner)
 
-Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
+Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
 | D4 | Domain(s) for web and API | — | decide before T2.5 |
 | D5 | LLM provider for `/v1/explain` and `/v1/policy/draft` | KIMI (legacy) / Qwen / Claude / none in v1 | decide before T2.7 |
-| D6 | Shared store for production (limits, caches, API keys) | Render Redis (Key Value) + Postgres / Upstash / Supabase | Render Key Value + Render Postgres: one vendor, one dashboard |
 | D7 | x402 settlement chain for Baret's own paid API | Base / Arc / Stellar | decide in Phase 6 with fee data |
+| D11 | How a customer signs up for a self-serve key (TP.9) | email magic link / GitHub login / owner issues keys by hand for now | decide before TP.9; by hand until the first ten customers |
+| D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | decide before TP.10; needs a company to invoice from (Q1 2027 milestone, `docs/PRODUCT.md` §4) |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
@@ -76,6 +77,27 @@ Owner decisions 2026-11-08 (hackathon notes K1, K2, K6, K7): this repository goe
   → 2026-11-09: engine part done (9 new tests, 3 new codes: `INTENTS_QUOTE_UNVERIFIED`, `NFT_TRANSFER_DETECTED`, `MULTI_TOKEN_TRANSFER_DETECTED`).
   → 2026-11-09: vault 0.2 written (34 unit tests: per-asset receivers, hourly buckets, owner rotation, `update_contract`, 0.1 → 0.2 `migrate`); demo: `.env.agent` by allowlist, `deploy-vault` deletes the vault key, `upgrade-vault` migrates and locks a 0.1 vault, `update-vault`, `verify-vault`; `/near` shows the contract version and the vault's key count; CI prints the wasm's NEAR code hash. Testnet migration of the demo vault: done 2026-11-09 (owner's yes): tx `6gXZFtCb…HVWC` deployed the CI wasm (code hash `7dwH3FLPYFYtPu8weFjuapSrVRveDcqDQQcDyN9xf6sS`, matches CI), migrated (receivers split per asset, spends kept) and deleted the vault key; the vault account holds 0 keys. Owner `update_contract` with the same wasm: tx `E9F2MCz1…UsBU`, state kept. Live runs after it: pay Safe and paid; over-limit, wrong-receiver, add-key Blocked and refused on chain with `--force`; `evm-pay` Safe on both chains, Monad tx `0x736dd215…9004`. `pnpm near:verify` 11/11; after the owner moved staging to FastNEAR, 14/14 with three Intents checks (honest Caution, hostile `INTENTS_RECIPIENT_MISMATCH`, forged `INTENTS_QUOTE_UNVERIFIED`), `pnpm intents-check` runs the same three. Staging answered 503 for some NEAR calls: rpc.testnet.near.org took about 3 s per call; the RPC client now retries once and reads in parallel, the registry and the demo default to FastNEAR, and staging's `CHAIN_NEAR_*_RPC_URL` should move to FastNEAR (owner, Render).
   → 2026-11-09: reviewer guide `docs/hackathon/near-2026.md` (why agentic payments need both lines of defence, claims → evidence, threat model, what was built in the window), `AGENTS.md`, a reviewer note at the top of `CLAUDE.md` (the owner-session rules do not apply to judges' agents), README rewritten around it; `pnpm near:verify` (11 live checks, no key; 9/11 before the vault migration, the two left are the ones it fixes); Agent Market worker resubmits a deliverable it could not send; `keep-warm.yml` pings staging every 10 min through November.
+
+## Phase P — API SaaS (ADR-0015, ADR-0016)
+
+Order is the order of work. Owner-only steps are marked (owner).
+
+- [x] **TP.1 Decide and plan the pivot** — ADR-0015 (API first, extension to Later), ADR-0016 (Render Postgres, check log), `docs/PRODUCT.md` revenue lines, this section.
+  → done 2026-11-29: both ADRs, PRODUCT.md §3–§5, ARCHITECTURE.md §6, api.md §6; D6 closed; T2.3 to Later; T2.10 split into TP.3 and TP.4.
+- [ ] **TP.2 `packages/store`** — chain-agnostic Postgres access: connection from `DATABASE_URL`, SQL migrations run at start-up, a Zod schema for every row read; CI job with a Postgres service. Done when: the API boots with and without `DATABASE_URL`, migrations are tested against a real Postgres in CI. (owner) create the staging database on Render and set `DATABASE_URL` on `baret-api-staging`.
+- [ ] **TP.3 Managed API keys** (from T2.10) — `api_keys` table (hashed key, prefix, label, plan, created, revoked); `pnpm keys:create` / `keys:revoke` for the owner; the API accepts a key from the store; a store that cannot be read → 503 `store_unavailable`. `BARET_API_KEYS` stays as the owner's bootstrap keys. Depends: TP.2.
+- [ ] **TP.4 Usage metering** (from T2.10) — one counter per key, chain and day; `GET /v1/usage` for the caller's own key; `pnpm usage:report` for the owner. Depends: TP.3.
+- [ ] **TP.5 Check log** — every `/v1/analyze` call stored (ADR-0016 §3): request, verdict, key id, chain, timings, engine version, user agent, client IP (raw, owner 2026-11-29); staging only (ADR-0016 §5). A failed write never changes or delays a verdict. Depends: TP.2.
+- [ ] **TP.6 What the data holds** — `pnpm data:report`: checks per chain and decision, top finding codes, most-flagged addresses and contracts, distinct clients; and a section in `docs/architecture/api.md` listing every field collected and what it could feed (reputation, feed, reports). The owner's question of 2026-11-29: "what data can we collect". Depends: TP.5 and a few weeks of traffic.
+- [ ] **TP.7 Plans and limits** — `plans` table (Free 10k checks a month, Builder, Growth, Scale per `docs/PRODUCT.md` §4); over the plan → 429 `monthly_limit`; per-key per-minute limit. Depends: TP.4.
+- [ ] **TP.8 `GET /v1/reputation`** — one address or contract → the signals the adapters already compute (NEAR counterparty signals, EVM reputation, blocklist flags) plus what the check log has seen; no verdict, codes and values only. Depends: TP.5.
+- [ ] **TP.9 Self-serve keys** — sign up, get a key, see usage on the web app. Depends: D11, TP.7, T2.4 `/docs`.
+- [ ] **TP.10 Billing** (replaces T6.3's checkout part) — paid plans through the provider chosen in D12; licence invoices stay by hand. Depends: D12, TP.7, the company.
+- [ ] **TP.11 x402 pay per check** (T6.3's x402 part) — `/v1/analyze` answers 402 with terms when there is no key; settlement on the chain chosen in D7. Depends: D7, TP.4.
+- [ ] **TP.12 Threat feed `GET /v1/threats`** — flagged indicators with evidence and confidence, for subscribers. Depends: TP.6, TP.13.
+- [ ] **TP.13 Privacy review** (before production logs checks or an outside customer's traffic is logged; with T6.6) — what the check log keeps and for how long, deletion on request, KVKK / GDPR basis, terms and privacy policy wording for derived data. (owner, with a lawyer).
+- [ ] **TP.14 Production** (with T6.2) — `baret-api` and its own database on Render, release from tag. (owner) the paid plans.
+- [ ] **TP.15 Web: API-first** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
 
 ## Phase 0 — Foundation
 
@@ -138,7 +160,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - [x] **T2.1 Port `packages/ui`, `packages/web-ui`, `packages/content`** — re-key finding codes (ADR-0006).
   → in progress: `packages/ui` ported 2026-11-07 (unchanged but for the network-colour comment and the test's Tailwind resolution; typecheck + Tailwind state test green). `content` shared strings ported 2026-11-07: findings re-keyed to v2 + 11 new entries, rules keyed by v2 paths (no hand-kept code lists), chain-neutral wording, copy linter in CI; x402 cap findings now carry `{asset}`. Page strings move with their apps. `web-ui` ported 2026-11-07: unchanged but for CheckBlocks, whose panel and "What changes" strings moved from Metropolis showcase/hub and wallet/sign into a new chain-neutral `shared/check` content; `content` re-exports `FindingCode`; the explain client stays (its `/v1/explain` route comes with T2.7). 76 web-ui + content tests green.
 - [ ] **T2.2 `packages/wallet-core` + `chain-evm` wallet side** — keyring with per-family derivation, check-then-sign.
-- [ ] **T2.3 `apps/extension`** — port; family flags; EVM accounts and provider; per-chain policy.
+- [ ] **T2.3 `apps/extension`** — moved to Later on 2026-11-29 (ADR-0015); kept here for its history.
 - [ ] **T2.4 `apps/web`** — port showcase (Monad scenarios), landing, install, `/agents`, developer portal from route schemas; chain filter.
   → in progress 2026-11-08: landing + not-found page ported with the build pipeline (prerender, heads, sitemap), `middleware.ts`, `vercel.json` (root `vercel.json` removed); `packages/routes` ported; landing copy rewritten for multichain (`content/src/web/home.content.ts`, **owner to review before production**). Showcase hub (`/showcase`) ported 2026-11-08: the six scenario cards now live in `content/src/web/hub.content.ts` (`sites`, each with its CAIP-2 chain) so the hub renders before the sites; the cards link to the pending demo paths. ADR-0010 (owner, 2026-11-08): demo-site chain code goes to `packages/demo-evm`; done the same day with the 18 demo addresses in the registry's `showcase` section (listed ones are known contracts in the API). Partners (owner, 2026-11-08): keep the providers Baret uses or plans to, drop the rest, and widen the page to Stellar and Casper. Live check of the 18 scenarios (`demo-evm` `verify`) against staging 2026-11-08: 16 agree; NovaSwap needed dUSDC listed (fixed). Demo kit ported 2026-11-08 (panel, frame, wallet in `demo-evm/wallet`, v2 verdict mapping; the Baret web wallet window dropped). The six demo sites ported 2026-11-08 (`/scrybe`, `/novaswap`, `/pixeldrop`, `/orbityield`, `/claimhub`, `/launchpad`; their copy in `content/src/web/<site>.content.ts`, sample answers moved to v2 codes and values). Not carried over: the Baret web wallet window paths and their tests; Scrybe's "pay with your wallet" calls `/api/demo/paywall`, which `apps/api` does not have yet (T2.13). Next, one PR each: `/docs`, `/partners`, then `/install` (after the extension, T2.3) and `/agents` (after agent-kit, T2.8). Each removes its path from `PENDING_PATHS`. Vercel project recreated by the owner 2026-11-08: https://baret-nine.vercel.app (production branch `main`, staging content); checked live: landing and 404 prerendered, sitemap/robots/canonical on that domain, `/api/health` through the rewrite answers with `viaEdge: true` (edge secret matches on both sides), security headers present, no console errors. Header and footer no longer link to the Metropolis site and wallet (usebaret.com, wallet.usebaret.com); the header action is Install. Domain choice (custom domain) open. → 2026-11-14 (owner): `usebaret.com` and its `www` redirect moved here from the Metropolis Vercel project; checked live: landing, `/near`, `/api/v1/analyze` through the rewrite; `wallet.usebaret.com` stays on Metropolis.
 - [ ] **T2.5 Staging deploy** — `render.yaml` (`baret-api-staging`), Vercel project for `apps/web`, staging domains. Depends: T0.9, D4.
@@ -151,7 +173,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - [ ] **T2.7 `/v1/explain`, `/v1/policy/draft`, `/mcp`, `/v1/audit/*`** — depends D5; audit needs the Envio indexer (decide its location, porting plan §3).
 - [ ] **T2.8 `packages/agent-kit` (EVM) + CLI** — port; x402 buyer (EIP-3009).
 - [ ] **T2.9 Browser end-to-end tests** — Playwright: extension sign flow, two showcase scenarios.
-- [ ] **T2.10 Usage metering and API keys (moved forward from Phase 6)** — per-key usage counted per chain and per day, simple key issuance by the owner; no billing yet. Why: the first pilots (M7–9 in the business model, `docs/PRODUCT.md` §4) must show who used what. Depends: D6 (store) or a minimal Postgres.
+- [ ] **T2.10 Usage metering and API keys (moved forward from Phase 6)** — split on 2026-11-29 into TP.3 (keys) and TP.4 (metering); done when both are. — per-key usage counted per chain and per day, simple key issuance by the owner; no billing yet. Why: the first pilots (M7–9 in the business model, `docs/PRODUCT.md` §4) must show who used what. Depends: D6 (store) or a minimal Postgres.
 
 ## Phase 3 — Stellar
 
@@ -188,6 +210,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 
 ## Later (backlog)
 
+- `apps/extension` (T2.3) and what depends on it: the extension parts of T2.6 and T2.9, T3.4, the provider in T4.4, T6.5 (ADR-0015, 2026-11-29).
 - Passkey web wallet per family (Stellar passkey-kit first; Mera on Monad).
 - MetaMask Agent Wallet plugin; Qwen agent reviewer; sealed on-chain settings; Chainlink CRE reputation oracle; Cleanverse settlement.
 - Signed verdict attestations (`Verdict.attestation`).
