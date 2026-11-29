@@ -70,7 +70,7 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Before production with more than one instance this moves to a shared store (decision pending, `TASKS.md`). Audit history comes from indexers, never from the API's memory.
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Decided 2026-11-29 (ADR-0016): a Render Postgres database per environment, reached through `packages/store`, will hold API keys, usage, plans and a log of every `/v1/analyze` call; a store that cannot be read during key lookup answers 503 `store_unavailable`, a failed log write never changes a verdict. Not built yet (TP.2–TP.5). Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

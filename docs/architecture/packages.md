@@ -25,6 +25,7 @@ baret/
 │   ├── agent-market/   Baret on NEAR Agent Market: brief → verdict, market client, webhook check (ADR-0013)
 │   ├── engine/         pipeline, universal detectors, policy evaluation
 │   ├── providers/      reputation, compliance, prices, LLM clients
+│   ├── store/          the API's Postgres: keys, usage, plans, check log (ADR-0016)
 │   ├── guard/          @baret/guard — public SDK (published)
 │   ├── agent-kit/      @baret/agent-kit — guarded agent wallet + CLI (published)
 │   ├── wallet-core/    keyring, sessions, the check-then-sign flow (no UI)
@@ -64,6 +65,7 @@ baret/
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |
 | `packages/engine` | `@baret/engine` | no — **built** | `createEngine`, `decide`; Metropolis parity tests | `docs/architecture/engine.md` |
 | `packages/providers` | `@baret/providers` | no | Optional data sources and LLM client | `docs/architecture/providers.md` |
+| `packages/store` | `@baret/store` | no — planned (TP.2) | Postgres connection, SQL migrations, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
 | `packages/guard` | `@baret/guard` | **yes** — **built** (0.2.0, not yet published) | Client for `/v1/analyze`, verdict helpers; re-exports `@baret/core` | `docs/architecture/sdk.md` |
 | `packages/agent-kit` | `@baret/agent-kit` | **yes** | `AgentWallet`, signers, x402 buyer, `baret` CLI | `docs/architecture/sdk.md` |
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |
@@ -91,6 +93,7 @@ A package may import only from the packages in its row (plus external libraries 
 | `chains` | `core` | none |
 | `chain-<family>` | `core`, `chains` | its own family's library only (NEAR: `near-api-js`, `@near-js/*`) |
 | `providers` | `core` | none |
+| `store` | `core` | none |
 | `engine` | `core`, `chains`, `providers`, `chain-*/engine` (through the registry only) | none |
 | `guard` | `core` | none |
 | `agent-kit` | `core`, `guard`, `chains`, `chain-*/wallet` | via adapters only |

@@ -24,18 +24,21 @@ For agents, Baret adds an **on-chain spend limit** (per merchant, per transactio
 
 ## 3. Users and surfaces
 
+Since 2026-11-29 the API comes first (ADR-0015): the rows below are in that order, and the extension waits in `TASKS.md` → Later.
+
 | User | Need | Surface |
 |---|---|---|
-| Person with a wallet | "What happens if I sign this?" | `apps/extension` — multichain wallet with the check before every signature |
 | dApp / wallet developer | Protect users before they sign | `@baret/guard` SDK + `/v1/analyze` API |
 | Agent developer | Let an agent transact and pay without unlimited authority | `@baret/agent-kit` (guarded signer, x402, CLI) + on-chain spend limit + MCP tools |
 | Wallet / infrastructure provider | Ship a security layer to their users | API plans, enterprise integration |
+| Exchange, PSP, compliance team | Know which addresses and contracts are dangerous | Reputation lookups and a threat feed built from the check log (planned, TP.8, TP.12) |
+| Person with a wallet | "What happens if I sign this?" | `apps/extension` — multichain wallet with the check before every signature (Later, ADR-0015) |
 
 ## 4. Business model
 
 Revised 2026-11-07. Numbers are base-case targets from the investor model, not facts. Source of truth for the numbers: the hub repo (`../investor-source/model.py`, summary in `../README.md`); if they change there, update this section.
 
-**Principle: businesses pay; people get protection free.** In wallet security the end user does not pay; wallets and platforms do, and they buy a licence. The extension and the on-chain spend limits are free: they are the showcase, the distribution and the source of threat data.
+**Principle: businesses pay; people get protection free.** In wallet security the end user does not pay; wallets and platforms do, and they buy a licence. The on-chain spend limits (and the extension, once it returns) are free: they are the showcase and the distribution. Threat data comes from the check log (ADR-0016).
 
 | Line | Buyer | Price | Role |
 |---|---|---|---|
@@ -43,6 +46,18 @@ Revised 2026-11-07. Numbers are base-case targets from the investor model, not f
 | Developer plans | Small wallets, dApps, agent developers | Free 10k checks/month · Builder $99 · Growth $499 · Scale $1,500+ | Funnel toward licences |
 | Pay per check | AI agents | $0.005 per verdict over x402, no account | Growth line; scales with agent transactions |
 | Ecosystem grants | Chain foundations (Stellar, Casper, Monad, Arc) | per programme | **Not revenue**: non-dilutive cash that funds each chain integration |
+
+Lines added 2026-11-29 (ADR-0015). Prices are guesses, not checked against the market, and are not in the investor model:
+
+| Line | Buyer | Price (guess) | Needs |
+|---|---|---|---|
+| Managed spend limits | Agent platforms | per managed agent per month, or inside the licence | vault / PaymentGuard audit (T6.1), managed setup |
+| Reputation lookup | PSPs, marketplaces, agents | per lookup, x402 possible | TP.8 |
+| Threat feed | Exchanges, wallets, compliance teams | yearly subscription | the check log (TP.5), enough traffic, the privacy review (TP.13) |
+| Threat reports | Foundations, investors, press | paid deep report, free summary | the threat feed's data |
+| Custom detectors, integration help, incident analysis | Licence customers | per project / per case | the owner's time |
+
+**Data rule:** what is sold is derived from checks (flagged addresses and contracts, codes, evidence). A customer's raw requests are never sold.
 
 Not done on purpose: fees on users' transactions or swaps (conflicts with a neutral security layer); a percentage of agent payment volume.
 
@@ -59,13 +74,13 @@ Investor-facing milestones: Q1 2027 one repo / one core; Q2 2027 audited EVM mai
 
 **First target (this codebase, phases in `TASKS.md`):**
 - Engine + API serving EVM (Monad first), Stellar and Casper.
-- Multichain extension wallet (EVM first, then Stellar, then Casper).
+- API as a product: managed keys, usage, plan limits, self-serve keys, billing (`TASKS.md` → Phase P).
 - Web app: landing, threat showcase per chain, `/agents`, developer portal.
 - `@baret/guard` and `@baret/agent-kit` on npm, multichain.
 - On-chain spend limit on each family.
 - x402: policy check on the buyer side; Baret's own API sold over x402.
 
-**Not now (backlog, see `TASKS.md` → Later):** standalone passkey web wallet, MetaMask Agent Wallet plugin, Qwen agent reviewer demo, sealed on-chain settings, Chainlink CRE oracle, Solana and Midnight families.
+**Not now (backlog, see `TASKS.md` → Later):** the multichain extension wallet (ADR-0015), standalone passkey web wallet, MetaMask Agent Wallet plugin, Qwen agent reviewer demo, sealed on-chain settings, Chainlink CRE oracle, Solana and Midnight families.
 
 ## 6. Non-goals
 
