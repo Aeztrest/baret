@@ -7,7 +7,7 @@
  *   pnpm --filter @baret/api keys revoke <id or prefix>
  *   pnpm --filter @baret/api keys usage [id or prefix] [days]   checks per key (default 30 days)
  *
- * Against Render, use the database's external URL with `?sslmode=require` (the internal URL
+ * Against Render, use the database's external URL with `?sslmode=verify-full` (the internal URL
  * only resolves inside Render).
  */
 import { openStore } from "@baret/store";
