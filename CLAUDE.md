@@ -48,7 +48,7 @@ Docs are part of the code. **A task is not done until the docs that describe it 
 
 - `main` is protected: work on a branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`) and open a PR. CI must be green. Merge only when the user explicitly says so.
 - `main` deploys to **staging** automatically; **production** is released from a tag (`docs/operations/ci-cd.md`). Never deploy to production, publish an npm package, deploy a contract or push without the user asking.
-- Commit messages: English, imperative, short subject, body says *why*. End with the `Co-Authored-By:` line naming the model you are actually running as.
+- Commit messages: English, imperative, short subject, body says *why*. No AI attribution anywhere: no `Co-Authored-By:` trailer naming a model in commits, no "Generated with" line in PR descriptions (owner, 2026-12-01).
 - Small PRs. A PR that changes behaviour updates tests and docs in the same PR.
 
 ## Code conventions (summary; details in `docs/architecture/packages.md`)
