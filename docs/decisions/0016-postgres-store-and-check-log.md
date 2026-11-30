@@ -1,6 +1,6 @@
 # 0016 — Render Postgres is the API's store; every check is logged
 
-Status: Accepted
+Status: Accepted (the start-up rule, a failed migration stops the boot, is superseded by ADR-0017)
 Date: 2026-11-29
 Deciders: Ezgin (owner), 2026-11-29
 

@@ -1,0 +1,93 @@
+import type { ApiKeyOwner, CheckLogEntry, Store, UsageRow } from "@baret/store";
+import { MigrationError } from "@baret/store";
+
+/** Thrown for any store call while the store is not ready; callers answer 503 or skip. */
+export class StoreNotReadyError extends Error {
+  override name = "StoreNotReadyError";
+}
+
+type Inner = Pick<Store, "migrate" | "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck">;
+
+interface Log {
+  info(obj: object, msg: string): void;
+  error(obj: object, msg: string): void;
+}
+
+/**
+ * The API starts with or without its database (ADR-0017). The store is "ready" only once its
+ * migrations have run: before that every call throws StoreNotReadyError, so managed keys are
+ * answered 503 (never let through), usage and the check log are skipped, and everything that
+ * does not need the store keeps serving. Migrations are retried in the background until they
+ * pass; a schema the code does not know (MigrationError) is not retried, because waiting will
+ * not fix it.
+ */
+export class StoreGate {
+  private ready = false;
+  private timer: NodeJS.Timeout | null = null;
+  private stopped = false;
+  private log: Log = { info: () => {}, error: () => {} };
+
+  constructor(
+    private readonly store: Inner,
+    private readonly retryMs = 30_000,
+  ) {}
+
+  get isReady(): boolean {
+    return this.ready;
+  }
+
+  /** One attempt now; on failure, keeps trying every `retryMs` until it passes or `stop`. */
+  async start(log: Log): Promise<void> {
+    this.log = log;
+    await this.attempt();
+  }
+
+  stop(): void {
+    this.stopped = true;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+  }
+
+  private async attempt(): Promise<void> {
+    try {
+      const migrated = await this.store.migrate();
+      this.ready = true;
+      this.log.info({ migrated }, "store ready");
+    } catch (err) {
+      if (err instanceof MigrationError) {
+        this.log.error({ err }, "store schema does not match this code: store stays off");
+        return;
+      }
+      this.log.error({ err, retryInMs: this.retryMs }, "store unreachable: serving without it");
+      if (!this.stopped) {
+        this.timer = setTimeout(() => void this.attempt(), this.retryMs);
+        this.timer.unref();
+      }
+    }
+  }
+
+  private inner(): Inner {
+    if (!this.ready) throw new StoreNotReadyError("the store is not ready");
+    return this.store;
+  }
+
+  async ping(): Promise<boolean> {
+    return this.ready && (await this.store.ping());
+  }
+
+  findApiKey(key: string): Promise<ApiKeyOwner | null> {
+    return Promise.resolve().then(() => this.inner().findApiKey(key));
+  }
+
+  countCheck(keyId: string, chain: string): Promise<void> {
+    return Promise.resolve().then(() => this.inner().countCheck(keyId, chain));
+  }
+
+  usageOf(keyId: string, days: number): Promise<UsageRow[]> {
+    return Promise.resolve().then(() => this.inner().usageOf(keyId, days));
+  }
+
+  logCheck(entry: CheckLogEntry): Promise<void> {
+    return Promise.resolve().then(() => this.inner().logCheck(entry));
+  }
+}

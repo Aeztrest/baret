@@ -17,6 +17,7 @@ import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
+import { StoreNotReadyError } from "./store-gate.js";
 
 export interface ApiDeps {
   config: Pick<
@@ -216,6 +217,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     try {
       await store.countCheck(caller.id, chain);
     } catch (err) {
+      // Not ready: the gate has already said so once (ADR-0017); no line per request.
+      if (err instanceof StoreNotReadyError) return;
       req.log.error({ err, key: caller.prefix }, "usage not counted");
     }
   });
@@ -271,6 +274,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         response,
       });
     } catch (err) {
+      if (err instanceof StoreNotReadyError) return;
       req.log.error({ err }, "check not logged");
     }
   });

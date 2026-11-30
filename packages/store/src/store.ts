@@ -19,7 +19,7 @@ export class Store {
     private readonly migrations: readonly Migration[] = MIGRATIONS,
   ) {}
 
-  /** Applies pending migrations; the API calls it once at start-up and refuses to boot if it throws. */
+  /** Applies pending migrations; the API retries it until it passes (ADR-0017, apps/api/src/store-gate.ts). */
   migrate(): Promise<number[]> {
     return migrate(this.sql, this.migrations);
   }

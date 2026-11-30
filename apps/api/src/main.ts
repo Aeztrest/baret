@@ -24,6 +24,7 @@ import { openStore } from "@baret/store";
 
 import { buildApp } from "./app.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
+import { StoreGate } from "./store-gate.js";
 
 /** Registry addresses are stored checksummed (packages/chains), so they are used as they are. */
 const addr = (a: string) => a as `0x${string}`;
@@ -113,17 +114,17 @@ const engine = createEngine({
   verdictTtlSeconds: config.verdictTtlSeconds,
 });
 
-// The store (ADR-0016). A migration that fails stops the boot: serving on a schema the code
-// does not match is worse than not serving.
+// The store (ADR-0016). The API starts with or without it (ADR-0017): until its migrations
+// have run, managed keys get 503 and usage and the check log are skipped.
 const store = config.databaseUrl
   ? openStore({ url: config.databaseUrl, timeoutMs: config.requestTimeoutMs })
   : null;
-const migrated = store ? await store.migrate() : [];
+const gate = store ? new StoreGate(store) : null;
 
 const app = await buildApp({
   config,
   engine,
-  store,
+  store: gate,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => (chain.family === "near" ? near : evm).health(chain),
@@ -145,9 +146,13 @@ if (engine.chains.length === 0) {
 app.log.info(
   config.market ? "Agent Market webhook on POST /v1/market/webhook" : "Agent Market webhook off",
 );
-if (store) {
-  app.addHook("onClose", () => store.close());
-  app.log.info({ migrated, checkLog: config.env !== "production" }, "store open");
+if (store && gate) {
+  app.addHook("onClose", async () => {
+    gate.stop();
+    await store.close();
+  });
+  app.log.info({ checkLog: config.env !== "production" }, "store configured");
+  await gate.start(app.log);
 } else {
   app.log.info("DATABASE_URL is empty: no store");
 }
