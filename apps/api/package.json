@@ -10,7 +10,8 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "keys": "tsx --env-file-if-exists=.env src/keys-cli.ts"
+    "keys": "tsx --env-file-if-exists=.env src/keys-cli.ts",
+    "data": "tsx --env-file-if-exists=.env src/data-cli.ts"
   },
   "dependencies": {
     "@baret/agent-market": "workspace:*",
