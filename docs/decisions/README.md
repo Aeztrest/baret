@@ -24,7 +24,8 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0013](0013-agent-market-webhook-in-the-api.md) | Agent Market hires are answered by a webhook in the API | Accepted |
 | [0014](0014-near-mainnet-demo.md) | The NEAR demo also runs on mainnet, with tiny limits | Accepted |
 | [0015](0015-api-first-product.md) | Baret is sold as an API first; the extension waits | Accepted |
-| [0016](0016-postgres-store-and-check-log.md) | Render Postgres is the API's store; every check is logged | Accepted |
+| [0016](0016-postgres-store-and-check-log.md) | Render Postgres is the API's store; every check is logged | Accepted (start-up rule superseded by 0017) |
+| [0017](0017-api-starts-without-its-store.md) | The API starts without its store | Accepted |
 
 ## Template
 

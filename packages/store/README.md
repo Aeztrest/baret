@@ -18,4 +18,4 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 
 Every row read is parsed with a Zod schema before it leaves the package. `pnpm --filter @baret/store test` runs against PGlite; no database or Docker needed.
 
-The API opens the store when `DATABASE_URL` is set and migrates at start-up (`apps/api/src/main.ts`); details in `docs/architecture/api.md` §6.
+The API opens the store when `DATABASE_URL` is set and migrates at start-up, serving without it until that passes (`apps/api/src/store-gate.ts`, ADR-0017); details in `docs/architecture/api.md` §6.
