@@ -3,7 +3,7 @@ import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
-import { type FormEvent, type JSX, useCallback, useEffect, useState } from "react";
+import { type FormEvent, type JSX, useCallback, useEffect, useRef, useState } from "react";
 import {
   type AccountKey,
   type AccountState,
@@ -47,7 +47,12 @@ function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!k.revokedAt) void monthUsage(k.id).then(setUsed);
+    if (k.revokedAt) return;
+    const aborter = new AbortController();
+    void monthUsage(k.id, aborter.signal).then((n) => {
+      if (!aborter.signal.aborted) setUsed(n);
+    });
+    return () => aborter.abort();
   }, [k.id, k.revokedAt]);
   const revoke = async () => {
     setBusy(true);
@@ -202,10 +207,21 @@ function SignedIn({
 
 export function Component(): JSX.Element {
   const [state, setState] = useState<AccountState | null>(null);
+  // One load at a time; a load still running when the page goes (or a newer load starts) is
+  // aborted and its answer dropped, so nothing updates a page that is gone.
+  const current = useRef<AbortController | null>(null);
   const reload = useCallback(() => {
-    void loadAccount().then(setState);
+    current.current?.abort();
+    const next = new AbortController();
+    current.current = next;
+    void loadAccount(next.signal).then((answer) => {
+      if (!next.signal.aborted) setState(answer);
+    });
   }, []);
-  useEffect(reload, [reload]);
+  useEffect(() => {
+    reload();
+    return () => current.current?.abort();
+  }, [reload]);
 
   return (
     <Section id="account">

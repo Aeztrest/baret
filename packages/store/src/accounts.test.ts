@@ -27,7 +27,9 @@ describe("accounts and sessions", () => {
       token_hash: string;
     };
     expect(stored.token_hash).not.toBe(token);
-    expect(await store.findSession(`${token.slice(0, -1)}A`, now)).toBeNull();
+    // A different last character, whatever the token ends with.
+    const guess = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+    expect(await store.findSession(guess, now)).toBeNull();
     expect(await store.findSession("short", now)).toBeNull();
     expect(await store.findSession(token, new Date("2027-01-01T00:00:00Z"))).toBeNull();
     await store.deleteSession(token);
