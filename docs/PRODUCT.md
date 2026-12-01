@@ -31,7 +31,7 @@ Since 2026-11-29 the API comes first (ADR-0015): the rows below are in that orde
 | dApp / wallet developer | Protect users before they sign | `@baret/guard` SDK + `/v1/analyze` API |
 | Agent developer | Let an agent transact and pay without unlimited authority | `@baret/agent-kit` (guarded signer, x402, CLI) + on-chain spend limit + MCP tools |
 | Wallet / infrastructure provider | Ship a security layer to their users | API plans, enterprise integration |
-| Exchange, PSP, compliance team | Know which addresses and contracts are dangerous | Reputation lookups and a threat feed built from the check log (planned, TP.8, TP.12) |
+| Exchange, PSP, compliance team | Know which addresses and contracts are dangerous | Reputation lookups (`/v1/reputation`, from the check log: built on staging, TP.8; live chain signals TP.8a) and a threat feed (planned, TP.12) |
 | Person with a wallet | "What happens if I sign this?" | `apps/extension` — multichain wallet with the check before every signature (Later, ADR-0015) |
 
 ## 4. Business model

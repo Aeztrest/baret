@@ -1,6 +1,6 @@
 # @baret/store
 
-Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4), check log (TP.5), data report (TP.6), plans (TP.7)
+Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4), check log (TP.5), data report (TP.6), plans (TP.7), reputation (TP.8)
 
 The API's Postgres (ADR-0016): one Render Postgres per environment, reached only through this package. No chain code, no `@baret` dependency.
 
@@ -12,6 +12,7 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 | `src/api-keys.ts` | Managed API keys (TP.3): `createApiKey` (`bk_` + 32 random bytes; only the SHA-256 is stored, the key is returned once), `findApiKey` (live keys only; throws, never null, when the database fails), `listApiKeys`, `revokeApiKey` (by id or prefix; an ambiguous prefix revokes none). |
 | `src/usage.ts` | Usage metering (TP.4): `countCheck` (one upsert per key, chain, UTC day), `usageOf` (the last 1–90 days, today included). |
 | `src/plans.ts` | Plans (TP.7): `listPlans`; a key's plan is checked against the table (`unknown plan …`), `setKeyPlan` moves a key, `monthUsage` (in `src/usage.ts`) reads this UTC month's verdicts. |
+| `src/reputation.ts` | `reputationOf(chain, address)` (TP.8): how often findings named an address, by code, callers, first and last seen; shares the finding and value row fragments with `src/data-report.ts`. |
 | `src/check-log.ts` | The check log (TP.5): `logCheck` writes one `/v1/analyze` call (columns: `docs/architecture/api.md` §6). |
 | `src/data-report.ts` | `dataReport(days)` (TP.6): what the check log holds, as counts; the addresses findings named (`ADDRESS_VALUE_KEYS`) are the threat feed's seed. |
 | `src/testing/` | exported as `@baret/store/testing` for the API's tests. |

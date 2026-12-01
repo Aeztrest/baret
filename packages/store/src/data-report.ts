@@ -10,6 +10,17 @@ import type { Queryable } from "./sql.js";
 /** Finding value keys that carry an address or contract (detectors in chain-evm, chain-near). */
 export const ADDRESS_VALUE_KEYS = ["recipient", "contract", "address", "spender", "operator"];
 
+/** Each finding of each logged answer as its own row `f` of `check_log c`. */
+export const EACH_FINDING = `FROM check_log c
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE WHEN jsonb_typeof(c.response->'findings') = 'array'
+        THEN c.response->'findings' ELSE '[]'::jsonb END) AS f`;
+
+/** Each value of finding `f` as a row `v(key, value)`. */
+export const EACH_VALUE = `CROSS JOIN LATERAL jsonb_each_text(
+    CASE WHEN jsonb_typeof(f->'values') = 'object' THEN f->'values' ELSE '{}'::jsonb END
+  ) AS v(key, value)`;
+
 const int = z.coerce.number().int();
 const overviewRow = z.object({
   calls: int,
@@ -68,10 +79,7 @@ export async function dataReport(
      FROM check_log WHERE ${w}`,
   );
   // Each finding of each verdict as its own row (`f`), within the window.
-  const eachFinding = `FROM check_log c
-    CROSS JOIN LATERAL jsonb_array_elements(
-      CASE WHEN jsonb_typeof(c.response->'findings') = 'array'
-        THEN c.response->'findings' ELSE '[]'::jsonb END) AS f`;
+  const eachFinding = EACH_FINDING;
   const verdictsInWindow =
     "WHERE c.at > $1::timestamptz AND c.at <= $2::timestamptz AND c.status = 200";
   const findings = `${eachFinding} ${verdictsInWindow}`;
@@ -107,9 +115,7 @@ export async function dataReport(
       `SELECT c.chain, v.value, count(*) AS calls,
               array_agg(DISTINCT f->>'code' ORDER BY f->>'code') AS codes, max(c.at) AS last
        ${eachFinding}
-       CROSS JOIN LATERAL jsonb_each_text(
-         CASE WHEN jsonb_typeof(f->'values') = 'object' THEN f->'values' ELSE '{}'::jsonb END
-       ) AS v(key, value)
+       ${EACH_VALUE}
        ${verdictsInWindow} AND v.key = ANY($3::text[]) AND v.value <> ''
        GROUP BY c.chain, v.value ORDER BY calls DESC, last DESC LIMIT $4`,
       [ADDRESS_VALUE_KEYS, limit],
