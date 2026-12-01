@@ -107,7 +107,7 @@ function Keys(): JSX.Element {
         ))}
       </dl>
       <div className="mt-8">
-        <LinkButton href={k.request.href} label={k.request.label} variant="primary" newTab />
+        <LinkButton href={k.request.href} label={k.request.label} variant="primary" />
       </div>
     </Section>
   );
