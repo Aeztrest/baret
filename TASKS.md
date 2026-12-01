@@ -25,6 +25,7 @@ Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aezt
 | D5 | LLM provider for `/v1/explain` and `/v1/policy/draft` | KIMI (legacy) / Qwen / Claude / none in v1 | decide before T2.7 |
 | D7 | x402 settlement chain for Baret's own paid API | Base / Arc / Stellar | decide in Phase 6 with fee data |
 | D11 | How a customer signs up for a self-serve key (TP.9) | email magic link / GitHub login / owner issues keys by hand for now | decide before TP.9; by hand until the first ten customers |
+| D13 | Monthly checks of the paid plans (Builder $99, Growth $499, Scale $1,500+; `docs/PRODUCT.md` §4) | numbers per tier | decide before the first paid customer; each becomes one row in `plans` (a migration) |
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | decide before TP.10; needs a company to invoice from (Q1 2027 milestone, `docs/PRODUCT.md` §4) |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
 
@@ -96,7 +97,9 @@ Order is the order of work. Owner-only steps are marked (owner).
   → 2026-12-01: `apps/api/src/store-gate.ts`: store ready only after migrations, retried every 30 s; managed keys 503 meanwhile, usage and check log skipped, a schema the code does not know not retried. 3 gate tests, 1 API test on a real store; the bundle checked against an unreachable database (`/health` 200, `/health/ready` 503, managed key 503).
 - [ ] **TP.6 What the data holds** (tool built; the review waits for traffic) — `pnpm data:report`: checks per chain and decision, top finding codes, most-flagged addresses and contracts, distinct clients; and a section in `docs/architecture/api.md` listing every field collected and what it could feed (reputation, feed, reports). The owner's question of 2026-11-29: "what data can we collect". Depends: TP.5 and a few weeks of traffic.
   → 2026-12-01: `pnpm --filter @baret/api data [days] [--json]` and the field → product table in `docs/architecture/api.md` §6; 3 store tests. Run against staging: logging works end to end (one test call), the log is otherwise empty because the new database has seen no `/v1/analyze` call yet. Done when the owner and Claude have read a report over a few weeks of traffic.
-- [ ] **TP.7 Plans and limits** — `plans` table (Free 10k checks a month, Builder, Growth, Scale per `docs/PRODUCT.md` §4); over the plan → 429 `monthly_limit`; per-key per-minute limit. Depends: TP.4.
+- [x] **TP.7 Plans and limits** — `plans` table (Free 10k checks a month, Builder, Growth, Scale per `docs/PRODUCT.md` §4); over the plan → 429 `monthly_limit`; per-key per-minute limit. Depends: TP.4.
+  → 2026-12-01: migration 4 `plans` (`free` 10 000 a month, `unlimited`) and `api_keys.plan`; the quota is checked before a managed key's verdict (429 `monthly_limit` with plan, limit, used, resetsAt; 503 when it cannot be read); `/v1/usage` shows the plan and this month; `keys plans | plan | create … [plan]`. 4 store tests, 3 API tests. Not done: the paid tiers' quotas (D13) and a per-key per-minute limit (a second limiter keyed on the managed key id; the IP limit still applies to everyone) → TP.7a.
+- [ ] **TP.7a Per-key per-minute limit** — a second rate limiter keyed on the managed key's id (after the key is checked), with a per-plan rate. Not keyed on the raw header: a caller could then rotate made-up keys to escape the IP limit.
 - [ ] **TP.8 `GET /v1/reputation`** — one address or contract → the signals the adapters already compute (NEAR counterparty signals, EVM reputation, blocklist flags) plus what the check log has seen; no verdict, codes and values only. Depends: TP.5.
 - [ ] **TP.9 Self-serve keys** — sign up, get a key, see usage on the web app. Depends: D11, TP.7, T2.4 `/docs`.
 - [ ] **TP.10 Billing** (replaces T6.3's checkout part) — paid plans through the provider chosen in D12; licence invoices stay by hand. Depends: D12, TP.7, the company.
@@ -104,6 +107,7 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.12 Threat feed `GET /v1/threats`** — flagged indicators with evidence and confidence, for subscribers. Depends: TP.6, TP.13.
 - [ ] **TP.13 Privacy review** (before production logs checks or an outside customer's traffic is logged; with T6.6) — what the check log keeps and for how long, deletion on request, KVKK / GDPR basis, terms and privacy policy wording for derived data. (owner, with a lawyer).
 - [ ] **TP.14 Production** (with T6.2) — `baret-api` and its own database on Render, release from tag. (owner) the paid plans.
+- [ ] **TP.16 Admin page** (later, owner 2026-12-01) — an owner-only page to read the check log, usage, keys and metrics in a browser (what `pnpm data` and `keys` print today). Open: where it lives and how the owner signs in; what it may show before the privacy review (TP.13). Notion task: "Admin paneli: veri ve metrik takibi".
 - [ ] **TP.15 Web: API-first** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
 
 ## Phase 0 — Foundation

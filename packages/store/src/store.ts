@@ -5,13 +5,15 @@ import {
   findApiKey,
   listApiKeys,
   revokeApiKey,
+  setKeyPlan,
 } from "./api-keys.js";
 import { type CheckLogEntry, logCheck } from "./check-log.js";
 import { type DataReport, dataReport } from "./data-report.js";
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
+import { listPlans, type PlanRow } from "./plans.js";
 import { PgSql, type Sql } from "./sql.js";
-import { countCheck, type UsageRow, usageOf } from "./usage.js";
+import { countCheck, monthUsage, type UsageRow, usageOf } from "./usage.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
 export class Store {
@@ -36,8 +38,21 @@ export class Store {
   }
 
   /** A new key, shown once: only its hash is kept. */
-  createApiKey(label: string): Promise<{ key: string; row: ApiKeyRow }> {
-    return createApiKey(this.sql, label);
+  createApiKey(label: string, plan = "free"): Promise<{ key: string; row: ApiKeyRow }> {
+    return createApiKey(this.sql, label, plan);
+  }
+
+  setKeyPlan(idOrPrefix: string, plan: string): Promise<ApiKeyRow[]> {
+    return setKeyPlan(this.sql, idOrPrefix, plan);
+  }
+
+  listPlans(): Promise<PlanRow[]> {
+    return listPlans(this.sql);
+  }
+
+  /** Verdicts counted for a key this UTC calendar month. */
+  monthUsage(keyId: string, now: Date = new Date()): Promise<number> {
+    return monthUsage(this.sql, keyId, now);
   }
 
   /** Throws when the database cannot be read: the caller must not treat that as "unknown key". */

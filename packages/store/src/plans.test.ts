@@ -1,0 +1,48 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Store } from "./store.js";
+import { pgliteSql } from "./testing/pglite.js";
+import { nextMonthStart } from "./usage.js";
+
+let store: Store;
+beforeEach(async () => {
+  store = new Store(await pgliteSql());
+  await store.migrate();
+});
+afterEach(() => store.close());
+
+describe("plans", () => {
+  it("ships Free at 10k a month and an unlimited plan, and nothing guessed", async () => {
+    expect(await store.listPlans()).toEqual([
+      { name: "free", monthly_checks: 10_000 },
+      { name: "unlimited", monthly_checks: null },
+    ]);
+  });
+
+  it("puts a new key on Free, and the lookup carries the plan's quota", async () => {
+    const { key, row } = await store.createApiKey("a");
+    expect(row.plan).toBe("free");
+    expect(await store.findApiKey(key)).toMatchObject({ plan: "free", monthlyChecks: 10_000 });
+    const moved = await store.setKeyPlan(row.prefix, "unlimited");
+    expect(moved).toHaveLength(1);
+    expect(await store.findApiKey(key)).toMatchObject({ plan: "unlimited", monthlyChecks: null });
+  });
+
+  it("refuses a plan that does not exist", async () => {
+    await expect(store.createApiKey("a", "gold")).rejects.toThrow(
+      "unknown plan gold (plans: free, unlimited)",
+    );
+    const { row } = await store.createApiKey("b");
+    await expect(store.setKeyPlan(row.id, "gold")).rejects.toThrow(/unknown plan gold/);
+  });
+
+  it("counts this UTC calendar month only", async () => {
+    const { row } = await store.createApiKey("a");
+    await store.countCheck(row.id, "near:testnet", new Date("2026-11-30T23:59:59Z"));
+    await store.countCheck(row.id, "near:testnet", new Date("2026-12-01T00:00:00Z"));
+    await store.countCheck(row.id, "eip155:10143", new Date("2026-12-15T10:00:00Z"));
+    const now = new Date("2026-12-20T12:00:00Z");
+    expect(await store.monthUsage(row.id, now)).toBe(2);
+    expect(await store.monthUsage(row.id, new Date("2026-11-30T12:00:00Z"))).toBe(1);
+    expect(nextMonthStart(now).toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
+});

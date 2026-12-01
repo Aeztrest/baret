@@ -84,6 +84,12 @@ describe("usage", () => {
     const today = new Date().toISOString().slice(0, 10);
     expect(res.json()).toEqual({
       key: { prefix: key.slice(0, 10), label: "pilot wallet" },
+      plan: {
+        name: "free",
+        monthlyChecks: 10_000,
+        usedThisMonth: 2,
+        resetsAt: expect.stringMatching(/^\d{4}-\d{2}-01T00:00:00.000Z$/),
+      },
       days: 30,
       total: 2,
       usage: [{ day: today, chain: "eip155:10143", checks: 2 }],
@@ -115,10 +121,48 @@ describe("usage", () => {
     expect((await usage(key, "?days=x")).statusCode).toBe(400);
   });
 
-  it("still answers the verdict when counting fails", async () => {
+  it("still answers the verdict when counting fails (a key with no quota to read)", async () => {
+    await store.setKeyPlan(key.slice(0, 10), "unlimited");
     await store.sql.query("DROP TABLE usage_daily");
     expect((await analyze(key)).statusCode).toBe(200);
     expect((await usage(key)).json().error.code).toBe("store_unavailable");
+  });
+});
+
+describe("plan limits (TP.7)", () => {
+  const fill = async (n: number) => {
+    const [k] = await store.listApiKeys();
+    await store.sql.query(
+      "INSERT INTO usage_daily (key_id, chain, day, checks) VALUES ($1, 'eip155:10143', $2, $3)",
+      [k?.id, new Date().toISOString().slice(0, 10), n],
+    );
+  };
+
+  it("refuses a verdict once the month's quota is used up, and says when it resets", async () => {
+    await fill(9_999);
+    expect((await analyze(key)).statusCode).toBe(200);
+    const over = await analyze(key);
+    expect(over.statusCode).toBe(429);
+    expect(over.json().error).toMatchObject({
+      code: "monthly_limit",
+      details: { plan: "free", limit: 10_000, used: 10_000 },
+    });
+    // Usage stays readable, and an unlimited key is never stopped.
+    expect((await usage(key)).json().plan.usedThisMonth).toBe(10_000);
+    await store.setKeyPlan(key.slice(0, 10), "unlimited");
+    expect((await analyze(key)).statusCode).toBe(200);
+  });
+
+  it("does not stop owner keys or open calls", async () => {
+    await fill(50_000);
+    expect((await analyze("owner")).statusCode).toBe(200);
+  });
+
+  it("answers 503, never a free verdict, when the quota cannot be read", async () => {
+    await store.sql.query("DROP TABLE usage_daily");
+    const res = await analyze(key);
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("store_unavailable");
   });
 });
 

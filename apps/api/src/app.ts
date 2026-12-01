@@ -10,7 +10,7 @@ import {
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
-import { type ApiKeyOwner, MAX_USAGE_DAYS, type Store } from "@baret/store";
+import { type ApiKeyOwner, MAX_USAGE_DAYS, nextMonthStart, type Store } from "@baret/store";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
@@ -32,7 +32,10 @@ export interface ApiDeps {
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
-  store?: Pick<Store, "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck"> | null;
+  store?: Pick<
+    Store,
+    "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage"
+  > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
    * privacy review (TP.13); the composition root decides.
@@ -50,8 +53,16 @@ declare module "fastify" {
 }
 
 /** The API's one error envelope (docs/architecture/api.md §3). */
-export function sendError(reply: FastifyReply, status: number, code: string, message: string) {
-  return reply.code(status).send({ error: { code, message } });
+export function sendError(
+  reply: FastifyReply,
+  status: number,
+  code: string,
+  message: string,
+  details?: Record<string, unknown>,
+) {
+  return reply
+    .code(status)
+    .send({ error: details ? { code, message, details } : { code, message } });
 }
 
 function forwardedHops(header: string | string[] | undefined): number {
@@ -293,9 +304,18 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       return sendError(reply, 400, "invalid_request", `days must be 1..${MAX_USAGE_DAYS}`);
     }
     try {
-      const rows = await deps.store.usageOf(caller.id, days);
+      const [rows, used] = await Promise.all([
+        deps.store.usageOf(caller.id, days),
+        deps.store.monthUsage(caller.id),
+      ]);
       return {
         key: { prefix: caller.prefix, label: caller.label },
+        plan: {
+          name: caller.plan,
+          monthlyChecks: caller.monthlyChecks,
+          usedThisMonth: used,
+          resetsAt: nextMonthStart(new Date()).toISOString(),
+        },
         days,
         total: rows.reduce((sum, r) => sum + r.checks, 0),
         usage: rows,
@@ -307,6 +327,26 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   app.post("/v1/analyze", async (req, reply) => {
+    // Plan limit (TP.7): a managed key past its monthly quota gets no verdict. A quota that
+    // cannot be read is not assumed free: 503 (fail-closed).
+    const caller = req.caller;
+    if (deps.store && caller?.kind === "managed" && caller.monthlyChecks !== null) {
+      let used: number;
+      try {
+        used = await deps.store.monthUsage(caller.id);
+      } catch (err) {
+        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "quota not read");
+        return sendError(reply, 503, "store_unavailable", "the plan limit could not be checked");
+      }
+      if (used >= caller.monthlyChecks) {
+        return sendError(reply, 429, "monthly_limit", "this key's monthly checks are used up", {
+          plan: caller.plan,
+          limit: caller.monthlyChecks,
+          used,
+          resetsAt: nextMonthStart(new Date()).toISOString(),
+        });
+      }
+    }
     try {
       return await engine.analyze(req.body);
     } catch (err) {

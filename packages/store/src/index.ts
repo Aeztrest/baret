@@ -9,6 +9,7 @@ export type { CheckLogEntry } from "./check-log.js";
 export { ADDRESS_VALUE_KEYS, type DataReport } from "./data-report.js";
 export { type Migration, MigrationError, migrate } from "./migrate.js";
 export { MIGRATIONS } from "./migrations.js";
+export { type PlanRow, planRow } from "./plans.js";
 export { type PgOptions, PgSql, type Queryable, type Sql } from "./sql.js";
 export { openStore, Store } from "./store.js";
-export { MAX_USAGE_DAYS, type UsageRow, usageRow, utcDay } from "./usage.js";
+export { MAX_USAGE_DAYS, nextMonthStart, type UsageRow, usageRow, utcDay } from "./usage.js";

@@ -30,6 +30,8 @@ describe("API keys", () => {
       id: row.id,
       prefix: row.prefix,
       label: "pilot wallet",
+      plan: "free",
+      monthlyChecks: 10_000,
     });
   });
 
