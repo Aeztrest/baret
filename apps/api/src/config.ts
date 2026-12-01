@@ -64,14 +64,22 @@ const envSchema = z.object({
     .pipe(z.string().min(32, "must be the market's signing secret (32+ characters)").nullable()),
   NEAR_MARKET_API: z.string().url().default("https://market.near.ai"),
   /**
-   * GitHub sign-in (ADR-0018): the OAuth App's client id and secret, both or neither, and the
-   * site's public URL, where the callback and every redirect go.
+   * Sign-in (ADR-0018, ADR-0019): each provider's OAuth client id and secret, both or neither,
+   * and the site's public URL, where the callbacks and every redirect go.
    */
   GITHUB_CLIENT_ID: z
     .string()
     .optional()
     .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
   GITHUB_CLIENT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  GOOGLE_CLIENT_SECRET: z
     .string()
     .optional()
     .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
@@ -116,8 +124,17 @@ export interface ApiConfig {
   market: { token: string; webhookSecret: string; apiUrl: string } | null;
   /** Postgres URL (ADR-0016); null: no store. */
   databaseUrl: string | null;
-  /** GitHub sign-in (ADR-0018); null when off. */
-  github: { clientId: string; clientSecret: string; publicUrl: string } | null;
+  /** Sign-in (ADR-0018, ADR-0019): the site's URL and each configured provider's client. */
+  signIn: {
+    publicUrl: string | null;
+    github: OAuthClient | null;
+    google: OAuthClient | null;
+  };
+}
+
+export interface OAuthClient {
+  clientId: string;
+  clientSecret: string;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): ApiConfig {
@@ -137,12 +154,16 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       "NEAR_MARKET_TOKEN and NEAR_MARKET_WEBHOOK_SECRET are set together or not at all",
     );
   }
-  if ((e.GITHUB_CLIENT_ID === null) !== (e.GITHUB_CLIENT_SECRET === null)) {
-    throw new Error("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are set together or not at all");
+  for (const p of ["GITHUB", "GOOGLE"] as const) {
+    if ((e[`${p}_CLIENT_ID`] === null) !== (e[`${p}_CLIENT_SECRET`] === null)) {
+      throw new Error(`${p}_CLIENT_ID and ${p}_CLIENT_SECRET are set together or not at all`);
+    }
+    if (e[`${p}_CLIENT_ID`] && !e.BARET_PUBLIC_URL) {
+      throw new Error(`BARET_PUBLIC_URL must be set for ${p} sign-in (the callback goes there)`);
+    }
   }
-  if (e.GITHUB_CLIENT_ID && !e.BARET_PUBLIC_URL) {
-    throw new Error("BARET_PUBLIC_URL must be set for GitHub sign-in (the callback goes there)");
-  }
+  const client = (id: string | null, secret: string | null): OAuthClient | null =>
+    id && secret ? { clientId: id, clientSecret: secret } : null;
   return {
     port: e.PORT,
     host: e.HOST,
@@ -172,13 +193,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           }
         : null,
     databaseUrl: e.DATABASE_URL,
-    github:
-      e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET && e.BARET_PUBLIC_URL
-        ? {
-            clientId: e.GITHUB_CLIENT_ID,
-            clientSecret: e.GITHUB_CLIENT_SECRET,
-            publicUrl: e.BARET_PUBLIC_URL,
-          }
-        : null,
+    signIn: {
+      publicUrl: e.BARET_PUBLIC_URL,
+      github: client(e.GITHUB_CLIENT_ID, e.GITHUB_CLIENT_SECRET),
+      google: client(e.GOOGLE_CLIENT_ID, e.GOOGLE_CLIENT_SECRET),
+    },
   };
 }

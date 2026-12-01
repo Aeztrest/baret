@@ -1,6 +1,6 @@
 # 0018 — Developers sign in with GitHub and manage their own keys
 
-Status: Accepted
+Status: Accepted (§1, GitHub only, amended by ADR-0019: Google as well)
 Date: 2026-12-01
 Deciders: Ezgin (owner), 2026-12-01 (D11)
 

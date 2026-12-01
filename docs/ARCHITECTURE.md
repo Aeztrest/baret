@@ -143,7 +143,7 @@ x402: the 402 `PaymentRequirements` are checked by the policy (merchant, asset, 
 | Audit / history | per-family indexer (Envio for EVM first); absent → API answers 503, never an empty list | |
 | Contract addresses | `packages/chains/deployments/*.json` | committed, reviewed |
 | API keys, usage, plans | api store (Render Postgres, ADR-0016) | |
-| Developer accounts and sessions | api store: GitHub id and login, session token hashes (ADR-0018) | personal data for the privacy review (TP.13) |
+| Developer accounts and sessions | api store: identities (GitHub id and login, Google `sub` and e-mail), session token hashes (ADR-0018, ADR-0019) | personal data for the privacy review (TP.13) |
 
 ## 7. Deployment topology
 

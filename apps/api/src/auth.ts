@@ -12,18 +12,18 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { cookie, readCookie, SESSION_COOKIE, STATE_COOKIE } from "./cookies.js";
-import { type GithubOAuth, GithubSignInError } from "./github.js";
+import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
 
 /**
- * GitHub sign-in and the developer's own keys (TP.9, ADR-0018). Every redirect goes to the
- * configured public URL, never to one taken from the request.
+ * Sign-in (GitHub, Google) and the developer's own keys (TP.9, ADR-0018, ADR-0019). Every
+ * redirect goes to the configured public URL, never to one taken from the request.
  */
 export const AUTH_PREFIX = "/v1/auth/";
 export const ACCOUNT_PREFIX = "/v1/account";
 
 export type AccountStore = Pick<
   Store,
-  | "upsertGithubAccount"
+  | "signIn"
   | "createSession"
   | "findSession"
   | "deleteSession"
@@ -37,8 +37,10 @@ export type AccountStore = Pick<
 
 export interface AuthDeps {
   store: AccountStore | null;
-  /** Null: sign-in is not configured on this deployment (503 sign_in_unavailable). */
-  github: { oauth: GithubOAuth; clientId: string; publicUrl: string } | null;
+  /** The configured providers; none (or no public URL): 503 sign_in_unavailable. */
+  providers: readonly OAuthProvider[];
+  /** The site's URL: callbacks, redirects and the allowed Origin. */
+  publicUrl: string | null;
   /** Secure cookies (off only for a local http run). */
   secureCookies: boolean;
 }
@@ -63,16 +65,21 @@ function sameText(a: string, b: string): boolean {
 }
 
 export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendError: SendError) {
-  const { github, store, secureCookies } = deps;
-  const callbackUrl = github ? `${github.publicUrl}/api${AUTH_PREFIX}github/callback` : "";
-  const accountPage = github ? `${github.publicUrl}/account` : "";
-  const siteOrigin = github ? new URL(github.publicUrl).origin : "";
+  const { store, secureCookies } = deps;
+  const publicUrl = deps.publicUrl;
+  const providers = new Map(publicUrl ? deps.providers.map((p) => [p.name as string, p]) : []);
+  const open = providers.size > 0 && publicUrl !== null;
+  const callbackUrl = (p: OAuthProvider) => `${publicUrl}/api${AUTH_PREFIX}${p.name}/callback`;
+  const accountPage = `${publicUrl}/account`;
+  const siteOrigin = publicUrl ? new URL(publicUrl).origin : "";
   const setCookies = (reply: FastifyReply, values: string[]) => reply.header("set-cookie", values);
+  const unavailable = (reply: FastifyReply) =>
+    sendError(reply, 503, "sign_in_unavailable", "sign-in is not set up on this deployment");
 
   /** The signed-in account, or a reply already sent (401 / 503). */
   async function signedIn(req: FastifyRequest, reply: FastifyReply): Promise<AccountRow | null> {
-    if (!github) {
-      sendError(reply, 503, "sign_in_unavailable", "sign-in is not set up on this deployment");
+    if (!open) {
+      unavailable(reply);
       return null;
     }
     if (!store) {
@@ -97,8 +104,8 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
 
   /** Changes come from the site only (ADR-0018 §5), on top of SameSite=Lax. */
   function fromSite(req: FastifyRequest, reply: FastifyReply): boolean {
-    if (!github) {
-      sendError(reply, 503, "sign_in_unavailable", "sign-in is not set up on this deployment");
+    if (!open) {
+      unavailable(reply);
       return false;
     }
     if (req.headers.origin === siteOrigin) return true;
@@ -106,36 +113,25 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
     return false;
   }
 
-  app.get(`${AUTH_PREFIX}github`, async (_req, reply) => {
-    if (!github) {
-      return sendError(
-        reply,
-        503,
-        "sign_in_unavailable",
-        "sign-in is not set up on this deployment",
-      );
-    }
+  /** Which sign-in buttons the site shows. */
+  app.get(`${AUTH_PREFIX}providers`, async () => ({ providers: [...providers.keys()] }));
+
+  app.get<{ Params: { provider: string } }>(`${AUTH_PREFIX}:provider`, async (req, reply) => {
+    const provider = providers.get(req.params.provider);
+    if (!provider) return unavailable(reply);
     const state = randomBytes(24).toString("base64url");
-    const url = new URL("https://github.com/login/oauth/authorize");
-    url.searchParams.set("client_id", github.clientId);
-    url.searchParams.set("redirect_uri", callbackUrl);
-    url.searchParams.set("state", state);
-    url.searchParams.set("allow_signup", "true");
-    setCookies(reply, [cookie(STATE_COOKIE, state, STATE_SECONDS, secureCookies)]);
-    return reply.redirect(url.toString(), 302);
+    // The state is bound to its provider: a GitHub state cannot finish a Google sign-in.
+    setCookies(reply, [
+      cookie(STATE_COOKIE, `${provider.name}.${state}`, STATE_SECONDS, secureCookies),
+    ]);
+    return reply.redirect(provider.authorizeUrl(state, callbackUrl(provider)), 302);
   });
 
-  app.get<{ Querystring: { code?: string; state?: string } }>(
-    `${AUTH_PREFIX}github/callback`,
+  app.get<{ Params: { provider: string }; Querystring: { code?: string; state?: string } }>(
+    `${AUTH_PREFIX}:provider/callback`,
     async (req, reply) => {
-      if (!github || !store) {
-        return sendError(
-          reply,
-          503,
-          "sign_in_unavailable",
-          "sign-in is not set up on this deployment",
-        );
-      }
+      const provider = providers.get(req.params.provider);
+      if (!provider || !store) return unavailable(reply);
       const clearState = cookie(STATE_COOKIE, "", 0, secureCookies);
       const fail = (reason: string) => {
         setCookies(reply, [clearState]);
@@ -143,11 +139,12 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
       };
       const expected = readCookie(req, STATE_COOKIE);
       const { code, state } = req.query;
-      if (!expected || !state || !code || !sameText(expected, state)) return fail("state");
+      if (!expected || !state || !code || !sameText(expected, `${provider.name}.${state}`)) {
+        return fail("state");
+      }
       try {
-        const token = await github.oauth.exchangeCode(code, callbackUrl);
-        const user = await github.oauth.user(token);
-        const account = await store.upsertGithubAccount(user.id, user.login);
+        const user = await provider.signIn(code, callbackUrl(provider));
+        const account = await store.signIn(provider.name, user.subject, user.name);
         const session = await store.createSession(account.id);
         setCookies(reply, [
           clearState,
@@ -155,8 +152,8 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
         ]);
         return reply.redirect(accountPage, 302);
       } catch (err) {
-        req.log.error({ err }, "sign-in failed");
-        return fail(err instanceof GithubSignInError ? "github" : "store");
+        req.log.error({ err, provider: provider.name }, "sign-in failed");
+        return fail(err instanceof ProviderSignInError ? "provider" : "store");
       }
     },
   );
@@ -174,7 +171,7 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
     if (!account || !store) return;
     const keys = await store.listAccountKeys(account.id);
     return {
-      account: { login: account.login, createdAt: account.created_at.toISOString() },
+      account: { name: account.name, createdAt: account.created_at.toISOString() },
       keys: keys.map(publicKey),
       maxKeys: MAX_ACCOUNT_KEYS,
     };

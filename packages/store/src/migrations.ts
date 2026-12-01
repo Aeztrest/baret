@@ -104,4 +104,25 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX api_keys_account ON api_keys (account_id);
     `,
   },
+  {
+    id: 6,
+    name: "identities",
+    // Sign-in with more than one provider (ADR-0019): an account is reached through one or
+    // more identities (provider + the provider's stable user id). The GitHub id moves out of
+    // accounts; `login` becomes `name`, what the page shows (a GitHub login, a Google e-mail).
+    sql: `
+      CREATE TABLE identities (
+        provider text NOT NULL CHECK (provider IN ('github', 'google')),
+        subject text NOT NULL,
+        account_id uuid NOT NULL REFERENCES accounts (id),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (provider, subject)
+      );
+      CREATE INDEX identities_account ON identities (account_id);
+      INSERT INTO identities (provider, subject, account_id)
+        SELECT 'github', github_id::text, id FROM accounts;
+      ALTER TABLE accounts DROP COLUMN github_id;
+      ALTER TABLE accounts RENAME COLUMN login TO name;
+    `,
+  },
 ];

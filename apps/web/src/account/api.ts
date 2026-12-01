@@ -17,7 +17,7 @@ const key = z.object({
 export type AccountKey = z.infer<typeof key>;
 
 const accountAnswer = z.object({
-  account: z.object({ login: z.string(), createdAt: z.string() }),
+  account: z.object({ name: z.string(), createdAt: z.string() }),
   keys: z.array(key),
   maxKeys: z.number().int().positive(),
 });
@@ -27,10 +27,15 @@ const created = key.extend({ key: z.string().regex(/^bk_[A-Za-z0-9_-]{43}$/) });
 const usage = z.object({ usedThisMonth: z.number().int().nonnegative() });
 const errorAnswer = z.object({ error: z.object({ code: z.string() }) });
 
+/** The sign-in providers the API may offer (ADR-0018, ADR-0019). */
+export const PROVIDERS = ["github", "google"] as const;
+export type Provider = (typeof PROVIDERS)[number];
+const providersAnswer = z.object({ providers: z.array(z.string()) });
+
 /** The account, or why there is none: signed out, sign-in not set up, or an error. */
 export type AccountState =
   | { kind: "signedIn"; account: Account }
-  | { kind: "signedOut" }
+  | { kind: "signedOut"; providers: Provider[] }
   | { kind: "unavailable" }
   | { kind: "error" };
 
@@ -39,13 +44,22 @@ async function errorCode(res: Response): Promise<string | null> {
   return parsed.success ? parsed.data.error.code : null;
 }
 
+/** Signed out: the buttons to show are the providers the API has set up; none is "not open". */
+async function signedOut(signal?: AbortSignal): Promise<AccountState> {
+  const res = await fetch(`${BASE}/auth/providers`, signal ? { signal } : {});
+  const parsed = providersAnswer.safeParse(await res.json().catch(() => null));
+  if (!res.ok || !parsed.success) return { kind: "error" };
+  const providers = PROVIDERS.filter((p) => parsed.data.providers.includes(p));
+  return providers.length > 0 ? { kind: "signedOut", providers } : { kind: "unavailable" };
+}
+
 export async function loadAccount(signal?: AbortSignal): Promise<AccountState> {
   try {
     const res = await fetch(`${BASE}/account`, {
       headers: { accept: "application/json" },
       ...(signal ? { signal } : {}),
     });
-    if (res.status === 401) return { kind: "signedOut" };
+    if (res.status === 401) return signedOut(signal);
     if (res.status === 503 && (await errorCode(res)) === "sign_in_unavailable") {
       return { kind: "unavailable" };
     }
@@ -105,4 +119,5 @@ export async function signOut(): Promise<void> {
   await write("POST", "/auth/logout").catch(() => {});
 }
 
-export const SIGN_IN_URL = `${BASE}/auth/github`;
+/** A full navigation, not a fetch: the API answers with a redirect to the provider. */
+export const signInUrl = (provider: Provider) => `${BASE}/auth/${provider}`;

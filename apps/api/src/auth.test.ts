@@ -7,9 +7,9 @@ import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildApp } from "./app.js";
-import { type GithubOAuth, GithubSignInError } from "./github.js";
+import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
 
-/** GitHub sign-in and the developer's own keys (TP.9, ADR-0018), on a real store. */
+/** Sign-in (GitHub, Google) and the developer's own keys (ADR-0018, ADR-0019), on a real store. */
 const SITE = "https://usebaret.example";
 const MONAD = getChain("eip155:10143") as ChainConfig;
 const clean: AdapterResult = {
@@ -21,21 +21,26 @@ const clean: AdapterResult = {
   simulation: "trace",
   confidence: "high",
 };
+type Name = "github" | "google";
 
 let store: Store;
 let app: FastifyInstance;
-let users: Record<string, { id: number; login: string }>;
-let githubDown = false;
+let users: Record<string, { subject: string; name: string }>;
+let providerDown = false;
 
-const github: GithubOAuth = {
-  exchangeCode: async (code) => {
-    if (githubDown || !users[code]) throw new GithubSignInError("bad code");
-    return `token-${code}`;
+/** A provider that knows the codes in `users`, keyed "<provider>:<code>". */
+const fake = (name: Name): OAuthProvider => ({
+  name,
+  authorizeUrl: (state, redirectUri) =>
+    `https://${name}.example/authorize?state=${state}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+  signIn: async (code) => {
+    const user = users[`${name}:${code}`];
+    if (providerDown || !user) throw new ProviderSignInError("bad code");
+    return user;
   },
-  user: async (token) => users[token.replace("token-", "")] as { id: number; login: string },
-};
+});
 
-async function start(opts: { apiKeys?: string[]; withStore?: boolean; withGithub?: boolean } = {}) {
+async function start(opts: { apiKeys?: string[]; withStore?: boolean; providers?: Name[] } = {}) {
   app = await buildApp({
     config: {
       logLevel: "silent",
@@ -61,8 +66,8 @@ async function start(opts: { apiKeys?: string[]; withStore?: boolean; withGithub
     store,
     auth: {
       store: opts.withStore === false ? null : store,
-      github:
-        opts.withGithub === false ? null : { oauth: github, clientId: "client-1", publicUrl: SITE },
+      providers: (opts.providers ?? ["github", "google"]).map(fake),
+      publicUrl: SITE,
       secureCookies: true,
     },
   });
@@ -70,8 +75,12 @@ async function start(opts: { apiKeys?: string[]; withStore?: boolean; withGithub
 }
 
 beforeEach(async () => {
-  githubDown = false;
-  users = { c1: { id: 101, login: "octo" }, c2: { id: 202, login: "other" } };
+  providerDown = false;
+  users = {
+    "github:c1": { subject: "101", name: "octo" },
+    "github:c2": { subject: "202", name: "other" },
+    "google:g1": { subject: "1090", name: "dev@example.com" },
+  };
   store = new Store(await pgliteSql());
   await store.migrate();
 });
@@ -90,14 +99,22 @@ const cookieValue = (res: LightMyRequestResponse, name: string) =>
     ?.split(";")[0]
     ?.slice(name.length + 1);
 
-/** Runs the whole sign-in for the GitHub user behind `code`; returns the session cookie. */
-async function signIn(code: string): Promise<string> {
-  const begin = await app.inject({ url: "/v1/auth/github" });
-  const state = cookieValue(begin, "baret_oauth_state") as string;
-  const done = await app.inject({
-    url: `/v1/auth/github/callback?code=${code}&state=${state}`,
-    headers: { cookie: `baret_oauth_state=${state}` },
+/** The state the provider got (from the redirect) and the cookie the browser now holds. */
+async function begin(provider: Name) {
+  const res = await app.inject({ url: `/v1/auth/${provider}` });
+  const state = new URL(res.headers.location as string).searchParams.get("state") as string;
+  return { res, state, cookie: `baret_oauth_state=${cookieValue(res, "baret_oauth_state")}` };
+}
+const finish = (provider: Name, code: string, state: string, cookie: string) =>
+  app.inject({
+    url: `/v1/auth/${provider}/callback?code=${code}&state=${state}`,
+    headers: { cookie },
   });
+
+/** Runs the whole sign-in for the user behind `code`; returns the session cookie. */
+async function signIn(code: string, provider: Name = "github"): Promise<string> {
+  const { state, cookie } = await begin(provider);
+  const done = await finish(provider, code, state, cookie);
   expect(done.statusCode).toBe(302);
   expect(done.headers.location).toBe(`${SITE}/account`);
   return `baret_session=${cookieValue(done, "baret_session")}`;
@@ -111,55 +128,60 @@ const write = (method: "POST" | "DELETE", url: string, session: string, payload?
   });
 
 describe("sign-in", () => {
-  it("sends the browser to GitHub with a one-time state and the site's callback", async () => {
-    const res = await (await start()).inject({ url: "/v1/auth/github" });
-    expect(res.statusCode).toBe(302);
-    const url = new URL(res.headers.location as string);
-    expect(url.origin + url.pathname).toBe("https://github.com/login/oauth/authorize");
-    expect(url.searchParams.get("client_id")).toBe("client-1");
-    expect(url.searchParams.get("redirect_uri")).toBe(`${SITE}/api/v1/auth/github/callback`);
-    expect(url.searchParams.get("scope")).toBeNull();
-    const state = setCookies(res).find((c) => c.startsWith("baret_oauth_state="));
-    expect(state).toMatch(/HttpOnly/);
-    expect(state).toMatch(/SameSite=Lax/);
-    expect(state).toMatch(/Secure/);
-    expect(url.searchParams.get("state")).toBe(cookieValue(res, "baret_oauth_state"));
+  it("lists the providers that are set up", async () => {
+    await start({ providers: ["google"] });
+    expect((await app.inject({ url: "/v1/auth/providers" })).json()).toEqual({
+      providers: ["google"],
+    });
   });
 
-  it("signs in, then shows the account", async () => {
+  it("sends the browser to the provider with a one-time state and the site's callback", async () => {
     await start();
-    const session = await signIn("c1");
-    const me = await app.inject({ url: "/v1/account", headers: { cookie: session } });
-    expect(me.statusCode).toBe(200);
-    expect(me.json()).toMatchObject({
-      account: { login: "octo" },
-      keys: [],
-      maxKeys: MAX_ACCOUNT_KEYS,
-    });
+    const { res, state } = await begin("google");
+    expect(res.statusCode).toBe(302);
+    const url = new URL(res.headers.location as string);
+    expect(url.host).toBe("google.example");
+    expect(url.searchParams.get("redirect_uri")).toBe(`${SITE}/api/v1/auth/google/callback`);
+    const set = setCookies(res).find((c) => c.startsWith("baret_oauth_state="));
+    expect(set).toMatch(/HttpOnly/);
+    expect(set).toMatch(/SameSite=Lax/);
+    expect(set).toMatch(/Secure/);
+    expect(cookieValue(res, "baret_oauth_state")).toBe(`google.${state}`);
+  });
+
+  it("signs in with GitHub and with Google, as two accounts", async () => {
+    await start();
+    const gh = await signIn("c1", "github");
+    const go = await signIn("g1", "google");
+    const a = (await app.inject({ url: "/v1/account", headers: { cookie: gh } })).json();
+    const b = (await app.inject({ url: "/v1/account", headers: { cookie: go } })).json();
+    expect(a).toMatchObject({ account: { name: "octo" }, keys: [], maxKeys: MAX_ACCOUNT_KEYS });
+    expect(b.account.name).toBe("dev@example.com");
+  });
+
+  it("does not let one provider's state finish another provider's sign-in", async () => {
+    await start();
+    const { state, cookie } = await begin("github");
+    const res = await finish("google", "g1", state, cookie);
+    expect(res.headers.location).toBe(`${SITE}/account?signin=state`);
+    expect(cookieValue(res, "baret_session")).toBeUndefined();
   });
 
   it("refuses a callback whose state does not match, and opens no session", async () => {
     await start();
-    const res = await app.inject({
-      url: "/v1/auth/github/callback?code=c1&state=forged",
-      headers: { cookie: "baret_oauth_state=real" },
-    });
-    expect(res.headers.location).toBe(`${SITE}/account?signin=state`);
-    expect(cookieValue(res, "baret_session")).toBeUndefined();
+    const forged = await finish("github", "c1", "forged", "baret_oauth_state=github.real");
+    expect(forged.headers.location).toBe(`${SITE}/account?signin=state`);
+    expect(cookieValue(forged, "baret_session")).toBeUndefined();
     const noCookie = await app.inject({ url: "/v1/auth/github/callback?code=c1&state=x" });
     expect(noCookie.headers.location).toBe(`${SITE}/account?signin=state`);
   });
 
-  it("says so when GitHub fails, and opens no session", async () => {
+  it("says so when the provider fails, and opens no session", async () => {
     await start();
-    githubDown = true;
-    const begin = await app.inject({ url: "/v1/auth/github" });
-    const state = cookieValue(begin, "baret_oauth_state") as string;
-    const res = await app.inject({
-      url: `/v1/auth/github/callback?code=c1&state=${state}`,
-      headers: { cookie: `baret_oauth_state=${state}` },
-    });
-    expect(res.headers.location).toBe(`${SITE}/account?signin=github`);
+    providerDown = true;
+    const { state, cookie } = await begin("github");
+    const res = await finish("github", "c1", state, cookie);
+    expect(res.headers.location).toBe(`${SITE}/account?signin=provider`);
     expect(cookieValue(res, "baret_session")).toBeUndefined();
   });
 
@@ -174,8 +196,15 @@ describe("sign-in", () => {
     ).toBe(401);
   });
 
-  it("answers 503 sign_in_unavailable on every route while GitHub is not set up", async () => {
-    await start({ withGithub: false });
+  it("answers 503 sign_in_unavailable for a provider that is not set up, or with none", async () => {
+    await start({ providers: ["github"] });
+    expect((await app.inject({ url: "/v1/auth/google" })).json().error.code).toBe(
+      "sign_in_unavailable",
+    );
+    expect((await app.inject({ url: "/v1/auth/gitlab" })).statusCode).toBe(503);
+    await app.close();
+    await start({ providers: [] });
+    expect((await app.inject({ url: "/v1/auth/providers" })).json()).toEqual({ providers: [] });
     for (const res of [
       await app.inject({ url: "/v1/account" }),
       await app.inject({ url: "/v1/auth/github" }),

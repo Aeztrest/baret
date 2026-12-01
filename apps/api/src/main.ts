@@ -25,7 +25,7 @@ import { openStore } from "@baret/store";
 import { buildApp } from "./app.js";
 import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
-import { GithubClient } from "./github.js";
+import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { StoreGate } from "./store-gate.js";
 
 /** Registry addresses are stored checksummed (packages/chains), so they are used as they are. */
@@ -127,21 +127,31 @@ const app = await buildApp({
   config,
   engine,
   store: gate,
-  // GitHub sign-in (ADR-0018). The routes always exist, so the site can tell "not set up"
-  // (503 sign_in_unavailable) from a broken API; they work once the OAuth App is configured.
+  // Sign-in (ADR-0018, ADR-0019). The routes always exist, so the site can tell "not set up"
+  // (503 sign_in_unavailable) from a broken API; each provider works once it is configured.
   auth: {
     store: gate ? gate.guarded<AccountStore>() : null,
-    github: config.github
-      ? {
-          oauth: new GithubClient(
-            config.github.clientId,
-            config.github.clientSecret,
-            config.requestTimeoutMs,
-          ),
-          clientId: config.github.clientId,
-          publicUrl: config.github.publicUrl,
-        }
-      : null,
+    providers: [
+      ...(config.signIn.github
+        ? [
+            new GithubProvider(
+              config.signIn.github.clientId,
+              config.signIn.github.clientSecret,
+              config.requestTimeoutMs,
+            ),
+          ]
+        : []),
+      ...(config.signIn.google
+        ? [
+            new GoogleProvider(
+              config.signIn.google.clientId,
+              config.signIn.google.clientSecret,
+              config.requestTimeoutMs,
+            ),
+          ]
+        : []),
+    ],
+    publicUrl: config.signIn.publicUrl,
     secureCookies: config.env !== "local",
   },
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).

@@ -6,12 +6,16 @@ import type { Queryable, Sql } from "./sql.js";
 /** Developer accounts and sessions (TP.9, ADR-0018). */
 export const accountRow = z.object({
   id: z.string().uuid(),
-  github_id: z.coerce.number().int().positive(),
-  login: z.string(),
+  /** What the page shows: a GitHub login or a Google e-mail. */
+  name: z.string(),
   created_at: z.coerce.date(),
   signed_in_at: z.coerce.date(),
 });
 export type AccountRow = z.infer<typeof accountRow>;
+
+/** The sign-in providers (ADR-0018, ADR-0019); the identities table checks the same list. */
+export const PROVIDERS = ["github", "google"] as const;
+export type Provider = (typeof PROVIDERS)[number];
 
 /** Live keys one account may hold (ADR-0018). */
 export const MAX_ACCOUNT_KEYS = 5;
@@ -22,21 +26,44 @@ export class KeyLimitError extends Error {
 }
 
 const sha256 = (token: string) => createHash("sha256").update(token).digest("hex");
-const ACCOUNT_COLUMNS = "id, github_id, login, created_at, signed_in_at";
+const ACCOUNT_COLUMNS = "id, name, created_at, signed_in_at";
 
-/** The account for a GitHub user, created on first sign-in; the login is kept current. */
-export async function upsertGithubAccount(
-  q: Queryable,
-  githubId: number,
-  login: string,
+/**
+ * The account behind a provider's user, created on first sign-in; its name is kept current.
+ * Accounts are never joined by e-mail: the same person through GitHub and through Google has
+ * two accounts, so one provider can never open another provider's account (ADR-0019).
+ */
+export function signIn(
+  sql: Sql,
+  provider: Provider,
+  subject: string,
+  name: string,
 ): Promise<AccountRow> {
-  const { rows } = await q.query(
-    `INSERT INTO accounts (github_id, login) VALUES ($1, $2)
-     ON CONFLICT (github_id) DO UPDATE SET login = excluded.login, signed_in_at = now()
-     RETURNING ${ACCOUNT_COLUMNS}`,
-    [githubId, login],
-  );
-  return accountRow.parse(rows[0]);
+  return sql.transaction(async (tx) => {
+    const { rows: found } = await tx.query(
+      "SELECT account_id FROM identities WHERE provider = $1 AND subject = $2 FOR UPDATE",
+      [provider, subject],
+    );
+    const known = z.array(z.object({ account_id: z.string().uuid() })).parse(found)[0];
+    if (known) {
+      const { rows } = await tx.query(
+        `UPDATE accounts SET name = $2, signed_in_at = now() WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
+        [known.account_id, name],
+      );
+      return accountRow.parse(rows[0]);
+    }
+    const { rows } = await tx.query(
+      `INSERT INTO accounts (name) VALUES ($1) RETURNING ${ACCOUNT_COLUMNS}`,
+      [name],
+    );
+    const account = accountRow.parse(rows[0]);
+    await tx.query("INSERT INTO identities (provider, subject, account_id) VALUES ($1, $2, $3)", [
+      provider,
+      subject,
+      account.id,
+    ]);
+    return account;
+  });
 }
 
 /** A new session token, returned once; only its hash is stored. */
@@ -59,7 +86,7 @@ export async function findSession(
 ): Promise<AccountRow | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const { rows } = await q.query(
-    `SELECT a.id, a.github_id, a.login, a.created_at, a.signed_in_at
+    `SELECT a.id, a.name, a.created_at, a.signed_in_at
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND s.expires_at > $2`,
     [sha256(token), now.toISOString()],

@@ -13,7 +13,7 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 | `src/usage.ts` | Usage metering (TP.4): `countCheck` (one upsert per key, chain, UTC day), `usageOf` (the last 1–90 days, today included). |
 | `src/plans.ts` | Plans (TP.7): `listPlans`; a key's plan is checked against the table (`unknown plan …`), `setKeyPlan` moves a key, `monthUsage` (in `src/usage.ts`) reads this UTC month's verdicts. |
 | `src/reputation.ts` | `reputationOf(chain, address)` (TP.8): how often findings named an address, by code, callers, first and last seen; shares the finding and value row fragments with `src/data-report.ts`. |
-| `src/accounts.ts` | Developer accounts and sessions (TP.9, ADR-0018): `upsertGithubAccount`, `createSession` / `findSession` / `deleteSession` (SHA-256 of the token, 30 days), `listAccountKeys`, `createAccountKey` (Free, at most `MAX_ACCOUNT_KEYS` live, counted under a row lock), `revokeAccountKey` and `ownsKey` (own keys only). |
+| `src/accounts.ts` | Developer accounts and sessions (TP.9, ADR-0018, ADR-0019): `signIn(provider, subject, name)` (an identity per provider user, never joined by e-mail), `createSession` / `findSession` / `deleteSession` (SHA-256 of the token, 30 days), `listAccountKeys`, `createAccountKey` (Free, at most `MAX_ACCOUNT_KEYS` live, counted under a row lock), `revokeAccountKey` and `ownsKey` (own keys only). |
 | `src/check-log.ts` | The check log (TP.5): `logCheck` writes one `/v1/analyze` call (columns: `docs/architecture/api.md` §6). |
 | `src/data-report.ts` | `dataReport(days)` (TP.6): what the check log holds, as counts; the addresses findings named (`ADDRESS_VALUE_KEYS`) are the threat feed's seed. |
 | `src/testing/` | exported as `@baret/store/testing` for the API's tests. |
