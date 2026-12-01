@@ -102,6 +102,14 @@ export const routes = defineRoutes({
     load: () => import("./sites/LaunchPadPage.js"),
   },
 
+  // A developer's own keys (TP.9, ADR-0018): linked from /docs, not listed in the nav.
+  account: {
+    path: "/account",
+    title: "Your API keys · Baret",
+    group: "utility",
+    load: () => import("./pages/AccountPage.js"),
+  },
+
   notFound: {
     path: "/*",
     title: "Not found",

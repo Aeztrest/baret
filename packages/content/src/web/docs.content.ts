@@ -6,7 +6,7 @@
  *    docs/architecture/api.md). Nothing planned is described as built.
  *  - The base URL is staging, on testnets, and is labelled so (CLAUDE.md rule 8).
  *  - The request and answer samples are code, not copy: apps/web/src/docs/samples.ts.
- *  - Keys are issued by hand for now (TASKS.md TP.9).
+ *  - Keys are taken on /account after a GitHub sign-in (TASKS.md TP.9, ADR-0018).
  */
 
 /** The staging API. A production URL comes with the production API (TASKS.md TP.14, D4). */
@@ -23,7 +23,7 @@ export const docs = {
     title: "One call before every signature.",
     body: "Send the transaction your wallet or agent is about to sign. Baret decodes it, simulates it, runs its detectors and your policy, and answers safe, caution or blocked with the reasons as codes.",
     actions: {
-      primary: { label: "Ask for a key", href: "#keys" },
+      primary: { label: "Get a key", href: "/account" },
       secondary: { label: "See it on NEAR", href: "/near" },
     },
     notice:
@@ -102,7 +102,7 @@ export const docs = {
 
   keys: {
     title: "Keys and limits",
-    body: "Send your key in the x-api-key header. Keys are issued by hand while the API is in staging.",
+    body: "Send your key in the x-api-key header. Sign in with GitHub on your account page to create keys, up to five.",
     items: [
       {
         name: "Free plan",
@@ -121,10 +121,7 @@ export const docs = {
         body: "401 unauthorized, even where the API takes calls without a key.",
       },
     ],
-    request: {
-      label: "Ask for a key on GitHub",
-      href: "https://github.com/Aeztrest/baret/issues/new?title=API%20key%20request",
-    },
+    request: { label: "Get a key", href: "/account" },
   },
 
   errors: {
@@ -158,12 +155,9 @@ export const docs = {
 
   cta: {
     title: "Check before you sign.",
-    body: "Ask for a key, send one transaction, and read the answer.",
+    body: "Take a key, send one transaction, and read the answer.",
     actions: {
-      primary: {
-        label: "Ask for a key",
-        href: "https://github.com/Aeztrest/baret/issues/new?title=API%20key%20request",
-      },
+      primary: { label: "Get a key", href: "/account" },
       secondary: { label: "Watch the NEAR agent", href: "/near" },
     },
   },

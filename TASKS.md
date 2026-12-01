@@ -105,6 +105,7 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.8b Meter and price reputation lookups** — lookups are not counted or limited today; they need their own counter and quota once the price is set (PRODUCT.md §4: per lookup, x402 possible; D13, D7).
 - [ ] **TP.9 Self-serve keys** — sign up, get a key, see usage on the web app. Depends: D11, TP.7, T2.4 `/docs`.
   → 2026-12-01, API part: GitHub sign-in and account routes (ADR-0018): migration 5 `accounts`, `sessions`, `api_keys.account_id`; `/v1/auth/github`, callback, logout; `/v1/account`, own keys (create Free up to 5, revoke, usage). 4 store tests, 12 API tests. Left: the web `/account` page (next PR), then `/docs` "Get a key" points there. (owner) a GitHub OAuth App and its id and secret on Render.
+  → 2026-12-01, web part: `/account` (sign in, create a key shown once, list, revoke, this month's checks; GitHub issue while sign-in is off); `/docs` "Get a key" leads there. Done when the owner's OAuth App is set and a sign-in has worked on usebaret.com.
 - [ ] **TP.10 Billing** (replaces T6.3's checkout part) — paid plans through the provider chosen in D12; licence invoices stay by hand. Depends: D12, TP.7, the company.
 - [ ] **TP.11 x402 pay per check** (T6.3's x402 part) — `/v1/analyze` answers 402 with terms when there is no key; settlement on the chain chosen in D7. Depends: D7, TP.4.
 - [ ] **TP.12 Threat feed `GET /v1/threats`** — flagged indicators with evidence and confidence, for subscribers. Depends: TP.6, TP.13.
