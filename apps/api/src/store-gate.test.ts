@@ -43,6 +43,7 @@ async function flakyStore(fails: number) {
     usageOf: (id: string, days: number) => store.usageOf(id, days),
     logCheck: (e: Parameters<Store["logCheck"]>[0]) => store.logCheck(e),
     monthUsage: (id: string) => store.monthUsage(id),
+    reputationOf: (chain: string, address: string) => store.reputationOf(chain, address),
   };
   return { store, inner, migrate };
 }

@@ -225,3 +225,55 @@ describe("check log", () => {
     expect((await analyze(key)).statusCode).toBe(200);
   });
 });
+
+describe("reputation (TP.8)", () => {
+  const lookup = (k: string | null, query: string): Promise<LightMyRequestResponse> =>
+    app.inject({ url: `/v1/reputation${query}`, headers: k ? { "x-api-key": k } : {} });
+
+  it("answers what the log has seen of an address, for a key holder only", async () => {
+    await store.logCheck({
+      caller: "anonymous",
+      keyId: null,
+      status: 200,
+      chain: "near:testnet",
+      decision: "blocked",
+      durationMs: 1,
+      engineVersion: "0.2.0",
+      requestId: "r",
+      clientIp: "203.0.113.1",
+      userAgent: null,
+      origin: null,
+      request: {},
+      response: {
+        decision: "blocked",
+        findings: [
+          {
+            code: "KNOWN_MALICIOUS_ADDRESS",
+            severity: "critical",
+            blocking: true,
+            values: { recipient: "drain-it-all.testnet" },
+          },
+        ],
+      },
+    });
+    const q = "?chain=near:testnet&address=drain-it-all.testnet";
+    const res = await lookup(key, q);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().seen).toMatchObject({
+      named: 1,
+      blocking: 1,
+      codes: [{ code: "KNOWN_MALICIOUS_ADDRESS", named: 1, blocking: 1 }],
+    });
+    expect((await lookup("owner", q)).statusCode).toBe(200);
+    expect((await lookup(null, q)).statusCode).toBe(401);
+  });
+
+  it("checks its query and is not stopped by the plan limit", async () => {
+    expect((await lookup(key, "?chain=near&address=x")).statusCode).toBe(400);
+    expect((await lookup(key, "?chain=near:testnet")).statusCode).toBe(400);
+    await store.sql.query(
+      "INSERT INTO usage_daily (key_id, chain, day, checks) SELECT id, 'near:testnet', current_date, 10000 FROM api_keys",
+    );
+    expect((await lookup(key, "?chain=near:testnet&address=x.testnet")).json().seen.named).toBe(0);
+  });
+});

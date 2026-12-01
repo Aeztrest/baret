@@ -1,4 +1,4 @@
-import type { ApiKeyOwner, CheckLogEntry, Store, UsageRow } from "@baret/store";
+import type { ApiKeyOwner, CheckLogEntry, Reputation, Store, UsageRow } from "@baret/store";
 import { MigrationError } from "@baret/store";
 
 /** Thrown for any store call while the store is not ready; callers answer 503 or skip. */
@@ -8,7 +8,14 @@ export class StoreNotReadyError extends Error {
 
 type Inner = Pick<
   Store,
-  "migrate" | "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage"
+  | "migrate"
+  | "ping"
+  | "findApiKey"
+  | "countCheck"
+  | "usageOf"
+  | "logCheck"
+  | "monthUsage"
+  | "reputationOf"
 >;
 
 interface Log {
@@ -92,6 +99,10 @@ export class StoreGate {
 
   monthUsage(keyId: string): Promise<number> {
     return Promise.resolve().then(() => this.inner().monthUsage(keyId));
+  }
+
+  reputationOf(chain: string, address: string): Promise<Reputation> {
+    return Promise.resolve().then(() => this.inner().reputationOf(chain, address));
   }
 
   logCheck(entry: CheckLogEntry): Promise<void> {

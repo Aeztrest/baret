@@ -12,6 +12,7 @@ import { type DataReport, dataReport } from "./data-report.js";
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { listPlans, type PlanRow } from "./plans.js";
+import { type Reputation, reputationOf } from "./reputation.js";
 import { PgSql, type Sql } from "./sql.js";
 import { countCheck, monthUsage, type UsageRow, usageOf } from "./usage.js";
 
@@ -85,6 +86,11 @@ export class Store {
   /** What the check log holds over the last `days` days (TP.6). */
   dataReport(days: number, now: Date = new Date()): Promise<DataReport> {
     return dataReport(this.sql, days, now);
+  }
+
+  /** What the check log has seen of one address on one chain (TP.8). */
+  reputationOf(chain: string, address: string): Promise<Reputation> {
+    return reputationOf(this.sql, chain, address);
   }
 
   close(): Promise<void> {

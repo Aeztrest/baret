@@ -4,6 +4,7 @@ import {
   type ChainHealth,
   ChainUnavailableError,
   ChainUnsupportedError,
+  caip2Schema,
   createPolicy,
   InvalidRequestError,
   POLICY_TEMPLATE_NAMES,
@@ -34,7 +35,7 @@ export interface ApiDeps {
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
-    "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage"
+    "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage" | "reputationOf"
   > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
@@ -289,6 +290,38 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       req.log.error({ err }, "check not logged");
     }
   });
+
+  /**
+   * What Baret has seen of one address (TP.8): a data product, so it needs a key even where
+   * the API is open. Codes and counts only; "not seen" is not "safe". Not metered yet (TP.8b).
+   */
+  app.get<{ Querystring: { chain?: string; address?: string } }>(
+    "/v1/reputation",
+    async (req, reply) => {
+      if (!req.caller) {
+        return sendError(reply, 401, "unauthorized", "this route needs an x-api-key");
+      }
+      const chain = caip2Schema.safeParse(req.query.chain);
+      const address = (req.query.address ?? "").trim();
+      if (!chain.success || address === "" || address.length > 200) {
+        return sendError(
+          reply,
+          400,
+          "invalid_request",
+          "`chain` must be a CAIP-2 id and `address` a non-empty address",
+        );
+      }
+      if (!deps.store) {
+        return sendError(reply, 503, "store_unavailable", "no store on this deployment");
+      }
+      try {
+        return await deps.store.reputationOf(chain.data, address);
+      } catch (err) {
+        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "reputation not read");
+        return sendError(reply, 503, "store_unavailable", "reputation could not be read");
+      }
+    },
+  );
 
   /** The caller's own usage, per UTC day and chain (managed keys only). */
   app.get<{ Querystring: { days?: string } }>("/v1/usage", async (req, reply) => {

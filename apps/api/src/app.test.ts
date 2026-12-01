@@ -78,6 +78,7 @@ const noKeys = {
   usageOf: unused,
   logCheck: unused,
   monthUsage: unused,
+  reputationOf: unused,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
