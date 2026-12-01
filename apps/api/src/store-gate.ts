@@ -6,7 +6,10 @@ export class StoreNotReadyError extends Error {
   override name = "StoreNotReadyError";
 }
 
-type Inner = Pick<Store, "migrate" | "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck">;
+type Inner = Pick<
+  Store,
+  "migrate" | "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage"
+>;
 
 interface Log {
   info(obj: object, msg: string): void;
@@ -85,6 +88,10 @@ export class StoreGate {
 
   usageOf(keyId: string, days: number): Promise<UsageRow[]> {
     return Promise.resolve().then(() => this.inner().usageOf(keyId, days));
+  }
+
+  monthUsage(keyId: string): Promise<number> {
+    return Promise.resolve().then(() => this.inner().monthUsage(keyId));
   }
 
   logCheck(entry: CheckLogEntry): Promise<void> {

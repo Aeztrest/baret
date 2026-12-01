@@ -65,4 +65,19 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX check_log_chain_at ON check_log (chain, at);
     `,
   },
+  {
+    id: 4,
+    name: "plans",
+    // Plans are data (TP.7). monthly_checks is the verdicts a key may get per UTC calendar
+    // month; NULL is no limit. Only the plans with a decided quota are here: Free is 10k
+    // (docs/PRODUCT.md §4); the paid tiers' quotas wait for the owner (TASKS.md D13).
+    sql: `
+      CREATE TABLE plans (
+        name text PRIMARY KEY,
+        monthly_checks integer CHECK (monthly_checks > 0)
+      );
+      INSERT INTO plans (name, monthly_checks) VALUES ('free', 10000), ('unlimited', NULL);
+      ALTER TABLE api_keys ADD COLUMN plan text NOT NULL DEFAULT 'free' REFERENCES plans (name);
+    `,
+  },
 ];

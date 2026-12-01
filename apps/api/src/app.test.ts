@@ -77,13 +77,20 @@ const noKeys = {
   countCheck: unused,
   usageOf: unused,
   logCheck: unused,
+  monthUsage: unused,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
   ...noKeys,
   findApiKey: async (key: string) =>
     key === MANAGED
-      ? { id: "0b6b9a4e-0000-4000-8000-000000000001", prefix: "bk_mmmmmmm", label: "pilot" }
+      ? {
+          id: "0b6b9a4e-0000-4000-8000-000000000001",
+          prefix: "bk_mmmmmmm",
+          label: "pilot",
+          plan: "unlimited",
+          monthlyChecks: null,
+        }
       : null,
 };
 

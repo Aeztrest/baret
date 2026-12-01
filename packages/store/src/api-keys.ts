@@ -13,6 +13,7 @@ export const apiKeyRow = z.object({
   id: z.string().uuid(),
   prefix: z.string(),
   label: z.string(),
+  plan: z.string(),
   created_at: z.coerce.date(),
   revoked_at: z.coerce.date().nullable(),
 });
@@ -23,6 +24,22 @@ export interface ApiKeyOwner {
   id: string;
   prefix: string;
   label: string;
+  plan: string;
+  /** Verdicts allowed per UTC calendar month; null: no limit. */
+  monthlyChecks: number | null;
+}
+
+const ownerRow = apiKeyRow.extend({ monthly_checks: z.number().int().positive().nullable() });
+const COLUMNS = "id, prefix, label, plan, created_at, revoked_at";
+
+/** Plans are data: a name the plans table does not hold is refused with the ones it does. */
+async function assertPlan(q: Queryable, plan: string): Promise<void> {
+  const { rows } = await q.query("SELECT name FROM plans ORDER BY name");
+  const names = z
+    .array(z.object({ name: z.string() }))
+    .parse(rows)
+    .map((r) => r.name);
+  if (!names.includes(plan)) throw new Error(`unknown plan ${plan} (plans: ${names.join(", ")})`);
 }
 
 export function hashKey(key: string): string {
@@ -37,13 +54,15 @@ export function isManagedKey(key: string): boolean {
 export async function createApiKey(
   q: Queryable,
   label: string,
+  plan = "free",
 ): Promise<{ key: string; row: ApiKeyRow }> {
   if (label.trim() === "") throw new Error("a key needs a label (who it is for)");
+  await assertPlan(q, plan);
   const key = KEY_PREFIX + randomBytes(32).toString("base64url");
   const { rows } = await q.query(
-    `INSERT INTO api_keys (key_hash, prefix, label) VALUES ($1, $2, $3)
-     RETURNING id, prefix, label, created_at, revoked_at`,
-    [hashKey(key), key.slice(0, PREFIX_LENGTH), label.trim()],
+    `INSERT INTO api_keys (key_hash, prefix, label, plan) VALUES ($1, $2, $3, $4)
+     RETURNING ${COLUMNS}`,
+    [hashKey(key), key.slice(0, PREFIX_LENGTH), label.trim(), plan],
   );
   return { key, row: apiKeyRow.parse(rows[0]) };
 }
@@ -52,18 +71,25 @@ export async function createApiKey(
 export async function findApiKey(q: Queryable, key: string): Promise<ApiKeyOwner | null> {
   if (!isManagedKey(key)) return null;
   const { rows } = await q.query(
-    `SELECT id, prefix, label, created_at, revoked_at FROM api_keys
-     WHERE key_hash = $1 AND revoked_at IS NULL`,
+    `SELECT k.id, k.prefix, k.label, k.plan, k.created_at, k.revoked_at, p.monthly_checks
+     FROM api_keys k JOIN plans p ON p.name = k.plan
+     WHERE k.key_hash = $1 AND k.revoked_at IS NULL`,
     [hashKey(key)],
   );
-  const row = rows[0] ? apiKeyRow.parse(rows[0]) : null;
-  return row ? { id: row.id, prefix: row.prefix, label: row.label } : null;
+  const row = rows[0] ? ownerRow.parse(rows[0]) : null;
+  return row
+    ? {
+        id: row.id,
+        prefix: row.prefix,
+        label: row.label,
+        plan: row.plan,
+        monthlyChecks: row.monthly_checks,
+      }
+    : null;
 }
 
 export async function listApiKeys(q: Queryable): Promise<ApiKeyRow[]> {
-  const { rows } = await q.query(
-    "SELECT id, prefix, label, created_at, revoked_at FROM api_keys ORDER BY created_at",
-  );
+  const { rows } = await q.query(`SELECT ${COLUMNS} FROM api_keys ORDER BY created_at`);
   return z.array(apiKeyRow).parse(rows);
 }
 
@@ -83,8 +109,31 @@ export async function revokeApiKey(q: Queryable, idOrPrefix: string): Promise<Ap
   }
   const { rows } = await q.query(
     `UPDATE api_keys SET revoked_at = now() WHERE ${where} AND revoked_at IS NULL
-     RETURNING id, prefix, label, created_at, revoked_at`,
+     RETURNING ${COLUMNS}`,
     [idOrPrefix],
+  );
+  return z.array(apiKeyRow).parse(rows);
+}
+
+/** Moves one live key (by id, or by a prefix that names exactly one) to another plan. */
+export async function setKeyPlan(
+  q: Queryable,
+  idOrPrefix: string,
+  plan: string,
+): Promise<ApiKeyRow[]> {
+  await assertPlan(q, plan);
+  const byId = z.string().uuid().safeParse(idOrPrefix).success;
+  const where = byId ? "id = $1" : "prefix = $1";
+  const { rows: live } = await q.query(
+    `SELECT id FROM api_keys WHERE ${where} AND revoked_at IS NULL`,
+    [idOrPrefix],
+  );
+  if (live.length > 1) {
+    throw new Error(`${live.length} live keys start with ${idOrPrefix}: name one by its id`);
+  }
+  const { rows } = await q.query(
+    `UPDATE api_keys SET plan = $2 WHERE ${where} AND revoked_at IS NULL RETURNING ${COLUMNS}`,
+    [idOrPrefix, plan],
   );
   return z.array(apiKeyRow).parse(rows);
 }

@@ -47,3 +47,19 @@ export async function usageOf(
   );
   return z.array(usageRow).parse(rows);
 }
+
+/** The first instant of the next UTC calendar month: when a monthly quota resets. */
+export function nextMonthStart(now: Date): Date {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+}
+
+/** Verdicts counted for a key in the UTC calendar month of `now` (TP.7). */
+export async function monthUsage(q: Queryable, keyId: string, now: Date): Promise<number> {
+  const first = `${utcDay(now).slice(0, 7)}-01`;
+  const { rows } = await q.query(
+    `SELECT coalesce(sum(checks), 0)::int AS used FROM usage_daily
+     WHERE key_id = $1 AND day >= $2::date AND day <= $3::date`,
+    [keyId, first, utcDay(now)],
+  );
+  return z.object({ used: z.number().int().nonnegative() }).parse(rows[0]).used;
+}
