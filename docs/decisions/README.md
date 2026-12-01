@@ -26,6 +26,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0015](0015-api-first-product.md) | Baret is sold as an API first; the extension waits | Accepted |
 | [0016](0016-postgres-store-and-check-log.md) | Render Postgres is the API's store; every check is logged | Accepted (start-up rule superseded by 0017) |
 | [0017](0017-api-starts-without-its-store.md) | The API starts without its store | Accepted |
+| [0018](0018-developer-accounts-with-github-sign-in.md) | Developers sign in with GitHub and manage their own keys | Accepted |
 
 ## Template
 

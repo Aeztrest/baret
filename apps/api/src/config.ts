@@ -63,6 +63,23 @@ const envSchema = z.object({
     .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
     .pipe(z.string().min(32, "must be the market's signing secret (32+ characters)").nullable()),
   NEAR_MARKET_API: z.string().url().default("https://market.near.ai"),
+  /**
+   * GitHub sign-in (ADR-0018): the OAuth App's client id and secret, both or neither, and the
+   * site's public URL, where the callback and every redirect go.
+   */
+  GITHUB_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  GITHUB_CLIENT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  BARET_PUBLIC_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim().replace(/\/+$/, "") : null))
+    .pipe(z.string().url().nullable()),
   /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
   DATABASE_URL: z
     .string()
@@ -99,6 +116,8 @@ export interface ApiConfig {
   market: { token: string; webhookSecret: string; apiUrl: string } | null;
   /** Postgres URL (ADR-0016); null: no store. */
   databaseUrl: string | null;
+  /** GitHub sign-in (ADR-0018); null when off. */
+  github: { clientId: string; clientSecret: string; publicUrl: string } | null;
 }
 
 export function loadConfig(env: Record<string, string | undefined> = process.env): ApiConfig {
@@ -117,6 +136,12 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new Error(
       "NEAR_MARKET_TOKEN and NEAR_MARKET_WEBHOOK_SECRET are set together or not at all",
     );
+  }
+  if ((e.GITHUB_CLIENT_ID === null) !== (e.GITHUB_CLIENT_SECRET === null)) {
+    throw new Error("GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are set together or not at all");
+  }
+  if (e.GITHUB_CLIENT_ID && !e.BARET_PUBLIC_URL) {
+    throw new Error("BARET_PUBLIC_URL must be set for GitHub sign-in (the callback goes there)");
   }
   return {
     port: e.PORT,
@@ -147,5 +172,13 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           }
         : null,
     databaseUrl: e.DATABASE_URL,
+    github:
+      e.GITHUB_CLIENT_ID && e.GITHUB_CLIENT_SECRET && e.BARET_PUBLIC_URL
+        ? {
+            clientId: e.GITHUB_CLIENT_ID,
+            clientSecret: e.GITHUB_CLIENT_SECRET,
+            publicUrl: e.BARET_PUBLIC_URL,
+          }
+        : null,
   };
 }

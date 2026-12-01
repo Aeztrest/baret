@@ -142,7 +142,8 @@ x402: the 402 `PaymentRequirements` are checked by the policy (merchant, asset, 
 | Verdict cache (explain, short TTL) | api memory → Redis-compatible store before mainnet | ADR pending (TASKS) |
 | Audit / history | per-family indexer (Envio for EVM first); absent → API answers 503, never an empty list | |
 | Contract addresses | `packages/chains/deployments/*.json` | committed, reviewed |
-| API keys, usage, plans | api store (Render Postgres, ADR-0016; planned, TP.2–TP.4) | |
+| API keys, usage, plans | api store (Render Postgres, ADR-0016) | |
+| Developer accounts and sessions | api store: GitHub id and login, session token hashes (ADR-0018) | personal data for the privacy review (TP.13) |
 
 ## 7. Deployment topology
 

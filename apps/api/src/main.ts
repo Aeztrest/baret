@@ -23,7 +23,9 @@ import { createEngine } from "@baret/engine";
 import { openStore } from "@baret/store";
 
 import { buildApp } from "./app.js";
+import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
+import { GithubClient } from "./github.js";
 import { StoreGate } from "./store-gate.js";
 
 /** Registry addresses are stored checksummed (packages/chains), so they are used as they are. */
@@ -125,6 +127,22 @@ const app = await buildApp({
   config,
   engine,
   store: gate,
+  // GitHub sign-in (ADR-0018): on when its OAuth App is configured.
+  auth: config.github
+    ? {
+        store: gate ? gate.guarded<AccountStore>() : null,
+        github: {
+          oauth: new GithubClient(
+            config.github.clientId,
+            config.github.clientSecret,
+            config.requestTimeoutMs,
+          ),
+          clientId: config.github.clientId,
+          publicUrl: config.github.publicUrl,
+        },
+        secureCookies: config.env !== "local",
+      }
+    : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => (chain.family === "near" ? near : evm).health(chain),

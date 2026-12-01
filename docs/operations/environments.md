@@ -43,6 +43,8 @@ Last verified: 2026-11-07
 | `NEAR_MARKET_TOKEN` | with the market webhook | the Baret agent's NEAR Agent Market token (`aat_…`, secret); set together with the next one or not at all (the API refuses to start with only one) |
 | `NEAR_MARKET_WEBHOOK_SECRET` | with the market webhook | the webhook signing secret from the agent's Edit page (`whsec_…`, 32+ characters, secret); both set: `POST /v1/market/webhook` exists (ADR-0013) |
 | `NEAR_MARKET_API` | no | the Agent Market API (default `https://market.near.ai`) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | with GitHub sign-in | the GitHub OAuth App of this environment (ADR-0018); the secret is a secret; both or neither (the API refuses to start with one). Off: `/v1/auth/*` and `/v1/account*` answer 503 `sign_in_unavailable` |
+| `BARET_PUBLIC_URL` | with GitHub sign-in | the site's URL (`https://usebaret.com`); the OAuth callback is `<url>/api/v1/auth/github/callback` and every redirect goes here, never to a URL from the request |
 | `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store and migrates at start-up; if the database does not answer it serves without it and retries (ADR-0017); `/health/ready` reports `store`. Empty: no store |
 | `BARET_ATTESTATION_KEY` | no | ed25519 key for signed verdicts (planned) |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
@@ -91,6 +93,7 @@ The NEAR demo's scripts and agent (`packages/demo-near/README.md`). Testnet; the
 |---|---|
 | RPC keys, provider keys, `BARET_API_KEYS` | Render dashboard (per service) |
 | `DATABASE_URL` | Render dashboard (per service; the value comes from the Render Postgres of the same environment) |
+| `GITHUB_CLIENT_SECRET` (and its id) | Render dashboard (per service; from the GitHub OAuth App of that environment, owned by the owner's GitHub account) |
 | `NEAR_MARKET_TOKEN`, `NEAR_MARKET_WEBHOOK_SECRET` | Render dashboard (staging); the token also as the GitHub repository secret `NEAR_MARKET_TOKEN` (the fallback poller) |
 | npm publish (or trusted publishing) | GitHub Environment `production` |
 | Deployer keys | developer machine / hardware wallet; never in any service |

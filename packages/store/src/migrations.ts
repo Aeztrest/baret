@@ -80,4 +80,28 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE api_keys ADD COLUMN plan text NOT NULL DEFAULT 'free' REFERENCES plans (name);
     `,
   },
+  {
+    id: 5,
+    name: "accounts",
+    // Developer accounts (TP.9, ADR-0018): GitHub's numeric id and login, nothing else.
+    // A session is a random token in a cookie; only its SHA-256 is kept, with an expiry.
+    sql: `
+      CREATE TABLE accounts (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        github_id bigint NOT NULL UNIQUE,
+        login text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        signed_in_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE TABLE sessions (
+        token_hash text PRIMARY KEY,
+        account_id uuid NOT NULL REFERENCES accounts (id),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL
+      );
+      CREATE INDEX sessions_account ON sessions (account_id);
+      ALTER TABLE api_keys ADD COLUMN account_id uuid REFERENCES accounts (id);
+      CREATE INDEX api_keys_account ON api_keys (account_id);
+    `,
+  },
 ];

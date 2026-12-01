@@ -30,7 +30,7 @@ export interface ApiKeyOwner {
 }
 
 const ownerRow = apiKeyRow.extend({ monthly_checks: z.number().int().positive().nullable() });
-const COLUMNS = "id, prefix, label, plan, created_at, revoked_at";
+export const COLUMNS = "id, prefix, label, plan, created_at, revoked_at";
 
 /** Plans are data: a name the plans table does not hold is refused with the ones it does. */
 async function assertPlan(q: Queryable, plan: string): Promise<void> {
@@ -55,14 +55,15 @@ export async function createApiKey(
   q: Queryable,
   label: string,
   plan = "free",
+  accountId: string | null = null,
 ): Promise<{ key: string; row: ApiKeyRow }> {
   if (label.trim() === "") throw new Error("a key needs a label (who it is for)");
   await assertPlan(q, plan);
   const key = KEY_PREFIX + randomBytes(32).toString("base64url");
   const { rows } = await q.query(
-    `INSERT INTO api_keys (key_hash, prefix, label, plan) VALUES ($1, $2, $3, $4)
+    `INSERT INTO api_keys (key_hash, prefix, label, plan, account_id) VALUES ($1, $2, $3, $4, $5)
      RETURNING ${COLUMNS}`,
-    [hashKey(key), key.slice(0, PREFIX_LENGTH), label.trim(), plan],
+    [hashKey(key), key.slice(0, PREFIX_LENGTH), label.trim(), plan, accountId],
   );
   return { key, row: apiKeyRow.parse(rows[0]) };
 }

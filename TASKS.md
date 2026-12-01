@@ -17,14 +17,13 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 
 ## Waiting on a decision (owner)
 
-Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
+Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D11 decided 2026-12-01: developers sign in with GitHub (ADR-0018). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
 | D4 | Domain(s) for web and API | — | decide before T2.5 |
 | D5 | LLM provider for `/v1/explain` and `/v1/policy/draft` | KIMI (legacy) / Qwen / Claude / none in v1 | decide before T2.7 |
 | D7 | x402 settlement chain for Baret's own paid API | Base / Arc / Stellar | decide in Phase 6 with fee data |
-| D11 | How a customer signs up for a self-serve key (TP.9) | email magic link / GitHub login / owner issues keys by hand for now | decide before TP.9; by hand until the first ten customers |
 | D13 | Monthly checks of the paid plans (Builder $99, Growth $499, Scale $1,500+; `docs/PRODUCT.md` §4) | numbers per tier | decide before the first paid customer; each becomes one row in `plans` (a migration) |
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | decide before TP.10; needs a company to invoice from (Q1 2027 milestone, `docs/PRODUCT.md` §4) |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
@@ -105,6 +104,7 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.8a Live chain signals in `/v1/reputation`** — an optional adapter method (`packages/core` `EngineAdapter`, `docs/architecture/chain-adapters.md`) that reads what the family already reads during a check: NEAR blocklist flags, account age and activity, recent code change; EVM ReputationRegistry. Codes and values only; a failed read is reported as unavailable, never as clean.
 - [ ] **TP.8b Meter and price reputation lookups** — lookups are not counted or limited today; they need their own counter and quota once the price is set (PRODUCT.md §4: per lookup, x402 possible; D13, D7).
 - [ ] **TP.9 Self-serve keys** — sign up, get a key, see usage on the web app. Depends: D11, TP.7, T2.4 `/docs`.
+  → 2026-12-01, API part: GitHub sign-in and account routes (ADR-0018): migration 5 `accounts`, `sessions`, `api_keys.account_id`; `/v1/auth/github`, callback, logout; `/v1/account`, own keys (create Free up to 5, revoke, usage). 4 store tests, 12 API tests. Left: the web `/account` page (next PR), then `/docs` "Get a key" points there. (owner) a GitHub OAuth App and its id and secret on Render.
 - [ ] **TP.10 Billing** (replaces T6.3's checkout part) — paid plans through the provider chosen in D12; licence invoices stay by hand. Depends: D12, TP.7, the company.
 - [ ] **TP.11 x402 pay per check** (T6.3's x402 part) — `/v1/analyze` answers 402 with terms when there is no key; settlement on the chain chosen in D7. Depends: D7, TP.4.
 - [ ] **TP.12 Threat feed `GET /v1/threats`** — flagged indicators with evidence and confidence, for subscribers. Depends: TP.6, TP.13.
