@@ -290,6 +290,24 @@ describe("loadConfig", () => {
     expect(loadConfig({ BARET_API_KEYS: "a, b" }).apiKeys).toEqual(["a", "b"]);
   });
 
+  it("turns GitHub sign-in on only with its id, secret and the site's URL", () => {
+    expect(loadConfig({}).github).toBeNull();
+    const env = {
+      GITHUB_CLIENT_ID: "id",
+      GITHUB_CLIENT_SECRET: "secret",
+      BARET_PUBLIC_URL: "https://usebaret.com/",
+    };
+    expect(loadConfig(env).github).toEqual({
+      clientId: "id",
+      clientSecret: "secret",
+      publicUrl: "https://usebaret.com",
+    });
+    expect(() => loadConfig({ GITHUB_CLIENT_ID: "id" })).toThrow(/together/);
+    expect(() => loadConfig({ GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "s" })).toThrow(
+      /BARET_PUBLIC_URL/,
+    );
+  });
+
   it("takes a postgres URL for the store and refuses anything else", () => {
     expect(loadConfig({}).databaseUrl).toBeNull();
     expect(loadConfig({ DATABASE_URL: " " }).databaseUrl).toBeNull();

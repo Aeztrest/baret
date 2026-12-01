@@ -1,4 +1,15 @@
 import {
+  type AccountRow,
+  createAccountKey,
+  createSession,
+  deleteSession,
+  findSession,
+  listAccountKeys,
+  ownsKey,
+  revokeAccountKey,
+  upsertGithubAccount,
+} from "./accounts.js";
+import {
   type ApiKeyOwner,
   type ApiKeyRow,
   createApiKey,
@@ -91,6 +102,39 @@ export class Store {
   /** What the check log has seen of one address on one chain (TP.8). */
   reputationOf(chain: string, address: string): Promise<Reputation> {
     return reputationOf(this.sql, chain, address);
+  }
+
+  /** Developer accounts (TP.9, ADR-0018). */
+  upsertGithubAccount(githubId: number, login: string): Promise<AccountRow> {
+    return upsertGithubAccount(this.sql, githubId, login);
+  }
+
+  createSession(accountId: string, now: Date = new Date()): Promise<string> {
+    return createSession(this.sql, accountId, now);
+  }
+
+  findSession(token: string, now: Date = new Date()): Promise<AccountRow | null> {
+    return findSession(this.sql, token, now);
+  }
+
+  deleteSession(token: string): Promise<void> {
+    return deleteSession(this.sql, token);
+  }
+
+  listAccountKeys(accountId: string): Promise<ApiKeyRow[]> {
+    return listAccountKeys(this.sql, accountId);
+  }
+
+  createAccountKey(accountId: string, label: string): Promise<{ key: string; row: ApiKeyRow }> {
+    return createAccountKey(this.sql, accountId, label);
+  }
+
+  revokeAccountKey(accountId: string, keyId: string): Promise<ApiKeyRow | null> {
+    return revokeAccountKey(this.sql, accountId, keyId);
+  }
+
+  ownsKey(accountId: string, keyId: string): Promise<boolean> {
+    return ownsKey(this.sql, accountId, keyId);
   }
 
   close(): Promise<void> {

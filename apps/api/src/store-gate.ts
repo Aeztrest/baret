@@ -105,6 +105,27 @@ export class StoreGate {
     return Promise.resolve().then(() => this.inner().reputationOf(chain, address));
   }
 
+  /**
+   * The whole store behind the gate: every method throws StoreNotReadyError until the store
+   * is ready. For callers that use many methods (the account routes, ADR-0018).
+   */
+  guarded<T extends object>(): T {
+    return new Proxy({} as T, {
+      get:
+        (_target, method) =>
+        (...args: unknown[]) =>
+          Promise.resolve().then(() => {
+            const inner = this.inner() as unknown as Record<
+              PropertyKey,
+              (...a: unknown[]) => unknown
+            >;
+            const fn = inner[method];
+            if (typeof fn !== "function") throw new TypeError(`store has no ${String(method)}`);
+            return fn.apply(inner, args);
+          }),
+    });
+  }
+
   logCheck(entry: CheckLogEntry): Promise<void> {
     return Promise.resolve().then(() => this.inner().logCheck(entry));
   }

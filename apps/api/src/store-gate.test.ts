@@ -65,6 +65,17 @@ describe("StoreGate", () => {
     expect(await gate.ping()).toBe(true);
   });
 
+  it("guards every store method behind readiness", async () => {
+    const { store, inner } = await flakyStore(1);
+    const gate = new StoreGate(Object.assign(inner, { listPlans: () => store.listPlans() }), 10);
+    gates.push(gate);
+    const guarded = gate.guarded<Pick<Store, "listPlans">>();
+    await gate.start(silent);
+    await expect(guarded.listPlans()).rejects.toThrow(StoreNotReadyError);
+    await until(() => gate.isReady);
+    expect((await guarded.listPlans()).map((p) => p.name)).toEqual(["free", "unlimited"]);
+  });
+
   it("does not retry a schema the code does not know", async () => {
     const migrate = vi.fn(async () => {
       throw new MigrationError("the database has migration 9");
