@@ -39,9 +39,12 @@ async function errorCode(res: Response): Promise<string | null> {
   return parsed.success ? parsed.data.error.code : null;
 }
 
-export async function loadAccount(): Promise<AccountState> {
+export async function loadAccount(signal?: AbortSignal): Promise<AccountState> {
   try {
-    const res = await fetch(`${BASE}/account`, { headers: { accept: "application/json" } });
+    const res = await fetch(`${BASE}/account`, {
+      headers: { accept: "application/json" },
+      ...(signal ? { signal } : {}),
+    });
     if (res.status === 401) return { kind: "signedOut" };
     if (res.status === 503 && (await errorCode(res)) === "sign_in_unavailable") {
       return { kind: "unavailable" };
@@ -86,9 +89,11 @@ export async function revokeKey(id: string): Promise<boolean> {
 }
 
 /** This month's checks for one own key; null when it could not be read. */
-export async function monthUsage(id: string): Promise<number | null> {
+export async function monthUsage(id: string, signal?: AbortSignal): Promise<number | null> {
   try {
-    const res = await fetch(`${BASE}/account/keys/${encodeURIComponent(id)}/usage?days=1`);
+    const res = await fetch(`${BASE}/account/keys/${encodeURIComponent(id)}/usage?days=1`, {
+      ...(signal ? { signal } : {}),
+    });
     const parsed = usage.safeParse(await res.json().catch(() => null));
     return res.ok && parsed.success ? parsed.data.usedThisMonth : null;
   } catch {
