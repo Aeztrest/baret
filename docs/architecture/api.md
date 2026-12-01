@@ -86,7 +86,18 @@ In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit
 | `status`, `decision` | the HTTP status; the verdict's decision when it is 200 |
 | `chain` | the body's `chain` as sent (may be one the API does not serve) |
 | `client_ip`, `user_agent`, `origin` | the client as `clientOf` resolves it (the same trust rules as the rate limit), raw (owner, 2026-11-29); the two headers as sent |
-| `request`, `response` | the body as received and the answer as sent (verdict or error envelope), as JSON; NUL characters become U+FFFD so a hostile body is still kept | Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
+| `request`, `response` | the body as received and the answer as sent (verdict or error envelope), as JSON; NUL characters become U+FFFD so a hostile body is still kept |
+
+**What the data can feed (TP.6).** `pnpm --filter @baret/api data [days] [--json]` (`apps/api/src/data-cli.ts`, `packages/store/src/data-report.ts`) prints what the log holds: calls, distinct clients and keys, status, caller, verdicts per chain and decision, finding codes (and how often they blocked), the addresses findings named (`recipient`, `contract`, `address`, `spender`, `operator`) with their codes, user agents, origins, calls per day. Counts only; no client IP is printed.
+
+| Data | Could feed |
+|---|---|
+| Addresses named by blocking findings, with codes, chains and counts | reputation lookup (TP.8), threat feed (TP.12) |
+| Finding codes per chain over time | threat reports (PRODUCT.md §4), detector tuning |
+| Verdicts per chain and decision, calls per day | traction numbers for grants and investors |
+| User agents, origins, keys | who integrates Baret and how (sales, pilots) |
+| Full requests and verdicts | replaying a detector change against real traffic; incident analysis |
+| Client IPs | distinct-client counts only; the most legally sensitive field (TP.13) | Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
 ## 7. Not built yet
 

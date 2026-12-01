@@ -6,6 +6,7 @@ export {
   isManagedKey,
 } from "./api-keys.js";
 export type { CheckLogEntry } from "./check-log.js";
+export { ADDRESS_VALUE_KEYS, type DataReport } from "./data-report.js";
 export { type Migration, MigrationError, migrate } from "./migrate.js";
 export { MIGRATIONS } from "./migrations.js";
 export { type PgOptions, PgSql, type Queryable, type Sql } from "./sql.js";
