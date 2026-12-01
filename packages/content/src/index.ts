@@ -21,6 +21,8 @@ export { simulationReasons } from "./shared/reasons.content.js";
 export { claimhub } from "./web/claimhub.content.js";
 export type { DemoFrameContent } from "./web/demo.content.js";
 export { demoFrame } from "./web/demo.content.js";
+export type { DocsContent } from "./web/docs.content.js";
+export { API_BASE, docs } from "./web/docs.content.js";
 export type { HomeContent } from "./web/home.content.js";
 export { home } from "./web/home.content.js";
 export type { HubContent } from "./web/hub.content.js";

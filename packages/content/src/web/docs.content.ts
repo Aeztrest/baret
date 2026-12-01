@@ -1,0 +1,172 @@
+/**
+ * /docs on apps/web: the API for developers (TASKS.md T2.4, ADR-0015: the API comes first).
+ *
+ * Rules this page keeps:
+ *  - Every route, field, code and limit here is in the code today (apps/api, packages/store,
+ *    docs/architecture/api.md). Nothing planned is described as built.
+ *  - The base URL is staging, on testnets, and is labelled so (CLAUDE.md rule 8).
+ *  - The request and answer samples are code, not copy: apps/web/src/docs/samples.ts.
+ *  - Keys are issued by hand for now (TASKS.md TP.9).
+ */
+
+/** The staging API. A production URL comes with the production API (TASKS.md TP.14, D4). */
+export const API_BASE = "https://baret-api-staging.onrender.com";
+
+export const docs = {
+  meta: {
+    // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
+    description:
+      "One HTTP call before a wallet or an AI agent signs: send the transaction, get safe, caution or blocked with the reasons. Staging on testnets.",
+  },
+
+  hero: {
+    title: "One call before every signature.",
+    body: "Send the transaction your wallet or agent is about to sign. Baret decodes it, simulates it, runs its detectors and your policy, and answers safe, caution or blocked with the reasons as codes.",
+    actions: {
+      primary: { label: "Ask for a key", href: "#keys" },
+      secondary: { label: "See it on NEAR", href: "/near" },
+    },
+    notice:
+      "The API below is staging. It serves NEAR testnet, NEAR mainnet and Monad testnet, and it is not audited.",
+  },
+
+  quickstart: {
+    title: "Your first check",
+    body: "One POST with the chain, the transaction and a policy. This one pays an account on Baret's shared blocklist, so the answer is blocked.",
+    baseLabel: "Base URL (staging)",
+    base: API_BASE,
+    requestLabel: "Request",
+    answerLabel: "Answer (real, trimmed)",
+    copy: { label: "Copy the request", done: "Copied" },
+  },
+
+  answer: {
+    title: "Reading the answer",
+    body: "Act on decision. Show the findings. Never treat an error as safe.",
+    fields: [
+      {
+        name: "decision",
+        body: "safe, caution or blocked. Safe means no finding at all. Blocked means at least one finding blocks under the policy you sent.",
+      },
+      {
+        name: "findings",
+        body: "What the detectors saw, as a code, a severity and the values its sentence needs. Codes are stable; the words for them are yours to choose.",
+      },
+      {
+        name: "firedRules",
+        body: "The policy rules that blocked, with the limit and the actual amount where there is one.",
+      },
+      {
+        name: "estimatedChanges, allowances",
+        body: "What the transaction would move and approve, from the simulation.",
+      },
+      {
+        name: "expiresAt",
+        body: "Unix seconds. Do not sign on a verdict past this time; check again.",
+      },
+    ],
+    rule: "Any answer that is not 2xx counts as blocked. A check that cannot finish never lets a transaction through.",
+  },
+
+  routes: {
+    title: "Routes",
+    body: "Everything takes and returns JSON. Errors come as { error: { code, message } }.",
+    items: [
+      {
+        method: "POST",
+        path: "/v1/analyze",
+        body: "One transaction or message in, one verdict out.",
+      },
+      {
+        method: "GET",
+        path: "/v1/chains",
+        body: "The chains this deployment serves and what each can do.",
+      },
+      {
+        method: "GET",
+        path: "/v1/policy/templates?chain=",
+        body: "The strict, balanced and permissive policies, filled for one chain.",
+      },
+      {
+        method: "GET",
+        path: "/v1/usage?days=",
+        body: "Your key's checks per day and chain, your plan and this month's count.",
+      },
+      {
+        method: "GET",
+        path: "/v1/reputation?chain=&address=",
+        body: "How often Baret's checks flagged an address, and with which codes. Never a verdict: not seen is not safe.",
+      },
+    ],
+  },
+
+  keys: {
+    title: "Keys and limits",
+    body: "Send your key in the x-api-key header. Keys are issued by hand while the API is in staging.",
+    items: [
+      {
+        name: "Free plan",
+        body: "10,000 checks a month per key. The count resets on the first day of each month, UTC.",
+      },
+      {
+        name: "Over the limit",
+        body: "429 with the code monthly_limit, how many checks you used and when the count resets. /v1/usage keeps working.",
+      },
+      {
+        name: "Rate",
+        body: "Requests a minute are limited per client; past it, 429 rate_limited.",
+      },
+      {
+        name: "A wrong key",
+        body: "401 unauthorized, even where the API takes calls without a key.",
+      },
+    ],
+    request: {
+      label: "Ask for a key on GitHub",
+      href: "https://github.com/Aeztrest/baret/issues/new?title=API%20key%20request",
+    },
+  },
+
+  errors: {
+    title: "Errors",
+    items: [
+      { status: "400", code: "invalid_request", body: "The body or the query is off schema." },
+      {
+        status: "400",
+        code: "chain_unsupported",
+        body: "This deployment does not serve that chain.",
+      },
+      {
+        status: "401",
+        code: "unauthorized",
+        body: "No key where one is needed, or a key that is unknown or revoked.",
+      },
+      {
+        status: "429",
+        code: "monthly_limit",
+        body: "Your plan's checks for this month are used up.",
+      },
+      { status: "429", code: "rate_limited", body: "Too many requests a minute." },
+      { status: "503", code: "rpc_unavailable", body: "The chain could not be read. No verdict." },
+      {
+        status: "503",
+        code: "store_unavailable",
+        body: "Your key or your limit could not be checked. No verdict.",
+      },
+    ],
+  },
+
+  cta: {
+    title: "Check before you sign.",
+    body: "Ask for a key, send one transaction, and read the answer.",
+    actions: {
+      primary: {
+        label: "Ask for a key",
+        href: "https://github.com/Aeztrest/baret/issues/new?title=API%20key%20request",
+      },
+      secondary: { label: "Watch the NEAR agent", href: "/near" },
+    },
+  },
+} as const;
+
+export type DocsContent = typeof docs;
