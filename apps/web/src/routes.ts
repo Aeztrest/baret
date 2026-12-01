@@ -37,6 +37,15 @@ export const routes = defineRoutes({
     load: () => import("./pages/NearPage.js"),
   },
 
+  // The API comes first (ADR-0015): its docs are a page of their own.
+  docs: {
+    path: "/docs",
+    title: "API docs · Baret",
+    label: "API docs",
+    group: "marketing",
+    load: () => import("./pages/DocsPage.js"),
+  },
+
   showcase: {
     path: "/showcase",
     title: "Baret showcase",
@@ -109,12 +118,7 @@ export type WebRoute = keyof typeof routes;
  * route test accepts a link to one of these and nothing else; each entry goes as
  * its page lands, and the list ends empty.
  */
-export const PENDING_PATHS: ReadonlySet<string> = new Set([
-  "/agents",
-  "/docs",
-  "/partners",
-  "/install",
-]);
+export const PENDING_PATHS: ReadonlySet<string> = new Set(["/agents", "/partners", "/install"]);
 
 /** The six demo paths, so the layout knows when to drop the marketing chrome. */
 export const DEMO_PATHS: ReadonlySet<string> = new Set(
