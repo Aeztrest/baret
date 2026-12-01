@@ -97,6 +97,10 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
 
   /** Changes come from the site only (ADR-0018 §5), on top of SameSite=Lax. */
   function fromSite(req: FastifyRequest, reply: FastifyReply): boolean {
+    if (!github) {
+      sendError(reply, 503, "sign_in_unavailable", "sign-in is not set up on this deployment");
+      return false;
+    }
     if (req.headers.origin === siteOrigin) return true;
     sendError(reply, 403, "origin_refused", "changes are accepted from the site only");
     return false;

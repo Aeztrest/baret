@@ -127,11 +127,12 @@ const app = await buildApp({
   config,
   engine,
   store: gate,
-  // GitHub sign-in (ADR-0018): on when its OAuth App is configured.
-  auth: config.github
-    ? {
-        store: gate ? gate.guarded<AccountStore>() : null,
-        github: {
+  // GitHub sign-in (ADR-0018). The routes always exist, so the site can tell "not set up"
+  // (503 sign_in_unavailable) from a broken API; they work once the OAuth App is configured.
+  auth: {
+    store: gate ? gate.guarded<AccountStore>() : null,
+    github: config.github
+      ? {
           oauth: new GithubClient(
             config.github.clientId,
             config.github.clientSecret,
@@ -139,10 +140,10 @@ const app = await buildApp({
           ),
           clientId: config.github.clientId,
           publicUrl: config.github.publicUrl,
-        },
-        secureCookies: config.env !== "local",
-      }
-    : null,
+        }
+      : null,
+    secureCookies: config.env !== "local",
+  },
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => (chain.family === "near" ? near : evm).health(chain),

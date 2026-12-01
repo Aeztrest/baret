@@ -35,7 +35,7 @@ const github: GithubOAuth = {
   user: async (token) => users[token.replace("token-", "")] as { id: number; login: string },
 };
 
-async function start(opts: { apiKeys?: string[]; withStore?: boolean } = {}) {
+async function start(opts: { apiKeys?: string[]; withStore?: boolean; withGithub?: boolean } = {}) {
   app = await buildApp({
     config: {
       logLevel: "silent",
@@ -61,7 +61,8 @@ async function start(opts: { apiKeys?: string[]; withStore?: boolean } = {}) {
     store,
     auth: {
       store: opts.withStore === false ? null : store,
-      github: { oauth: github, clientId: "client-1", publicUrl: SITE },
+      github:
+        opts.withGithub === false ? null : { oauth: github, clientId: "client-1", publicUrl: SITE },
       secureCookies: true,
     },
   });
@@ -171,6 +172,25 @@ describe("sign-in", () => {
     expect(
       (await app.inject({ url: "/v1/account", headers: { cookie: session } })).statusCode,
     ).toBe(401);
+  });
+
+  it("answers 503 sign_in_unavailable on every route while GitHub is not set up", async () => {
+    await start({ withGithub: false });
+    for (const res of [
+      await app.inject({ url: "/v1/account" }),
+      await app.inject({ url: "/v1/auth/github" }),
+      await app.inject({ url: "/v1/auth/github/callback?code=c1&state=x" }),
+      await app.inject({ method: "POST", url: "/v1/auth/logout", headers: { origin: SITE } }),
+      await app.inject({
+        method: "POST",
+        url: "/v1/account/keys",
+        headers: { origin: SITE },
+        payload: { label: "a" },
+      }),
+    ]) {
+      expect(res.statusCode).toBe(503);
+      expect(res.json().error.code).toBe("sign_in_unavailable");
+    }
   });
 
   it("answers 401 without a session and 503 without a store", async () => {
