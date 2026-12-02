@@ -30,6 +30,8 @@ export { home } from "./web/home.content.js";
 export type { HubContent } from "./web/hub.content.js";
 export { hub } from "./web/hub.content.js";
 export { launchpad } from "./web/launchpad.content.js";
+export type { LegalContent, LegalSection } from "./web/legal.content.js";
+export { legal } from "./web/legal.content.js";
 export type { NearContent } from "./web/near.content.js";
 export { near } from "./web/near.content.js";
 export { novaswap } from "./web/novaswap.content.js";

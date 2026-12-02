@@ -104,6 +104,8 @@ In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit
 | `client_ip`, `user_agent`, `origin` | the client as `clientOf` resolves it (the same trust rules as the rate limit), raw (owner, 2026-11-29); the two headers as sent |
 | `request`, `response` | the body as received and the answer as sent (verdict or error envelope), as JSON; NUL characters become U+FFFD so a hostile body is still kept |
 
+What the check log keeps is also stated to the public in the privacy policy (`packages/content/src/web/legal.content.ts`, `/privacy`): a change here changes it in the same PR.
+
 **What the data can feed (TP.6).** `pnpm --filter @baret/api data [days] [--json]` (`apps/api/src/data-cli.ts`, `packages/store/src/data-report.ts`) prints what the log holds: calls, distinct clients and keys, status, caller, verdicts per chain and decision, finding codes (and how often they blocked), the addresses findings named (`recipient`, `contract`, `address`, `spender`, `operator`) with their codes, user agents, origins, calls per day. Counts only; no client IP is printed.
 
 | Data | Could feed |

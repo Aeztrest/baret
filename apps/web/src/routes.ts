@@ -110,6 +110,21 @@ export const routes = defineRoutes({
     load: () => import("./pages/AccountPage.js"),
   },
 
+  // Linked from the footer and from Google's OAuth consent screen (ADR-0019).
+  privacy: {
+    path: "/privacy",
+    title: "Privacy policy · Baret",
+    group: "utility",
+    load: () => import("./pages/PrivacyPage.js"),
+  },
+
+  terms: {
+    path: "/terms",
+    title: "Terms of service · Baret",
+    group: "utility",
+    load: () => import("./pages/TermsPage.js"),
+  },
+
   notFound: {
     path: "/*",
     title: "Not found",
