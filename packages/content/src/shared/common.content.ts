@@ -290,6 +290,13 @@ export const common = {
           { label: "How it works", href: "/docs" },
         ],
       },
+      {
+        title: "Legal",
+        links: [
+          { label: "Privacy", href: "/privacy" },
+          { label: "Terms", href: "/terms" },
+        ],
+      },
     ],
   },
 

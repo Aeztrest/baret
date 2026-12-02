@@ -29,6 +29,7 @@ import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { hub } from "../../../packages/content/src/web/hub.content.ts";
 import { launchpad } from "../../../packages/content/src/web/launchpad.content.ts";
+import { legal } from "../../../packages/content/src/web/legal.content.ts";
 import { novaswap } from "../../../packages/content/src/web/novaswap.content.ts";
 import { orbityield } from "../../../packages/content/src/web/orbityield.content.ts";
 import { pixeldrop } from "../../../packages/content/src/web/pixeldrop.content.ts";
@@ -170,6 +171,8 @@ export function baretHead() {
         showcase: hub.meta.description,
         docs: docs.meta.description,
         account: account.meta.description,
+        privacy: legal.privacy.meta.description,
+        terms: legal.terms.meta.description,
       };
       const demos = { scrybe, novaswap, pixeldrop, orbityield, claimhub, launchpad };
       const heads = Object.fromEntries(
