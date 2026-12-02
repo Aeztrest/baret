@@ -20,14 +20,31 @@ describe("loadAccount", () => {
   it("tells signed in, signed out, not set up and broken apart", async () => {
     vi.stubGlobal(
       "fetch",
-      answer(200, { account: { login: "octo", createdAt: "x" }, keys: [row], maxKeys: 5 }),
+      answer(200, { account: { name: "octo", createdAt: "x" }, keys: [row], maxKeys: 5 }),
     );
     expect(await loadAccount()).toMatchObject({
       kind: "signedIn",
-      account: { account: { login: "octo" } },
+      account: { account: { name: "octo" } },
     });
-    vi.stubGlobal("fetch", answer(401, { error: { code: "signed_out" } }));
-    expect(await loadAccount()).toEqual({ kind: "signedOut" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/auth/providers")
+          ? new Response(JSON.stringify({ providers: ["google", "gitlab", "github"] }))
+          : new Response(JSON.stringify({ error: { code: "signed_out" } }), { status: 401 }),
+      ),
+    );
+    // Known providers only, in a fixed order.
+    expect(await loadAccount()).toEqual({ kind: "signedOut", providers: ["github", "google"] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        url.endsWith("/auth/providers")
+          ? new Response(JSON.stringify({ providers: [] }))
+          : new Response("{}", { status: 401 }),
+      ),
+    );
+    expect(await loadAccount()).toEqual({ kind: "unavailable" });
     vi.stubGlobal("fetch", answer(503, { error: { code: "sign_in_unavailable" } }));
     expect(await loadAccount()).toEqual({ kind: "unavailable" });
     vi.stubGlobal("fetch", answer(503, { error: { code: "store_unavailable" } }));

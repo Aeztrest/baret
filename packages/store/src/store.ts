@@ -6,8 +6,9 @@ import {
   findSession,
   listAccountKeys,
   ownsKey,
+  type Provider,
   revokeAccountKey,
-  upsertGithubAccount,
+  signIn,
 } from "./accounts.js";
 import {
   type ApiKeyOwner,
@@ -105,8 +106,8 @@ export class Store {
   }
 
   /** Developer accounts (TP.9, ADR-0018). */
-  upsertGithubAccount(githubId: number, login: string): Promise<AccountRow> {
-    return upsertGithubAccount(this.sql, githubId, login);
+  signIn(provider: Provider, subject: string, name: string): Promise<AccountRow> {
+    return signIn(this.sql, provider, subject, name);
   }
 
   createSession(accountId: string, now: Date = new Date()): Promise<string> {

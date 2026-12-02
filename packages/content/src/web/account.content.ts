@@ -1,6 +1,7 @@
 /**
  * /account on apps/web: a developer signs in with GitHub and takes their own API keys
- * (TASKS.md TP.9, ADR-0018). The API routes are /v1/auth/* and /v1/account*.
+ * (TASKS.md TP.9, ADR-0018, ADR-0019: GitHub or Google). The API routes are /v1/auth/* and
+ * /v1/account*.
  *
  * Rules this page keeps:
  *  - A new key is shown once, with a plain warning that it will not be shown again.
@@ -17,8 +18,8 @@ export const account = {
   loading: "Checking your session",
 
   signedOut: {
-    body: "Sign in with GitHub to create your keys and see what they use. Baret reads your public GitHub name only.",
-    action: "Sign in with GitHub",
+    body: "Sign in to create your keys and see what they use. Baret reads your GitHub name or your Google e-mail, nothing else.",
+    actions: { github: "Sign in with GitHub", google: "Sign in with Google" },
   },
 
   unavailable: {
@@ -32,11 +33,11 @@ export const account = {
   /** By the `signin` query the API's callback adds after a failed sign-in. */
   signinFailed: {
     state: "The sign-in took too long or was started twice. Try again.",
-    github: "GitHub did not confirm the sign-in. Try again.",
+    provider: "GitHub or Google did not confirm the sign-in. Try again.",
     store: "Baret could not open your session. Try again in a minute.",
   },
 
-  signedIn: "Signed in as {login}",
+  signedIn: "Signed in as {name}",
   signOut: "Sign out",
 
   create: {

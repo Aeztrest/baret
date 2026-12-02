@@ -290,19 +290,21 @@ describe("loadConfig", () => {
     expect(loadConfig({ BARET_API_KEYS: "a, b" }).apiKeys).toEqual(["a", "b"]);
   });
 
-  it("turns GitHub sign-in on only with its id, secret and the site's URL", () => {
-    expect(loadConfig({}).github).toBeNull();
+  it("turns each sign-in provider on only with its id, secret and the site's URL", () => {
+    expect(loadConfig({}).signIn).toEqual({ publicUrl: null, github: null, google: null });
     const env = {
-      GITHUB_CLIENT_ID: "id",
-      GITHUB_CLIENT_SECRET: "secret",
+      GITHUB_CLIENT_ID: "gh",
+      GITHUB_CLIENT_SECRET: "gh-secret",
+      GOOGLE_CLIENT_ID: "go",
+      GOOGLE_CLIENT_SECRET: "go-secret",
       BARET_PUBLIC_URL: "https://usebaret.com/",
     };
-    expect(loadConfig(env).github).toEqual({
-      clientId: "id",
-      clientSecret: "secret",
+    expect(loadConfig(env).signIn).toEqual({
       publicUrl: "https://usebaret.com",
+      github: { clientId: "gh", clientSecret: "gh-secret" },
+      google: { clientId: "go", clientSecret: "go-secret" },
     });
-    expect(() => loadConfig({ GITHUB_CLIENT_ID: "id" })).toThrow(/together/);
+    expect(() => loadConfig({ GOOGLE_CLIENT_ID: "go" })).toThrow(/together/);
     expect(() => loadConfig({ GITHUB_CLIENT_ID: "id", GITHUB_CLIENT_SECRET: "s" })).toThrow(
       /BARET_PUBLIC_URL/,
     );

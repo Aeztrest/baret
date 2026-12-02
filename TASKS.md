@@ -17,7 +17,7 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 
 ## Waiting on a decision (owner)
 
-Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D11 decided 2026-12-01: developers sign in with GitHub (ADR-0018). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
+Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D11 decided 2026-12-01: developers sign in with GitHub (ADR-0018), and with Google as well (ADR-0019). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
@@ -106,6 +106,7 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.9 Self-serve keys** — sign up, get a key, see usage on the web app. Depends: D11, TP.7, T2.4 `/docs`.
   → 2026-12-01, API part: GitHub sign-in and account routes (ADR-0018): migration 5 `accounts`, `sessions`, `api_keys.account_id`; `/v1/auth/github`, callback, logout; `/v1/account`, own keys (create Free up to 5, revoke, usage). 4 store tests, 12 API tests. Left: the web `/account` page (next PR), then `/docs` "Get a key" points there. (owner) a GitHub OAuth App and its id and secret on Render.
   → 2026-12-01, web part: `/account` (sign in, create a key shown once, list, revoke, this month's checks; GitHub issue while sign-in is off); `/docs` "Get a key" leads there. Done when the owner's OAuth App is set and a sign-in has worked on usebaret.com.
+  → 2026-12-01: Google sign-in beside GitHub (ADR-0019): `/v1/auth/:provider`, `/v1/auth/providers`, migration 6 `identities` (accounts never joined by e-mail), a button per provider on `/account`. (owner) a Google OAuth client and its id and secret on Render, as well as the GitHub app.
 - [ ] **TP.10 Billing** (replaces T6.3's checkout part) — paid plans through the provider chosen in D12; licence invoices stay by hand. Depends: D12, TP.7, the company.
 - [ ] **TP.11 x402 pay per check** (T6.3's x402 part) — `/v1/analyze` answers 402 with terms when there is no key; settlement on the chain chosen in D7. Depends: D7, TP.4.
 - [ ] **TP.12 Threat feed `GET /v1/threats`** — flagged indicators with evidence and confidence, for subscribers. Depends: TP.6, TP.13.

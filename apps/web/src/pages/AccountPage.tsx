@@ -11,7 +11,7 @@ import {
   loadAccount,
   monthUsage,
   revokeKey,
-  SIGN_IN_URL,
+  signInUrl,
   signOut,
 } from "../account/api.js";
 
@@ -33,7 +33,7 @@ function SignInNotice(): JSX.Element | null {
   const [reason, setReason] = useState<keyof typeof copy.signinFailed | null>(null);
   useEffect(() => {
     const r = new URLSearchParams(window.location.search).get("signin");
-    if (r === "state" || r === "github" || r === "store") setReason(r);
+    if (r === "state" || r === "provider" || r === "store") setReason(r);
   }, []);
   return reason ? (
     <p className={`${T.body} mb-6 text-[color:var(--fg)]`} role="alert">
@@ -124,7 +124,7 @@ function SignedIn({
   return (
     <div className="grid gap-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className={T.body}>{fill(copy.signedIn, { login: account.login })}</p>
+        <p className={T.body}>{fill(copy.signedIn, { name: account.name })}</p>
         <button
           type="button"
           className={BUTTON}
@@ -239,11 +239,13 @@ export function Component(): JSX.Element {
         ) : state.kind === "signedOut" ? (
           <div className="grid gap-6">
             <p className={T.lead}>{copy.signedOut.body}</p>
-            <div>
-              {/* A full navigation, not a router link: the API answers with a redirect. */}
-              <a href={SIGN_IN_URL} className={`${BUTTON} inline-block`}>
-                {copy.signedOut.action}
-              </a>
+            <div className="flex flex-wrap gap-3">
+              {/* Full navigations, not router links: the API answers with a redirect. */}
+              {state.providers.map((p) => (
+                <a key={p} href={signInUrl(p)} className={`${BUTTON} inline-block`}>
+                  {copy.signedOut.actions[p]}
+                </a>
+              ))}
             </div>
           </div>
         ) : state.kind === "unavailable" ? (
