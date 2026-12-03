@@ -53,7 +53,7 @@ Lines added 2026-11-29 (ADR-0015). Prices are guesses, not checked against the m
 |---|---|---|---|
 | Managed spend limits | Agent platforms | per managed agent per month, or inside the licence | vault / PaymentGuard audit (T6.1), managed setup |
 | Reputation lookup | PSPs, marketplaces, agents | per lookup, x402 possible | TP.8 |
-| Threat feed | Exchanges, wallets, compliance teams | yearly subscription | the check log (TP.5), enough traffic, the privacy review (TP.13) |
+| Threat feed | Exchanges, wallets, compliance teams, analytics platforms | yearly subscription | built (TP.12: `/v1/threats`, `/v1/threats/stats`, JSON/NDJSON/CSV); needs enough traffic and the privacy review (TP.13) |
 | Threat reports | Foundations, investors, press | paid deep report, free summary | the threat feed's data |
 | Custom detectors, integration help, incident analysis | Licence customers | per project / per case | the owner's time |
 

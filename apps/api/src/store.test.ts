@@ -56,6 +56,7 @@ beforeEach(async (ctx) => {
     health: async () => ({ reachable: true, rightChain: true, simulation: "trace" }),
     store,
     checkLog,
+    threats: { store, ownOrigins: ["https://usebaret.com"] },
   });
 });
 afterEach(async () => {
@@ -302,5 +303,108 @@ describe("per-key rate limit (TP.7a)", () => {
     // Another key, same IP, is not touched; nor is the owner.
     expect((await analyze(key)).statusCode).toBe(200);
     expect((await analyze("owner")).statusCode).toBe(200);
+  });
+});
+
+describe("threat feed (TP.12)", () => {
+  const DRAINER = "0xd4a1000000000000000000000000000000000001";
+  const TOKEN = "0x70ce000000000000000000000000000000000002";
+  const blockedBy = (spender: string) => async (): Promise<AdapterResult> => ({
+    ...clean,
+    drafts: [{ code: "APPROVAL_TO_WALLET", values: { spender, contract: TOKEN } }],
+  });
+  const feed = (k: string | null, query = "") =>
+    app.inject({ url: `/v1/threats${query}`, headers: k ? { "x-api-key": k } : {} });
+
+  it("serves the code catalogue without a key, with each indicator's class", async () => {
+    const res = await app.inject({ url: "/v1/codes" });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.codes.find((c: { code: string }) => c.code === "APPROVAL_TO_WALLET")).toMatchObject(
+      { severity: "high", threat: { class: "allowance-phishing", indicatorKeys: ["spender"] } },
+    );
+    expect(body.codes.find((c: { code: string }) => c.code === "APPROVAL_UNLIMITED").threat).toBe(
+      null,
+    );
+  });
+
+  it("is for owner keys and plans with the feed: 401 without a key, 403 on Free", async () => {
+    expect((await feed(null)).statusCode).toBe(401);
+    const free = await feed(key);
+    expect(free.statusCode).toBe(403);
+    expect(free.json().error).toMatchObject({ code: "plan_required", details: { plan: "free" } });
+    expect((await feed("owner")).statusCode).toBe(200);
+    const pilot = (await store.createApiKey("pilot", "unlimited")).key;
+    expect((await feed(pilot, "?include=own")).json().error.code).toBe("owner_only");
+  });
+
+  it("lists what customers' checks flagged, as JSON, NDJSON or CSV, never the victim's token", async () => {
+    answer = blockedBy(DRAINER);
+    expect((await analyze(key)).statusCode).toBe(200);
+    // The owner's own check is not threat intelligence.
+    answer = blockedBy("0x0000000000000000000000000000000000000bad");
+    expect((await analyze("owner")).statusCode).toBe(200);
+    const pilot = (await store.createApiKey("pilot", "unlimited")).key;
+    const json = await feed(pilot, "?chain=eip155:10143");
+    expect(json.statusCode).toBe(200);
+    expect(json.json()).toEqual({
+      indicators: [
+        {
+          chain: "eip155:10143",
+          address: DRAINER,
+          classes: ["allowance-phishing"],
+          confidence: "low",
+          seen: expect.objectContaining({ named: 1, callers: 1 }),
+          codes: [
+            {
+              code: "APPROVAL_TO_WALLET",
+              class: "allowance-phishing",
+              named: 1,
+              blocking: expect.any(Number),
+            },
+          ],
+        },
+      ],
+      nextCursor: null,
+    });
+    expect(JSON.stringify(json.json())).not.toContain(TOKEN);
+    const own = await feed("owner", "?include=own");
+    expect(own.json().indicators).toHaveLength(2);
+    const nd = await feed(pilot, "?format=ndjson");
+    expect(nd.headers["content-type"]).toContain("application/x-ndjson");
+    expect(JSON.parse(nd.body.trim()).address).toBe(DRAINER);
+    const csv = await feed(pilot, "?format=csv&class=allowance-phishing");
+    expect(csv.headers["content-type"]).toContain("text/csv");
+    expect(csv.body.split("\r\n")[0]).toBe(
+      "chain,address,confidence,classes,codes,named,blocking,callers,first_seen,last_seen",
+    );
+    expect(csv.body).toContain(
+      `eip155:10143,${DRAINER},low,allowance-phishing,APPROVAL_TO_WALLET,1,`,
+    );
+    const stats = await app.inject({
+      url: "/v1/threats/stats?days=7",
+      headers: { "x-api-key": pilot },
+    });
+    expect(stats.json()).toMatchObject({
+      days: 7,
+      findings: 1,
+      indicators: 1,
+      byClass: [{ class: "allowance-phishing", findings: 1, codes: ["APPROVAL_TO_WALLET"] }],
+    });
+  });
+
+  it("refuses a bad query with the field it is about", async () => {
+    for (const q of [
+      "?class=rugpull",
+      "?limit=5000",
+      "?chain=mainnet",
+      "?cursor=zzz",
+      "?since=yesterday",
+      "?x=1",
+    ]) {
+      const res = await feed("owner", q);
+      expect(res.statusCode, q).toBe(400);
+      expect(res.json().error.code).toBe("invalid_request");
+    }
   });
 });

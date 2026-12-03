@@ -19,6 +19,9 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | POST | `/v1/analyze` | One transaction / message → `Verdict` — **built** | 1 |
 | GET | `/v1/usage?days=` | The calling managed key's checks per UTC day and chain (`days` 1–90, default 30): `{ key: { prefix, label }, plan: { name, monthlyChecks, usedThisMonth, resetsAt }, days, total, usage: [{ day, chain, checks }] }`; never stopped by the plan limit. A check counts once it is answered with a verdict (200); counting runs after the answer and never changes or delays it. Owner keys and open calls are not counted (400 `managed_key_required`); no store → 503 `store_unavailable` — **built** (TP.4) | P |
 | GET | `/v1/reputation?chain=&address=` | What Baret has seen of one address on one chain, from the check log: `{ chain, address, seen: { named, blocking, callers, firstSeen, lastSeen, codes: [{ code, named, blocking }] } }`. `named`: findings whose `recipient`, `contract`, `address`, `spender` or `operator` was this address (case-insensitive); `callers`: distinct managed keys, or client addresses for open calls. No verdict: an address never seen is all zeros and nulls, which is not "safe". Needs a key (owner or managed) even where the API is open (401); not metered or limited yet (TP.8b); no store → 503 `store_unavailable`. Live chain signals: TP.8a — **built** (TP.8) | P |
+| GET | `/v1/codes` | Every finding code: `{ codes: [{ code, severity, rule, families, threat: { class, indicatorKeys, curated } \| null }], threatClasses: [{ class, codes }], confidence }`. Public reference data: no key needed even where keys are required; cached an hour — **built** (TP.12, §7) | P |
+| GET | `/v1/threats` | The threat feed (§7): indicators that customers' checks flagged — **built** (TP.12) | P |
+| GET | `/v1/threats/stats?days=&chain=` | The feed's counts over a window (§7) — **built** (TP.12) | P |
 | GET | `/v1/auth/providers` | The sign-in providers set up on this deployment: `{ providers: ["github", "google"] }` (either, both or none); the site shows a button per provider — **built** (ADR-0019) | P |
 | GET | `/v1/auth/:provider` | Sign-in (`github` or `google`; ADR-0018, ADR-0019): 302 to the provider with a one-time `state` (cookie `baret_oauth_state`, 10 min, bound to the provider) and the callback `<BARET_PUBLIC_URL>/api/v1/auth/<provider>/callback`. GitHub: no scope. Google: `openid email`. A provider not set up → 503 `sign_in_unavailable` — **built** (TP.9) | P |
 | GET | `/v1/auth/:provider/callback` | Checks `state`, exchanges the code, reads the provider's user (GitHub: id and login; Google: `sub` and e-mail), opens a session (cookie `baret_session`, 30 days) and redirects to `<BARET_PUBLIC_URL>/account?signedin=<provider>` (the page marks that provider "last used" in the browser); on failure to `/account?signin=state|provider|store` — **built** | P |
@@ -35,7 +38,6 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | POST | `/mcp` | Baret checks as MCP tools for agents | 2 |
 | POST | `/v1/analyze/batch` | Several requests, one answer each | 6 |
 | — | x402 paywall on `/v1/analyze` | Pay per check without an API key | 6 |
-| POST/GET | `/v1/keys` | Self-serve API keys (TP.9; keys are issued by the owner's CLI until then) | P |
 
 `/v1/analyze` body:
 
@@ -66,6 +68,8 @@ One envelope: `{ "error": { "code", "message", "details"? } }`.
 | 401 | `signed_out` | An account route without a live session |
 | 403 | `origin_refused` | An account change (`POST`, `DELETE`) whose `Origin` is not the site |
 | 409 | `key_limit` | The account already holds 5 live keys |
+| 403 | `plan_required` | A managed key whose plan does not include the feature (`details`: `feature`, `plan`); today the threat feed |
+| 403 | `owner_only` | An option for owner keys only (`include=own` on the threat feed) |
 | 503 | `sign_in_unavailable` | No sign-in provider (or not the one asked for) is configured on this deployment |
 | 429 | `rate_limited` | More than the minute's requests: a managed key's plan `per_minute` (`details`: `scope: "key"`, `plan`, `limit`, `retryAfter`), else `BARET_RATE_LIMIT_PER_MINUTE` from one client IP (`details`: `scope: "ip"`, `limit`); `retry-after` header |
 | 429 | `monthly_limit` | A managed key's plan quota for this UTC calendar month is used up (`/v1/analyze` only; `details`: `plan`, `limit`, `used`, `resetsAt`) |
@@ -94,7 +98,7 @@ Every variable is listed in `docs/operations/environments.md`; `apps/api/src/con
 
 ## 6. State
 
-In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). The API starts with or without it (ADR-0017, `apps/api/src/store-gate.ts`): until the migrations have run, managed keys get 503 `store_unavailable`, `/v1/usage` 503, usage and the check log are skipped, and the migrations are retried every 30 s; a schema the code does not know is not retried and the store stays off. Tables: `api_keys` (TP.3, §4), `usage_daily` (TP.4: one counter per managed key, chain and UTC day), `check_log` (TP.5, below), `plans` and `api_keys.plan` (TP.7, §4), `plans.per_minute` (TP.7a, §4).
+In memory for now (verdict cache for `/v1/explain`, LLM answer cache, rate-limit buckets, daily budgets). Store (ADR-0016): a Render Postgres database per environment, reached only through `packages/store`. Built (TP.2): with `DATABASE_URL` set the API opens it, applies pending migrations at start-up (one transaction under an advisory lock), closes it on shutdown, and `/health/ready` answers 503 while it does not answer (`store`: `ok` / `unreachable` / `off`). The API starts with or without it (ADR-0017, `apps/api/src/store-gate.ts`): until the migrations have run, managed keys get 503 `store_unavailable`, `/v1/usage` 503, usage and the check log are skipped, and the migrations are retried every 30 s; a schema the code does not know is not retried and the store stays off. Tables: `api_keys` (TP.3, §4), `usage_daily` (TP.4: one counter per managed key, chain and UTC day), `check_log` (TP.5, below), `plans` and `api_keys.plan` (TP.7, §4), `plans.per_minute` (TP.7a, §4), `plans.threat_feed` (TP.12, §7).
 
 **Check log (TP.5, ADR-0016 §3).** Every `POST /v1/analyze` call, whatever its answer, is written to `check_log` after the answer is sent; a failed write is logged and never changes or delays a verdict. On when the store is open and `BARET_ENV` is not `production` (ADR-0016 §5: production waits for the privacy review, TP.13); set in `apps/api/src/main.ts`. A row holds:
 
@@ -120,6 +124,36 @@ What the check log keeps is also stated to the public in the privacy policy (`pa
 | Full requests and verdicts | replaying a detector change against real traffic; incident analysis |
 | Client IPs | distinct-client counts only; the most legally sensitive field (TP.13) | Rate limits stay in memory until there is more than one instance. Audit history comes from indexers, never from the API's memory.
 
-## 7. Not built yet
+## 7. Threat data (TP.12)
 
-Every route from phase 2 on; managed keys; a shared store.
+The data product (`docs/PRODUCT.md` §4, "Threat feed", "Threat reports"): what customers' checks flagged, drawn from the check log on each request. Code: `apps/api/src/threats.ts`, `packages/store/src/threats.ts`, the taxonomy in `packages/core/src/threats.ts`.
+
+**Taxonomy.** A finding is a threat indicator only if its code is in `THREAT_INDICATORS`, and only the value under that code's key is the indicator. Precision over recall: codes that honest transactions also raise (an unlimited approval to a DEX router, an NFT operator for a marketplace, an ownership transfer), policy thresholds and missing-data codes are left out.
+
+| Class | Code → indicator key | Curated |
+|---|---|---|
+| `blocklisted` | `KNOWN_MALICIOUS_ADDRESS` → `address` | yes |
+| `reported` | `COUNTERPARTY_REPORTED` → `address`; `RISKY_CONTRACT_INTERACTION` → `contract` | yes |
+| `address-poisoning` | `LOOKALIKE_ADDRESS` → `address` (the copy, not the address it imitates) | no |
+| `allowance-phishing` | `APPROVAL_TO_WALLET` → `spender` (never `contract`: that is the victim's token) | no |
+| `drainer` | `VALUE_KEPT_BY_UNKNOWN_CONTRACT` → `contract` | no |
+| `delegation-phishing` | `ACCOUNT_CODE_DELEGATION` → `contract` (EIP-7702) | no |
+| `payment-redirect` | `X402_DESTINATION_MISMATCH` → `actual`; `INTENTS_RECIPIENT_MISMATCH` → `recipient`; `INTENTS_QUOTE_UNVERIFIED` → `address` | no |
+
+**What counts.** Answered calls (200) whose indicator value looks like an address (`^[A-Za-z0-9._:-]{3,200}$`, so "no recipient" is not one). Left out: owner-key calls (Baret's own tests and checks) and calls whose `Origin` is one of Baret's sites (`BARET_CORS_ORIGINS` and `BARET_PUBLIC_URL`: the demo sites' staged attacks are not intelligence). An owner key may add `include=own` to see everything, to show the format with demo data. Addresses are grouped case-insensitively per chain; the first spelling seen is shown.
+
+**Confidence.** `high`: a curated code named it, or at least 3 distinct callers did; `medium`: 2 callers; `low`: 1. Distinct callers (managed keys, or client IPs for open calls) are what makes one caller's made-up transactions weigh little; a caller with many IPs can still inflate it, which is why `seen.callers` is shown.
+
+**`GET /v1/threats`.** Query: `chain` (CAIP-2), `class` and `code` (comma lists; an indicator matches if any of its codes is in either), `since` (ISO 8601 with offset), `minConfidence` (`low` / `medium` / `high`), `limit` (1–1000, default 100), `cursor`, `format` (`json` default, `ndjson`, `csv`), `include=own` (owner keys). Unknown parameters → 400 with `details.path`. Answer: `{ indicators: [{ chain, address, classes, confidence, seen: { named, blocking, callers, firstSeen, lastSeen }, codes: [{ code, class, named, blocking }] }], nextCursor }`, newest `lastSeen` first; pass `nextCursor` back as `cursor` until it is null. NDJSON (one indicator a line) and CSV (`chain,address,confidence,classes,codes,named,blocking,callers,first_seen,last_seen`, lists joined by `|`, a leading `= + - @` neutralised against spreadsheet formulas) carry the cursor in `x-next-cursor`. `cache-control: private, max-age=60`.
+
+**`GET /v1/threats/stats`.** `days` (1–365, default 30), `chain`, `include=own`. Answer: `{ days, since, until, findings, indicators, byClass: [{ class, findings, codes }], byCode: [{ code, class, findings, indicators }], byChain: [{ chain, findings, indicators }], perDay: [{ day, code, class, findings }] }` (UTC days).
+
+**Access.** An owner key, or a managed key whose plan has `threat_feed` (migration 8: `unlimited` yes, `free` no → 403 `plan_required`). No key → 401. No store → 503 `store_unavailable`. Not metered yet.
+
+**What leaves the database.** A public chain address or contract, the codes that flagged it, counts and dates. Never a request, a key, a client IP, a user agent or an origin; this matches the privacy policy ("Addresses and contracts that checks flag may be shared or sold as threat data"). Selling it to an outside customer still waits for the privacy review (TP.13).
+
+**Cost.** Each request aggregates the check log; fine for the current volume. When it is not, a periodic materialised table replaces the query, same answer.
+
+## 8. Not built yet
+
+Every route from phase 2 on (`/v1/explain`, `/v1/policy/draft`, `/v1/audit/*`, `/mcp`, batch), x402 pay per check (TP.11), billing (TP.10), live chain signals in `/v1/reputation` (TP.8a), metering of reputation and feed reads (TP.8b), a shared store for rate limits (Redis, when there is more than one instance).

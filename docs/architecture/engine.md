@@ -56,7 +56,7 @@ Rule: if a family has a concept with no field here, it is added to the model (AD
 
 ## 4. Detectors and finding codes
 
-Ported codes are unified across families (ADR-0006). Each code has one entry in the registry (`packages/core/src/findings.ts`, built): kind (toggle / threshold / fail-closed / warning), the policy field that controls it, the families that can emit it, its value placeholders. Words for each code: `packages/content`.
+Ported codes are unified across families (ADR-0006). Each code has one entry in the registry (`packages/core/src/findings.ts`, built): kind (toggle / threshold / fail-closed / warning), the policy field that controls it, the families that can emit it, its value placeholders. Words for each code: `packages/content`. Which codes are threat indicators, and which of their values is the indicator, is the threat taxonomy (`packages/core/src/threats.ts`, `docs/architecture/api.md` §7): a new code that names an attacker's address belongs there too.
 
 ### 4.1 Universal detectors (target: `packages/engine/detectors`, working on `Effects`)
 

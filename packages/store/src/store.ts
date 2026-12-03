@@ -26,6 +26,14 @@ import { MIGRATIONS } from "./migrations.js";
 import { listPlans, type PlanRow } from "./plans.js";
 import { type Reputation, reputationOf } from "./reputation.js";
 import { PgSql, type Sql } from "./sql.js";
+import {
+  type ThreatPage,
+  type ThreatQuery,
+  type ThreatScope,
+  type ThreatStats,
+  threatIndicators,
+  threatStats,
+} from "./threats.js";
 import { countCheck, monthUsage, type UsageRow, usageOf } from "./usage.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
@@ -103,6 +111,19 @@ export class Store {
   /** What the check log has seen of one address on one chain (TP.8). */
   reputationOf(chain: string, address: string): Promise<Reputation> {
     return reputationOf(this.sql, chain, address);
+  }
+
+  /** Threat indicators from the check log, one page (TP.12). */
+  threatIndicators(scope: ThreatScope, query: ThreatQuery): Promise<ThreatPage> {
+    return threatIndicators(this.sql, scope, query);
+  }
+
+  /** Threat counts per code, chain and day over the last `days` days (TP.12). */
+  threatStats(
+    scope: ThreatScope,
+    window: { days: number; chain?: string; now?: Date },
+  ): Promise<ThreatStats> {
+    return threatStats(this.sql, scope, { ...window, now: window.now ?? new Date() });
   }
 
   /** Developer accounts (TP.9, ADR-0018). */

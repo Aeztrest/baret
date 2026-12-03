@@ -27,6 +27,7 @@ import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { StoreGate } from "./store-gate.js";
+import type { ThreatStore } from "./threats.js";
 
 /** Registry addresses are stored checksummed (packages/chains), so they are used as they are. */
 const addr = (a: string) => a as `0x${string}`;
@@ -153,6 +154,14 @@ const app = await buildApp({
     ],
     publicUrl: config.signIn.publicUrl,
     secureCookies: config.env !== "local",
+  },
+  // The data product (TP.12). Calls from Baret's own sites are demos, not threat intelligence.
+  threats: {
+    store: gate ? gate.guarded<ThreatStore>() : null,
+    ownOrigins: [
+      ...config.corsOrigins,
+      ...(config.signIn.publicUrl ? [config.signIn.publicUrl] : []),
+    ],
   },
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",

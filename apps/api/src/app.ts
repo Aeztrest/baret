@@ -20,6 +20,7 @@ import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
 import { StoreNotReadyError } from "./store-gate.js";
+import { registerThreats, type ThreatDeps } from "./threats.js";
 
 export interface ApiDeps {
   config: Pick<
@@ -35,6 +36,8 @@ export interface ApiDeps {
   market?: MarketWebhookDeps | null;
   /** GitHub sign-in and the developer's own keys (ADR-0018); absent: the routes do not exist. */
   auth?: AuthDeps | null;
+  /** The code catalogue, threat feed and trends (TP.12); absent: the routes do not exist. */
+  threats?: ThreatDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
@@ -165,6 +168,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
+    // The code catalogue is public reference data, like /docs.
+    if (deps.threats && (req.url === "/v1/codes" || req.url.startsWith("/v1/codes?"))) return;
     // Sign-in and account routes use the session cookie, not an API key (ADR-0018).
     if (deps.auth && (req.url.startsWith(AUTH_PREFIX) || req.url.startsWith(ACCOUNT_PREFIX)))
       return;
@@ -252,6 +257,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
 
   if (deps.market) await registerMarketWebhook(app, deps.market, sendError);
   if (deps.auth) await registerAuth(app, deps.auth, sendError);
+  if (deps.threats) await registerThreats(app, deps.threats, sendError);
 
   /**
    * Usage metering (TP.4): a check is counted once it has been answered with a verdict (200),
