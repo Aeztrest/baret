@@ -27,9 +27,14 @@ export interface ApiKeyOwner {
   plan: string;
   /** Verdicts allowed per UTC calendar month; null: no limit. */
   monthlyChecks: number | null;
+  /** Requests allowed per minute for this key (TP.7a); null: no per-key limit. */
+  perMinute: number | null;
 }
 
-const ownerRow = apiKeyRow.extend({ monthly_checks: z.number().int().positive().nullable() });
+const ownerRow = apiKeyRow.extend({
+  monthly_checks: z.number().int().positive().nullable(),
+  per_minute: z.number().int().positive().nullable(),
+});
 export const COLUMNS = "id, prefix, label, plan, created_at, revoked_at";
 
 /** Plans are data: a name the plans table does not hold is refused with the ones it does. */
@@ -72,7 +77,7 @@ export async function createApiKey(
 export async function findApiKey(q: Queryable, key: string): Promise<ApiKeyOwner | null> {
   if (!isManagedKey(key)) return null;
   const { rows } = await q.query(
-    `SELECT k.id, k.prefix, k.label, k.plan, k.created_at, k.revoked_at, p.monthly_checks
+    `SELECT k.id, k.prefix, k.label, k.plan, k.created_at, k.revoked_at, p.monthly_checks, p.per_minute
      FROM api_keys k JOIN plans p ON p.name = k.plan
      WHERE k.key_hash = $1 AND k.revoked_at IS NULL`,
     [hashKey(key)],
@@ -85,6 +90,7 @@ export async function findApiKey(q: Queryable, key: string): Promise<ApiKeyOwner
         label: row.label,
         plan: row.plan,
         monthlyChecks: row.monthly_checks,
+        perMinute: row.per_minute,
       }
     : null;
 }

@@ -4,7 +4,7 @@
  *
  *   pnpm --filter @baret/api keys create "<who it is for>" [plan]   prints the key once (plan: free)
  *   pnpm --filter @baret/api keys list
- *   pnpm --filter @baret/api keys plans                         the plans and their monthly checks
+ *   pnpm --filter @baret/api keys plans                         the plans and their limits
  *   pnpm --filter @baret/api keys plan <id or prefix> <plan>     moves a key to another plan
  *   pnpm --filter @baret/api keys revoke <id or prefix>
  *   pnpm --filter @baret/api keys usage [id or prefix] [days]   checks per key (default 30 days)
@@ -41,9 +41,9 @@ try {
     }
   } else if (command === "plans") {
     for (const p of await store.listPlans()) {
-      say(
-        `${p.name}  ${p.monthly_checks === null ? "no limit" : `${p.monthly_checks} checks a month`}`,
-      );
+      const month = p.monthly_checks === null ? "no limit" : `${p.monthly_checks} checks a month`;
+      const minute = p.per_minute === null ? "no limit" : `${p.per_minute} requests a minute`;
+      say(`${p.name}  ${month}  ${minute}`);
     }
   } else if (command === "plan" && arg && third) {
     const moved = await store.setKeyPlan(arg, third);

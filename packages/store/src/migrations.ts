@@ -125,4 +125,16 @@ export const MIGRATIONS: readonly Migration[] = [
       ALTER TABLE accounts RENAME COLUMN login TO name;
     `,
   },
+  {
+    id: 7,
+    name: "plan_rates",
+    // Requests a key may make per minute (TP.7a), on top of the per-IP limit. NULL: no per-key
+    // limit. Free gets one a second; unlimited is bounded too, so one runaway client cannot
+    // take the API's capacity from the others.
+    sql: `
+      ALTER TABLE plans ADD COLUMN per_minute integer CHECK (per_minute > 0);
+      UPDATE plans SET per_minute = 60 WHERE name = 'free';
+      UPDATE plans SET per_minute = 600 WHERE name = 'unlimited';
+    `,
+  },
 ];

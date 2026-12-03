@@ -32,6 +32,7 @@ describe("API keys", () => {
       label: "pilot wallet",
       plan: "free",
       monthlyChecks: 10_000,
+      perMinute: 60,
     });
   });
 
