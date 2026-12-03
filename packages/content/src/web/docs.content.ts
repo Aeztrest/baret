@@ -1,3 +1,5 @@
+import type { ThreatClass } from "@baret/core";
+
 /**
  * /docs on apps/web: the API for developers (TASKS.md T2.4, ADR-0015: the API comes first).
  *
@@ -148,6 +150,66 @@ export const docs = {
     request: { label: "Get a key", href: "/account" },
   },
 
+  threats: {
+    title: "Threat data",
+    body: "Every check that flags an attacker adds to Baret's threat data. Read it as a feed of addresses and contracts, each with its attack class, its codes, how many callers saw it and when.",
+    classesTitle: "Attack classes",
+    classes: {
+      blocklisted: {
+        name: "Blocklisted",
+        body: "On a blocklist Baret reads: its own registry, the shared agent blocklist or the reputation provider.",
+      },
+      reported: {
+        name: "Reported",
+        body: "Reported by another agent, or a contract with reports against it in Baret's registry.",
+      },
+      "address-poisoning": {
+        name: "Address poisoning",
+        body: "An address made to look like one the user already pays. The feed lists the copy, not the original.",
+      },
+      "allowance-phishing": {
+        name: "Allowance phishing",
+        body: "A plain wallet asks for the right to spend the user's tokens. The feed lists that wallet, never the token.",
+      },
+      drainer: {
+        name: "Drainer",
+        body: "An unknown contract takes the user's assets and returns nothing.",
+      },
+      "delegation-phishing": {
+        name: "Delegation phishing",
+        body: "The user's account would hand its code to a contract (EIP-7702). The feed lists that contract.",
+      },
+      "payment-redirect": {
+        name: "Payment redirect",
+        body: "A payment or swap goes to someone other than the one asked for: an x402 payee, a swap recipient or a forged quote.",
+      },
+    } satisfies Record<ThreatClass, { name: string; body: string }>,
+    detailsTitle: "Reading an entry",
+    details: [
+      {
+        name: "confidence",
+        body: "High when a reviewed list named it or three distinct callers saw it. Medium at two callers, low at one.",
+      },
+      {
+        name: "seen",
+        body: "How often checks named it, how often that blocked, how many distinct callers, and the first and last time.",
+      },
+      {
+        name: "What is left out",
+        body: "Baret's own tests and the staged attacks on its demo sites. Shapes that honest transactions also have, such as an unlimited approval to a DEX router.",
+      },
+      {
+        name: "Formats",
+        body: "JSON with a cursor for paging, NDJSON for streams and CSV for spreadsheets. /v1/threats/stats gives counts per class, code, chain and day.",
+      },
+      {
+        name: "Access",
+        body: "The feed comes with a data plan; a Free key gets 403 plan_required. Open an issue on GitHub to ask for a trial.",
+      },
+    ],
+    requestLabel: "Request",
+  },
+
   errors: {
     title: "Errors",
     items: [
@@ -168,6 +230,11 @@ export const docs = {
         body: "Your plan's checks for this month are used up.",
       },
       { status: "429", code: "rate_limited", body: "Too many requests a minute." },
+      {
+        status: "403",
+        code: "plan_required",
+        body: "Your key's plan does not include this route, such as the threat feed.",
+      },
       { status: "503", code: "rpc_unavailable", body: "The chain could not be read. No verdict." },
       {
         status: "503",

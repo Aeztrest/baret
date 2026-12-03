@@ -4,7 +4,7 @@ import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
 import type { JSX } from "react";
-import { sampleAnswer, sampleRequest } from "../docs/samples.js";
+import { sampleAnswer, sampleRequest, sampleThreatsRequest } from "../docs/samples.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
 
@@ -113,6 +113,37 @@ function Keys(): JSX.Element {
   );
 }
 
+function Threats(): JSX.Element {
+  const t = docs.threats;
+  return (
+    <Section id="threats">
+      <Heading id="threats" title={t.title} body={t.body} />
+      <h3 className={`${T.h3} text-[color:var(--fg)]`}>{t.classesTitle}</h3>
+      <dl className="mt-4 grid gap-4 md:grid-cols-2">
+        {Object.entries(t.classes).map(([id, c]) => (
+          <div key={id} className={CARD}>
+            <dt className={`${T.h3} text-[color:var(--fg)]`}>
+              {c.name} <span className="font-mono text-sm text-[color:var(--fg-muted)]">{id}</span>
+            </dt>
+            <dd className={`${T.body} mt-2`}>{c.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3 className={`${T.h3} mt-10 text-[color:var(--fg)]`}>{t.detailsTitle}</h3>
+      <dl className="mt-4 grid gap-4 md:grid-cols-2">
+        {t.details.map((d) => (
+          <div key={d.name} className={CARD}>
+            <dt className="font-mono text-sm text-[color:var(--fg)]">{d.name}</dt>
+            <dd className={`${T.body} mt-2`}>{d.body}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className={`${T.small} mt-10`}>{t.requestLabel}</p>
+      <pre className={`${CARD} ${CODE} mt-2`}>{sampleThreatsRequest}</pre>
+    </Section>
+  );
+}
+
 function Errors(): JSX.Element {
   const e = docs.errors;
   return (
@@ -172,6 +203,7 @@ export function Component(): JSX.Element {
       <Answer />
       <Routes />
       <Keys />
+      <Threats />
       <Errors />
       <ClosingBand
         title={cta.title}
