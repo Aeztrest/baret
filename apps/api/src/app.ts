@@ -19,6 +19,7 @@ import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
+import { openApiDocument } from "./openapi.js";
 import { StoreNotReadyError } from "./store-gate.js";
 import { registerThreats, type ThreatDeps } from "./threats.js";
 
@@ -168,7 +169,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
-    // The code catalogue is public reference data, like /docs.
+    // Public reference data, like /docs: the API's description and the code catalogue.
+    if (req.url === "/v1/openapi.json") return;
     if (deps.threats && (req.url === "/v1/codes" || req.url.startsWith("/v1/codes?"))) return;
     // Sign-in and account routes use the session cookie, not an API key (ADR-0018).
     if (deps.auth && (req.url.startsWith(AUTH_PREFIX) || req.url.startsWith(ACCOUNT_PREFIX)))
@@ -226,6 +228,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     return reply
       .code(ready ? 200 : 503)
       .send({ status: ready ? "ready" : "not_ready", chains, store });
+  });
+
+  /** This API as OpenAPI 3.1, with the host it was asked on as its server. */
+  app.get("/v1/openapi.json", async (req, reply) => {
+    reply.header("cache-control", "public, max-age=3600");
+    return openApiDocument(`${req.protocol}://${req.host}`);
   });
 
   /** The chains this deployment serves and what each can do (chain-adapters.md §6). */
