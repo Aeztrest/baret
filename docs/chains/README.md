@@ -21,4 +21,4 @@ The support matrix. Every chain that has a file in `packages/chains/chains/` mus
 | NEAR | `near:mainnet` | NEAR | mainnet | preflight | vault | — | registry entry (USDC `172086…33a1` checked 2026-11-08); staging reads it for NEAR Intents quotes (confirmed with 1Click); **live (mainnet)** since 2026-11-14: demo vault `vault.baret.near` and blocklist `blocklist.baret.near`, tiny limits, real payments (ADR-0014; `deployments/near-mainnet.json`) | N/6 |
 | GOAT testnet3 | `eip155:48816` | EVM | testnet | trace (batching off) | PaymentGuard | — | backlog | later |
 
-Family docs: `docs/chains/evm.md`, `docs/chains/stellar.md`, `docs/chains/casper.md`, `docs/chains/near.md`. Later families (Solana from BLACKTHORN, Midnight) get a doc when an ADR adds them.
+Family docs: `docs/chains/evm.md`, `docs/chains/stellar.md`, `docs/chains/casper.md`, `docs/chains/near.md`. Demo docs with evidence: `docs/chains/near-demo.md` (the EVM demo is `packages/demo-evm/README.md`); a family's demo doc is linked from the README's chain table the same way for every family (ADR-0020). Later families (Solana from BLACKTHORN, Midnight) get a doc when an ADR adds them.

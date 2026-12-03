@@ -28,16 +28,7 @@ export const routes = defineRoutes({
     load: () => import("./pages/HomePage.js"),
   },
 
-  // Agent first (2026-11-14): the NEAR agent leads the header nav.
-  near: {
-    path: "/near",
-    title: "NEAR agent vault · Baret",
-    label: "NEAR agent",
-    group: "marketing",
-    load: () => import("./pages/NearPage.js"),
-  },
-
-  // The API comes first (ADR-0015): its docs are a page of their own.
+  // The API comes first (ADR-0015): its docs lead the header nav.
   docs: {
     path: "/docs",
     title: "API docs · Baret",
@@ -100,6 +91,16 @@ export const routes = defineRoutes({
     label: "LaunchPad",
     group: "demo",
     load: () => import("./sites/LaunchPadPage.js"),
+  },
+
+  // One chain's demo among peers (ADR-0020): linked from the footer and the
+  // README's chain list, not from the header nav.
+  near: {
+    path: "/near",
+    title: "NEAR agent vault · Baret",
+    label: "NEAR agent",
+    group: "utility",
+    load: () => import("./pages/NearPage.js"),
   },
 
   // A developer's own keys (TP.9, ADR-0018): linked from /docs, not listed in the nav.

@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-11-29
+Last updated: 2026-12-03
 
 The single task list for the project. Every session reads "Now" and "Waiting on a decision" first (`CLAUDE.md`). Rules:
 
@@ -13,7 +13,7 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 
 ## Now
 
-**Phase P — API SaaS (from 2026-11-29, ADR-0015, ADR-0016)**: Baret is sold as an API first; the extension waits (Later). Work goes task by task in the order of the Phase P section below, starting with TP.2 (`packages/store`). The NEAR HACKATHON is submitted (results pending). Phase 2 web work left that still matters for API customers: T2.4 `/docs`. Owner-side Phase 0 items still open: T0.7, T0.8, T0.9, T0.12–T0.14.
+**Phase P — API SaaS (from 2026-11-29, ADR-0015, ADR-0016)**: Baret is sold as an API first; the extension waits (Later). Work goes task by task in the order of the Phase P section below, starting with TP.2 (`packages/store`). The NEAR HACKATHON ended 2026-12-03 without an award; NEAR is presented as one family among the others (ADR-0020). Phase 2 web work left that still matters for API customers: T2.4 `/docs`. Owner-side Phase 0 items still open: T0.7, T0.8, T0.9, T0.12–T0.14.
 
 ## Waiting on a decision (owner)
 
@@ -29,6 +29,8 @@ Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aezt
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
+
+Result (owner, 2026-12-03): no award. The block stays as the record; its open items are judged as NEAR family work, not hackathon work (ADR-0020).
 
 Owner decisions 2026-11-08 (hackathon notes K1, K2, K6, K7): this repository goes **public** before the deadline (D2 changes; D3 licence unchanged); NEAR becomes a chain family now (ADR-0011); scope = vault, function call key, adapter, agent demo, Chain Signatures, NEAR Intents check, web panel, Agent Market listing; tracks `security` + `agents`. Still open with the owner: K3 (mainnet prize account), K4 (hosted demo, Render plan), K5 (X account). The submission itself (form, X post, making the repo public) needs the owner's yes each time.
 
@@ -123,6 +125,10 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.14 Production** (with T6.2) — `baret-api` and its own database on Render, release from tag. (owner) the paid plans.
 - [ ] **TP.16 Admin page** (later, owner 2026-12-01) — an owner-only page to read the check log, usage, keys and metrics in a browser (what `pnpm data` and `keys` print today). Open: where it lives and how the owner signs in; what it may show before the privacy review (TP.13). Notion task: "Admin paneli: veri ve metrik takibi".
 - [ ] **TP.15 Web: API-first** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
+  → 2026-12-03 in part (with TP.18): the header action is "Get a key" (`/account`), the nav leads with "API docs", the landing's hero, agents block and closing lead to `/docs` and `/account`. Open: pricing on the site.
+- [x] **TP.18 No chain leads the presentation** (owner, 2026-12-03, after the NEAR result) — README, `AGENTS.md`, `CLAUDE.md`, header, landing and `/docs` chain-neutral; NEAR one family among the others. ADR-0020.
+  → done 2026-12-03: ADR-0020 and `CLAUDE.md` hard rule 9; README opens with the product and a chain table (EVM, NEAR, Stellar, Casper), its NEAR walkthrough moved unchanged to `docs/chains/near-demo.md`; `AGENTS.md` reviewer section chain-neutral; `/near` out of the header nav (footer and README table keep it); landing and `/docs` actions lead to the API; `docs/hackathon/near-2026.md` marked as history.
+- [ ] **TP.19 Demo docs for the other families** (found 2026-12-03, ADR-0020) — EVM has a demo package and the showcase but no demo doc with recorded runs like `docs/chains/near-demo.md`; write it from `demo-evm verify` runs, and one for Stellar and Casper when they are ported. Done when: every live family has a demo doc linked from the README's chain table.
 
 ## Phase 0 — Foundation
 

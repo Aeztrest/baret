@@ -248,10 +248,10 @@ export const common = {
       { label: "Partners", href: "/partners" },
       { label: "Install", href: "/install" },
     ],
-    /** The header's one primary action. Agent first (2026-11-14): the NEAR agent demo.
-     *  Metropolis pointed it at its passkey web wallet, which the multichain build does
-     *  not carry (docs/architecture/frontend.md §5). */
-    cta: { label: "Watch the agent", short: "Agent", href: "/near" },
+    /** The header's one primary action: the API first (ADR-0015), no chain demo
+     *  (ADR-0020). Metropolis pointed it at its passkey web wallet, which the
+     *  multichain build does not carry (docs/architecture/frontend.md §5). */
+    cta: { label: "Get a key", short: "Key", href: "/account" },
     /** The logo leads to this site's front page. */
     home: { label: "Baret home", href: "/" },
     /** The phone menu button and its sheet. */
@@ -271,8 +271,8 @@ export const common = {
       {
         title: "Product",
         links: [
-          { label: "NEAR agent", href: "/near" },
           { label: "Showcase", href: "/showcase" },
+          { label: "NEAR agent", href: "/near" },
           { label: "Install", href: "/install" },
         ],
       },

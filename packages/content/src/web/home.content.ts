@@ -3,12 +3,13 @@
  *
  * Ported from Baret-Metropolis (showcase/home.content.ts), with these changes:
  *  - Chain-neutral where the claim is about Baret, chain-named where it is a
- *    fact about one deployment: NEAR testnet and Monad testnet are live, and
- *    NEAR mainnet with tiny limits (ADR-0014);
- *    Stellar and Casper are named as being ported, never as live.
+ *    fact about one deployment, every family in the same state named together
+ *    (ADR-0020): Monad testnet and NEAR testnet are live; Stellar and Casper
+ *    are named as being ported, never as live.
  *  - Agent first (2026-11-14, owner): the opener, the hero, the agents block
  *    (moved up, right under the hero) and the closing speak to someone giving
- *    an AI agent money; the wallet showcase follows, for people who sign.
+ *    an AI agent money; the wallet showcase follows, for people who sign. The
+ *    actions lead to the API (ADR-0015), not to one chain's demo (ADR-0020).
  *  - No provider is named (Alchemy, Nansen, Chainlink CRE, Envio, Dynamic,
  *    Mera): providers are optional per deployment (docs/architecture/providers.md).
  *  - Blocks Metropolis kept but no longer rendered (comparison, privacy, faq
@@ -28,7 +29,7 @@ export const home = {
   meta: {
     title: "Give your AI agent money, not the keys · Baret",
     description:
-      "Baret checks every transaction before your AI agent signs it: Safe, it pays; Caution, it asks you; Blocked, it stops. Limits live on chain, where the agent cannot reach them. Live on NEAR mainnet and testnet, and Monad testnet.",
+      "Baret checks every transaction before your AI agent signs it: Safe, it pays; Caution, it asks you; Blocked, it stops. Limits live on chain, where the agent cannot reach them. Live on testnet on EVM and NEAR.",
     /** og:image:alt for the static share card in index.html. */
     imageAlt: "The Baret logo: an orange helmet beside the BARET wordmark on a light grid",
   },
@@ -51,16 +52,16 @@ export const home = {
   },
 
   hero: {
-    status: "Live on NEAR mainnet and testnet, and Monad testnet.",
+    status: "Live on testnet on EVM and NEAR. Stellar and Casper are being ported.",
     title: "Check it first. Then let it pay.",
     body: "An AI agent that pays needs a key, and one bad prompt can empty it. Baret reads each transaction before the agent signs and says what it would really do, in plain words. Its limits live in a vault on chain, so even an agent that skips the check cannot overspend.",
     actions: {
-      primary: { label: "Watch an agent pay on NEAR", href: "/near" },
+      primary: { label: "Read the API docs", href: "/docs" },
       secondary: {
-        label: "Hire Baret on Agent Market",
+        label: "Get an API key",
         /** Below 768 px, same link. */
-        labelPhone: "Hire on Agent Market",
-        href: "/near#market",
+        labelPhone: "Get a key",
+        href: "/account",
       },
     },
     /** Next to every sample widget on the landing. */
@@ -233,7 +234,7 @@ export const home = {
    *  map to the leash, the budget and the kill switch. */
   agents: {
     title: "Give an agent money. Not the keys.",
-    body: "An agent that pays by itself, for an API through x402 or a shop on NEAR, keeps no running total and asks nobody. Baret keeps the count, checks every payment before it is signed, and holds the limits where the agent cannot change them. Your agent gets a budget, a leash, a second opinion and a kill switch.",
+    body: "An agent that pays by itself, for an API through x402 or a shop on chain, keeps no running total and asks nobody. Baret keeps the count, checks every payment before it is signed, and holds the limits where the agent cannot change them. Your agent gets a budget, a leash, a second opinion and a kill switch.",
     /** Daily-cap presets inside "The budget" row. A deterministic sample run, no
      *  timers. `{amount}`, `{actual}` and `{cap}` are formatted with the asset. The
      *  capped sentence is the filled `X402_DAILY_CAP_EXCEEDED` finding. */
@@ -281,8 +282,8 @@ export const home = {
           "The agent's key can only pay from your vault, inside your caps. Pause the vault or revoke the key in one transaction, and every later payment fails on chain.",
       },
     ],
-    note: "The caps live on chain: in the Baret vault on NEAR testnet, which also bounds EVM payments through Chain Signatures, and in PaymentGuard on Monad testnet. Stellar and Casper are being ported.",
-    action: { label: "Watch the NEAR agent", href: "/near" },
+    note: "The caps live on chain: in PaymentGuard on Monad testnet and in the Baret vault on NEAR testnet. Stellar and Casper are being ported.",
+    action: { label: "Read the API docs", href: "/docs" },
   },
 
   /** Only numbers that come from the code. No usage stats, ever. */
@@ -366,9 +367,9 @@ export const home = {
 
   cta: {
     title: "Give your agent a budget, not your keys.",
-    body: "Watch an agent on NEAR ask Baret before every payment, or hire Baret on Agent Market to check one transaction. Signing yourself? The showcase has six fake sites to try.",
+    body: "Take a key and have your agent ask Baret before every payment. Signing yourself? The showcase has six fake sites to try.",
     actions: {
-      primary: { label: "Watch the NEAR agent", href: "/near" },
+      primary: { label: "Get an API key", href: "/account" },
       secondary: {
         label: "Open the showcase",
         /** Below 768 px, same link. */
