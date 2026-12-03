@@ -34,7 +34,16 @@ import {
   threatIndicators,
   threatStats,
 } from "./threats.js";
-import { countCheck, monthUsage, type UsageRow, usageOf } from "./usage.js";
+import {
+  countCheck,
+  countLookup,
+  type LookupRoute,
+  type LookupRow,
+  lookupsOf,
+  monthUsage,
+  type UsageRow,
+  usageOf,
+} from "./usage.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
 export class Store {
@@ -96,6 +105,15 @@ export class Store {
 
   usageOf(keyId: string, days: number, now: Date = new Date()): Promise<UsageRow[]> {
     return usageOf(this.sql, keyId, days, now);
+  }
+
+  /** One data read (reputation, threat feed) by a managed key (TP.8b). */
+  countLookup(keyId: string, route: LookupRoute, at: Date = new Date()): Promise<void> {
+    return countLookup(this.sql, keyId, route, at);
+  }
+
+  lookupsOf(keyId: string, days: number, now: Date = new Date()): Promise<LookupRow[]> {
+    return lookupsOf(this.sql, keyId, days, now);
   }
 
   /** One `/v1/analyze` call for the check log (TP.5). */

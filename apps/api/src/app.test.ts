@@ -77,6 +77,8 @@ const noKeys = {
   findApiKey: async () => null,
   countCheck: unused,
   usageOf: unused,
+  countLookup: unused,
+  lookupsOf: unused,
   logCheck: unused,
   monthUsage: unused,
   reputationOf: unused,

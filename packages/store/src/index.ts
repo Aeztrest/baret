@@ -32,4 +32,13 @@ export {
   type ThreatScope,
   type ThreatStats,
 } from "./threats.js";
-export { MAX_USAGE_DAYS, nextMonthStart, type UsageRow, usageRow, utcDay } from "./usage.js";
+export {
+  LOOKUP_ROUTES,
+  type LookupRoute,
+  type LookupRow,
+  MAX_USAGE_DAYS,
+  nextMonthStart,
+  type UsageRow,
+  usageRow,
+  utcDay,
+} from "./usage.js";

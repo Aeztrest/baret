@@ -108,6 +108,7 @@ describe("usage", () => {
       days: 30,
       total: 2,
       usage: [{ day: today, chain: "eip155:10143", checks: 2 }],
+      lookups: { total: 0, usage: [] },
     });
   });
 
@@ -335,6 +336,30 @@ describe("live signals in reputation (TP.8a)", () => {
     const bad = await lookup("alice.near");
     expect(bad.statusCode).toBe(400);
     expect(bad.json().error.code).toBe("invalid_request");
+  });
+});
+
+describe("data reads are metered (TP.8b)", () => {
+  it("counts a managed key's 200 reputation and feed reads apart from its checks", async () => {
+    const pilot = (await store.createApiKey("pilot", "unlimited")).key;
+    const get = (url: string, k: string) => app.inject({ url, headers: { "x-api-key": k } });
+    await get(
+      "/v1/reputation?chain=eip155:10143&address=0x00000000000000000000000000000000000000a1",
+      pilot,
+    );
+    await get("/v1/threats", pilot);
+    await get("/v1/threats", pilot);
+    await get("/v1/threats/stats", pilot);
+    await get("/v1/threats?class=nope", pilot); // 400: not counted
+    await get("/v1/threats", "owner"); // owner: not counted
+    const usage = (await get("/v1/usage", pilot)).json();
+    expect(usage.total).toBe(0);
+    expect(usage.lookups.total).toBe(4);
+    expect(
+      Object.fromEntries(
+        usage.lookups.usage.map((r: { route: string; lookups: number }) => [r.route, r.lookups]),
+      ),
+    ).toEqual({ reputation: 1, threats: 2, threats_stats: 1 });
   });
 });
 

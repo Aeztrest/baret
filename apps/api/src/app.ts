@@ -11,7 +11,13 @@ import {
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
-import { type ApiKeyOwner, MAX_USAGE_DAYS, nextMonthStart, type Store } from "@baret/store";
+import {
+  type ApiKeyOwner,
+  type LookupRoute,
+  MAX_USAGE_DAYS,
+  nextMonthStart,
+  type Store,
+} from "@baret/store";
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
@@ -42,7 +48,15 @@ export interface ApiDeps {
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
-    "ping" | "findApiKey" | "countCheck" | "usageOf" | "logCheck" | "monthUsage" | "reputationOf"
+    | "ping"
+    | "findApiKey"
+    | "countCheck"
+    | "usageOf"
+    | "countLookup"
+    | "lookupsOf"
+    | "logCheck"
+    | "monthUsage"
+    | "reputationOf"
   > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
@@ -289,6 +303,28 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   /**
+   * Data reads (TP.8b): a reputation lookup or a threat feed read answered 200 for a managed
+   * key is counted after the answer, apart from checks. Not limited yet (D13).
+   */
+  const LOOKUPS: Record<string, LookupRoute> = {
+    "/v1/reputation": "reputation",
+    "/v1/threats": "threats",
+    "/v1/threats/stats": "threats_stats",
+  };
+  app.addHook("onResponse", async (req, reply) => {
+    const store = deps.store;
+    const caller = req.caller;
+    const route = req.method === "GET" ? LOOKUPS[req.routeOptions.url ?? ""] : undefined;
+    if (!store || !route || caller?.kind !== "managed" || reply.statusCode !== 200) return;
+    try {
+      await store.countLookup(caller.id, route);
+    } catch (err) {
+      if (err instanceof StoreNotReadyError) return;
+      req.log.error({ err, key: caller.prefix }, "lookup not counted");
+    }
+  });
+
+  /**
    * The check log (TP.5): every /v1/analyze call as received and as answered, written after
    * the answer is sent. A failed write is logged and never changes or delays a verdict.
    */
@@ -414,9 +450,10 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       return sendError(reply, 400, "invalid_request", `days must be 1..${MAX_USAGE_DAYS}`);
     }
     try {
-      const [rows, used] = await Promise.all([
+      const [rows, used, lookups] = await Promise.all([
         deps.store.usageOf(caller.id, days),
         deps.store.monthUsage(caller.id),
+        deps.store.lookupsOf(caller.id, days),
       ]);
       return {
         key: { prefix: caller.prefix, label: caller.label },
@@ -430,6 +467,10 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         days,
         total: rows.reduce((sum, r) => sum + r.checks, 0),
         usage: rows,
+        lookups: {
+          total: lookups.reduce((sum, r) => sum + r.lookups, 0),
+          usage: lookups,
+        },
       };
     } catch (err) {
       req.log.error({ err }, "store unavailable during usage read");

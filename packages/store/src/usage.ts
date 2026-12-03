@@ -63,3 +63,46 @@ export async function monthUsage(q: Queryable, keyId: string, now: Date): Promis
   );
   return z.object({ used: z.number().int().nonnegative() }).parse(rows[0]).used;
 }
+
+/** Data routes metered apart from checks (TP.8b, migration 9). */
+export const LOOKUP_ROUTES = ["reputation", "threats", "threats_stats"] as const;
+export type LookupRoute = (typeof LOOKUP_ROUTES)[number];
+
+export const lookupRow = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  route: z.enum(LOOKUP_ROUTES),
+  lookups: z.number().int().positive(),
+});
+export type LookupRow = z.infer<typeof lookupRow>;
+
+export async function countLookup(
+  q: Queryable,
+  keyId: string,
+  route: LookupRoute,
+  at: Date,
+): Promise<void> {
+  await q.query(
+    `INSERT INTO lookup_daily (key_id, route, day, lookups) VALUES ($1, $2, $3, 1)
+     ON CONFLICT (key_id, day, route) DO UPDATE SET lookups = lookup_daily.lookups + 1`,
+    [keyId, route, utcDay(at)],
+  );
+}
+
+/** Data reads of the last `days` UTC days up to `now`, newest first. */
+export async function lookupsOf(
+  q: Queryable,
+  keyId: string,
+  days: number,
+  now: Date,
+): Promise<LookupRow[]> {
+  if (!Number.isInteger(days) || days < 1 || days > MAX_USAGE_DAYS) {
+    throw new RangeError(`days must be 1..${MAX_USAGE_DAYS}`);
+  }
+  const { rows } = await q.query(
+    `SELECT to_char(day, 'YYYY-MM-DD') AS day, route, lookups FROM lookup_daily
+     WHERE key_id = $1 AND day > $2::date - $3::int AND day <= $2::date
+     ORDER BY day DESC, route`,
+    [keyId, utcDay(now), days],
+  );
+  return z.array(lookupRow).parse(rows);
+}

@@ -41,6 +41,9 @@ async function flakyStore(fails: number) {
     findApiKey: (k: string) => store.findApiKey(k),
     countCheck: (id: string, chain: string) => store.countCheck(id, chain),
     usageOf: (id: string, days: number) => store.usageOf(id, days),
+    countLookup: (id: string, route: Parameters<Store["countLookup"]>[1]) =>
+      store.countLookup(id, route),
+    lookupsOf: (id: string, days: number) => store.lookupsOf(id, days),
     logCheck: (e: Parameters<Store["logCheck"]>[0]) => store.logCheck(e),
     monthUsage: (id: string) => store.monthUsage(id),
     reputationOf: (chain: string, address: string) => store.reputationOf(chain, address),

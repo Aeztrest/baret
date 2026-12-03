@@ -62,6 +62,16 @@ export const responseSchemas = {
     days: z.number().int(),
     total: z.number().int(),
     usage: z.array(z.object({ day: z.string(), chain: z.string(), checks: z.number().int() })),
+    lookups: z.object({
+      total: z.number().int(),
+      usage: z.array(
+        z.object({
+          day: z.string(),
+          route: z.enum(["reputation", "threats", "threats_stats"]),
+          lookups: z.number().int(),
+        }),
+      ),
+    }),
   }),
   Reputation: z.object({
     chain: z.string(),
@@ -358,7 +368,8 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
         get: {
           tags: ["Account"],
           operationId: "usage",
-          summary: "The calling key's plan, limits and checks per day and chain",
+          summary:
+            "The calling key's plan, limits, checks per day and chain, and data reads per day and route",
           parameters: [
             q("days", "Days back", { type: "integer", minimum: 1, maximum: 90, default: 30 }),
           ],
