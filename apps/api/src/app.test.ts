@@ -93,6 +93,7 @@ const keyStore = {
           plan: "unlimited",
           monthlyChecks: null,
           perMinute: null,
+          threatFeed: false,
         }
       : null,
 };

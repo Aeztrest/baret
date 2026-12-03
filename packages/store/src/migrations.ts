@@ -137,4 +137,14 @@ export const MIGRATIONS: readonly Migration[] = [
       UPDATE plans SET per_minute = 600 WHERE name = 'unlimited';
     `,
   },
+  {
+    id: 8,
+    name: "plan_threat_feed",
+    // Whether a key on the plan may read the threat feed (TP.12): a data product sold apart
+    // from checks (docs/PRODUCT.md §4), so Free does not include it.
+    sql: `
+      ALTER TABLE plans ADD COLUMN threat_feed boolean NOT NULL DEFAULT false;
+      UPDATE plans SET threat_feed = true WHERE name = 'unlimited';
+    `,
+  },
 ];

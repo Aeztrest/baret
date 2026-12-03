@@ -13,8 +13,8 @@ afterEach(() => store.close());
 describe("plans", () => {
   it("ships Free at 10k a month and an unlimited plan, and nothing guessed", async () => {
     expect(await store.listPlans()).toEqual([
-      { name: "free", monthly_checks: 10_000, per_minute: 60 },
-      { name: "unlimited", monthly_checks: null, per_minute: 600 },
+      { name: "free", monthly_checks: 10_000, per_minute: 60, threat_feed: false },
+      { name: "unlimited", monthly_checks: null, per_minute: 600, threat_feed: true },
     ]);
   });
 

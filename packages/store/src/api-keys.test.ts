@@ -33,6 +33,7 @@ describe("API keys", () => {
       plan: "free",
       monthlyChecks: 10_000,
       perMinute: 60,
+      threatFeed: false,
     });
   });
 

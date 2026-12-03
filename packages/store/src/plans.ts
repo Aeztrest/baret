@@ -9,12 +9,14 @@ export const planRow = z.object({
   name: z.string(),
   monthly_checks: z.number().int().positive().nullable(),
   per_minute: z.number().int().positive().nullable(),
+  /** Whether a key on the plan may read the threat feed (TP.12). */
+  threat_feed: z.boolean(),
 });
 export type PlanRow = z.infer<typeof planRow>;
 
 export async function listPlans(q: Queryable): Promise<PlanRow[]> {
   const { rows } = await q.query(
-    "SELECT name, monthly_checks, per_minute FROM plans ORDER BY monthly_checks NULLS LAST, name",
+    "SELECT name, monthly_checks, per_minute, threat_feed FROM plans ORDER BY monthly_checks NULLS LAST, name",
   );
   return z.array(planRow).parse(rows);
 }
