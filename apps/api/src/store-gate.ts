@@ -1,4 +1,12 @@
-import type { ApiKeyOwner, CheckLogEntry, Reputation, Store, UsageRow } from "@baret/store";
+import type {
+  ApiKeyOwner,
+  CheckLogEntry,
+  LookupRoute,
+  LookupRow,
+  Reputation,
+  Store,
+  UsageRow,
+} from "@baret/store";
 import { MigrationError } from "@baret/store";
 
 /** Thrown for any store call while the store is not ready; callers answer 503 or skip. */
@@ -13,6 +21,8 @@ type Inner = Pick<
   | "findApiKey"
   | "countCheck"
   | "usageOf"
+  | "countLookup"
+  | "lookupsOf"
   | "logCheck"
   | "monthUsage"
   | "reputationOf"
@@ -95,6 +105,14 @@ export class StoreGate {
 
   usageOf(keyId: string, days: number): Promise<UsageRow[]> {
     return Promise.resolve().then(() => this.inner().usageOf(keyId, days));
+  }
+
+  countLookup(keyId: string, route: LookupRoute): Promise<void> {
+    return Promise.resolve().then(() => this.inner().countLookup(keyId, route));
+  }
+
+  lookupsOf(keyId: string, days: number): Promise<LookupRow[]> {
+    return Promise.resolve().then(() => this.inner().lookupsOf(keyId, days));
   }
 
   monthUsage(keyId: string): Promise<number> {

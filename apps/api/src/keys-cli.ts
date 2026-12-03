@@ -7,7 +7,7 @@
  *   pnpm --filter @baret/api keys plans                         the plans and their limits
  *   pnpm --filter @baret/api keys plan <id or prefix> <plan>     moves a key to another plan
  *   pnpm --filter @baret/api keys revoke <id or prefix>
- *   pnpm --filter @baret/api keys usage [id or prefix] [days]   checks per key (default 30 days)
+ *   pnpm --filter @baret/api keys usage [id or prefix] [days]   checks and data reads per key (default 30 days)
  *
  * Run `create` in your own terminal, not through a chat session: it prints the key itself.
  *
@@ -63,10 +63,15 @@ try {
       const rows = await store.usageOf(k.id, days);
       const total = rows.reduce((sum, r) => sum + r.checks, 0);
       const month = await store.monthUsage(k.id);
+      const lookups = await store.lookupsOf(k.id, days);
+      const reads = lookups.reduce((sum, r) => sum + r.lookups, 0);
       say(
-        `${k.prefix}  ${k.label}: ${total} checks in ${days} days, ${month} this month (${k.plan})`,
+        `${k.prefix}  ${k.label}: ${total} checks in ${days} days, ${month} this month, ${reads} data reads (${k.plan})`,
       );
-      if (arg !== undefined) for (const r of rows) say(`  ${r.day}  ${r.chain}  ${r.checks}`);
+      if (arg !== undefined) {
+        for (const r of rows) say(`  ${r.day}  ${r.chain}  ${r.checks}`);
+        for (const r of lookups) say(`  ${r.day}  ${r.route}  ${r.lookups}`);
+      }
     }
   } else {
     fail(

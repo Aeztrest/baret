@@ -147,4 +147,19 @@ export const MIGRATIONS: readonly Migration[] = [
       UPDATE plans SET threat_feed = true WHERE name = 'unlimited';
     `,
   },
+  {
+    id: 9,
+    name: "lookup_daily",
+    // Data reads per managed key, route and UTC day (TP.8b): reputation lookups and threat
+    // feed reads are sold apart from checks, so they are counted apart. No quota yet (D13).
+    sql: `
+      CREATE TABLE lookup_daily (
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        route text NOT NULL CHECK (route IN ('reputation', 'threats', 'threats_stats')),
+        day date NOT NULL,
+        lookups integer NOT NULL CHECK (lookups > 0),
+        PRIMARY KEY (key_id, day, route)
+      );
+    `,
+  },
 ];

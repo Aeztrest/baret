@@ -53,4 +53,17 @@ describe("plans", () => {
     expect(await store.monthUsage(row.id, new Date("2026-11-30T12:00:00Z"))).toBe(1);
     expect(nextMonthStart(now).toISOString()).toBe("2027-01-01T00:00:00.000Z");
   });
+
+  it("counts data reads per route and day, apart from checks (TP.8b)", async () => {
+    const { row } = await store.createApiKey("a");
+    const at = new Date("2026-12-03T10:00:00Z");
+    await store.countLookup(row.id, "threats", at);
+    await store.countLookup(row.id, "threats", at);
+    await store.countLookup(row.id, "reputation", at);
+    expect(await store.lookupsOf(row.id, 7, at)).toEqual([
+      { day: "2026-12-03", route: "reputation", lookups: 1 },
+      { day: "2026-12-03", route: "threats", lookups: 2 },
+    ]);
+    expect(await store.monthUsage(row.id, at)).toBe(0);
+  });
 });
