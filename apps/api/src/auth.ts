@@ -150,7 +150,8 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
           clearState,
           cookie(SESSION_COOKIE, session, SESSION_DAYS * 86_400, secureCookies),
         ]);
-        return reply.redirect(accountPage, 302);
+        // The page learns which provider worked, to mark it "last used" in the browser.
+        return reply.redirect(`${accountPage}?signedin=${provider.name}`, 302);
       } catch (err) {
         req.log.error({ err, provider: provider.name }, "sign-in failed");
         return fail(err instanceof ProviderSignInError ? "provider" : "store");

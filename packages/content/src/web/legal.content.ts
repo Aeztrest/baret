@@ -60,7 +60,7 @@ export const legal = {
         body: [
           "Baret sets two cookies, both only after you choose to sign in.",
           "One keeps you signed in for up to 30 days. The other protects the sign-in itself for ten minutes.",
-          "The site keeps your scroll position and, on the demo sites, your demo wallet choice in your browser. These never leave your browser.",
+          "The site keeps your scroll position, the sign-in you used last and, on the demo sites, your demo wallet choice in your browser. These never leave your browser.",
           "There are no analytics, advertising or tracking scripts on usebaret.com.",
         ],
       },

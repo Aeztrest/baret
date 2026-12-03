@@ -20,6 +20,10 @@ export const account = {
   signedOut: {
     body: "Sign in to create your keys and see what they use. Baret reads your GitHub name or your Google e-mail, nothing else.",
     actions: { github: "Sign in with GitHub", google: "Sign in with Google" },
+    /** Beside the provider this browser last signed in with. */
+    lastUsed: "Last used",
+    /** While the browser goes to the provider. */
+    opening: { github: "Opening GitHub", google: "Opening Google" },
   },
 
   unavailable: {
