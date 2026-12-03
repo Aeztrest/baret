@@ -328,6 +328,24 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     return { contract: f.from, codeFrom: f.to as Address, standardProxy, reverted: f.reverted };
   });
 
+  // A wallet paid for the first time by anyone: a typo, or an address a prompt slipped in.
+  const codelessSet = new Set(codeless);
+  const payees = uniq([...recipients, ...effects.paidAddresses, payTo])
+    .filter((a) => codelessSet.has(a) && a !== user)
+    .slice(0, MAX_ADDRESSES);
+  const payeeState = await Promise.all(
+    payees.map((a) =>
+      Promise.all([rpc.getTransactionCount(a, block), rpc.getBalance(a, block)]).catch(() => null),
+    ),
+  );
+  // Null when a payee could not be read: the detector says so (Caution), never "not fresh".
+  const freshAccounts = payeeState.includes(null)
+    ? null
+    : payees.filter((_, i) => {
+        const [sent, held] = payeeState[i] ?? [1, 1n];
+        return sent === 0 && held === 0n;
+      });
+
   // 3. Reputation and identity.
   const reputationTargets = uniq([...counterparties, ...contracts]).slice(0, MAX_ADDRESSES);
   // The provider is asked about wallets only: contracts are deployed, not funded or
@@ -360,6 +378,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     codeless,
     counterparties,
     recipients,
+    freshAccounts,
     tokens,
     balancesBefore: {
       native: nativeBefore,

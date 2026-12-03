@@ -55,6 +55,7 @@ function ctx(over: Partial<EvmContext> = {}, policy?: GuardPolicy): EvmContext {
     selfdestructs: [],
     contracts: [],
     codeless: [],
+    freshAccounts: [],
     counterparties: [],
     recipients: [],
     tokens: new Map([[USDC, { symbol: "USDC", decimals: 6 }]]),
@@ -227,6 +228,22 @@ describe("reputation", () => {
       code: "REPUTATION_DATA_UNAVAILABLE",
       rule: "core.minReputationTrust",
     });
+  });
+
+  it("names a paid wallet that has never sent or held anything, with no provider", () => {
+    const c = ctx({ counterparties: [SHOP], freshAccounts: [SHOP] });
+    expect(reputation(c)).toEqual([
+      {
+        code: "REPUTATION_FRESH_ACCOUNT",
+        values: { address: SHOP },
+        details: { transactions: 0, balance: "0" },
+      },
+    ]);
+  });
+
+  it("leaves freshness to the provider when it profiled the wallet", () => {
+    const c = rated("known");
+    expect(codes(reputation({ ...c, freshAccounts: [SHOP] }))).toEqual([]);
   });
 });
 

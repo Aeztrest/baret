@@ -348,12 +348,23 @@ if (!mine || !theirs) {
     request: { kind: "transaction", tx: depositFor(AGENT_MAINNET, q), intents: q },
     policyTemplate: "balanced",
   });
-  await expectVerdict(
-    "NEAR Intents: the agent's own quote passes, with 1Click's app fee shown",
-    swap(mine),
-    "caution",
-    "INTENTS_APP_FEE",
-  );
+  // 1Click adds an app fee to some quotes and not to others (none since 2026-12): the fee,
+  // when the quote has one, is named; without one the agent's own quote is Safe.
+  const fees = Array.isArray(mine.quoteRequest.appFees) ? mine.quoteRequest.appFees : [];
+  if (fees.length > 0) {
+    await expectVerdict(
+      "NEAR Intents: the agent's own quote passes, with 1Click's app fee shown",
+      swap(mine),
+      "caution",
+      "INTENTS_APP_FEE",
+    );
+  } else {
+    await expectVerdict(
+      "NEAR Intents: the agent's own quote (no app fee) is Safe",
+      swap(mine),
+      "safe",
+    );
+  }
   await expectVerdict(
     `NEAR Intents: a real quote paying ${OTHER} is blocked`,
     swap(theirs),

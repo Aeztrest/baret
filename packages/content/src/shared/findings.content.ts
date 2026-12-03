@@ -782,7 +782,7 @@ export const findings = {
     emitter: "near",
     values: [],
     title: "Counterparty history did not load",
-    body: "The transaction index or the archival node did not answer, so the age, the activity and the past contacts of the accounts in this request were not checked.",
+    body: "The history of the accounts this request pays did not load. Whether they are new or have been used before was not checked.",
     why: "A check that cannot run counts as a warning, not a pass.",
     fix: "Check again in a moment, or confirm the receiver another way.",
   },

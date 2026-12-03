@@ -38,6 +38,20 @@ export const reputation: Detector = (ctx) => {
     });
   }
 
+  // Read from the chain itself, so it works without a provider; the provider's own fresh-wallet
+  // answer, when there is one, is used instead below.
+  if (ctx.freshAccounts === null) {
+    out.push({ code: "COUNTERPARTY_HISTORY_UNAVAILABLE", values: {} });
+  }
+  for (const address of ctx.freshAccounts ?? []) {
+    if (ctx.reputation.data?.get(address)) continue;
+    out.push({
+      code: "REPUTATION_FRESH_ACCOUNT",
+      values: { address },
+      details: { transactions: 0, balance: "0" },
+    });
+  }
+
   const contracts = new Set(ctx.contracts);
   const addresses = new Set([...ctx.counterparties, ...ctx.contracts]);
   for (const address of addresses) {

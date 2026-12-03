@@ -159,6 +159,13 @@ export class FakeRpc implements EvmRpc {
   async getGasPrice() {
     return this.gasPrice;
   }
+  /** Nonces; an address not listed has sent one transaction (an established wallet). */
+  nonces = new Map<Address, number>();
+
+  async getTransactionCount(a: Address) {
+    return this.nonces.get(a) ?? 1;
+  }
+
   async getBalance(a: Address) {
     if (this.balanceFails) throw new Error("balance read failed");
     return this.native.get(a) ?? 0n;

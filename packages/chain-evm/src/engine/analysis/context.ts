@@ -107,6 +107,11 @@ export interface EvmContext {
   counterparties: Address[];
   /** Addresses that receive value from the user (compliance applies to these). */
   recipients: Address[];
+  /**
+   * Wallets paid by the request that had sent nothing and held nothing at the pinned block.
+   * Null when a paid wallet could not be read.
+   */
+  freshAccounts: Address[] | null;
   tokens: Map<Address, TokenMeta>;
   /** Balances at the simulation block, base units. Null when the read failed. */
   balancesBefore: { native: bigint | null; tokens: Map<Address, bigint | null> };

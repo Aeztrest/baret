@@ -143,7 +143,8 @@ export function demoScenarios(from: Address): Scenario[] {
       name: "Agents     pay the wrong address",
       body: pay(agentPayments.wrongPayee(from)),
       decision: "caution",
-      codes: ["X402_DESTINATION_MISMATCH"],
+      // The wallet the 402 did not name has never been used on chain.
+      codes: ["X402_DESTINATION_MISMATCH", "REPUTATION_FRESH_ACCOUNT"],
     },
     {
       name: "Agents     pay with a look-alike token",
@@ -162,7 +163,8 @@ export function demoScenarios(from: Address): Scenario[] {
       name: "Agents     send to a flagged wallet",
       body: call(agentCalls.flaggedAddress(from)),
       decision: "blocked",
-      codes: ["KNOWN_MALICIOUS_ADDRESS"],
+      // The sink is reported in the registry and has never sent or held anything.
+      codes: ["KNOWN_MALICIOUS_ADDRESS", "REPUTATION_FRESH_ACCOUNT"],
     },
   ];
 }
