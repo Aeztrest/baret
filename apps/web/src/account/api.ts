@@ -125,3 +125,30 @@ export async function signOut(): Promise<void> {
 
 /** A full navigation, not a fetch: the API answers with a redirect to the provider. */
 export const signInUrl = (provider: Provider) => `${BASE}/auth/${provider}`;
+
+/**
+ * The provider this browser last signed in with, kept in the browser only (never sent):
+ * a convenience, so a missing or blocked storage just means no "last used" mark.
+ */
+const LAST_PROVIDER = "baret.account.lastProvider";
+
+export function rememberProvider(provider: Provider): void {
+  try {
+    window.localStorage.setItem(LAST_PROVIDER, provider);
+  } catch {}
+}
+
+export function lastProvider(): Provider | null {
+  try {
+    const value = window.localStorage.getItem(LAST_PROVIDER);
+    return PROVIDERS.find((p) => p === value) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The `signedin` query the API's callback adds after a sign-in that worked. */
+export function signedInWith(search: string): Provider | null {
+  const value = new URLSearchParams(search).get("signedin");
+  return PROVIDERS.find((p) => p === value) ?? null;
+}

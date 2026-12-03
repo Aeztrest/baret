@@ -116,7 +116,7 @@ async function signIn(code: string, provider: Name = "github"): Promise<string> 
   const { state, cookie } = await begin(provider);
   const done = await finish(provider, code, state, cookie);
   expect(done.statusCode).toBe(302);
-  expect(done.headers.location).toBe(`${SITE}/account`);
+  expect(done.headers.location).toBe(`${SITE}/account?signedin=${provider}`);
   return `baret_session=${cookieValue(done, "baret_session")}`;
 }
 const write = (method: "POST" | "DELETE", url: string, session: string, payload?: object) =>

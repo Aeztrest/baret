@@ -3,14 +3,19 @@ import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
+import { LoaderCircle } from "lucide-react";
 import { type FormEvent, type JSX, useCallback, useEffect, useRef, useState } from "react";
 import {
   type AccountKey,
   type AccountState,
   createKey,
+  lastProvider,
   loadAccount,
   monthUsage,
+  type Provider,
+  rememberProvider,
   revokeKey,
+  signedInWith,
   signInUrl,
   signOut,
 } from "../account/api.js";
@@ -28,6 +33,78 @@ const BUTTON =
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
 const day = (iso: string) => iso.slice(0, 10);
+
+/** A small turning circle; still when the visitor asks for reduced motion. */
+function Spinner(): JSX.Element {
+  return <LoaderCircle aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin" />;
+}
+
+/**
+ * One button per provider. A click starts a full navigation to the API, which redirects to
+ * the provider: the clicked button turns into "Opening …" with a spinner and the others wait,
+ * so a slow redirect never looks like nothing happened. Coming back with the browser's back
+ * button (the page restored from its cache) clears that state.
+ */
+function ProviderButtons({ providers }: { providers: readonly Provider[] }): JSX.Element {
+  const [pending, setPending] = useState<Provider | null>(null);
+  const [last, setLast] = useState<Provider | null>(null);
+  useEffect(() => {
+    setLast(lastProvider());
+    const restored = (e: PageTransitionEvent) => {
+      if (e.persisted) setPending(null);
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {/* Full navigations, not router links: the API answers with a redirect. */}
+      {providers.map((p) => {
+        const busy = pending === p;
+        const waiting = pending !== null && !busy;
+        return (
+          <span key={p} className="inline-flex items-center gap-2">
+            <a
+              href={signInUrl(p)}
+              onClick={(e) => {
+                if (pending) {
+                  e.preventDefault();
+                  return;
+                }
+                setPending(p);
+              }}
+              aria-busy={busy || undefined}
+              aria-disabled={waiting || undefined}
+              className={`${BUTTON} inline-flex items-center gap-2 ${waiting ? "pointer-events-none opacity-60" : ""}`}
+            >
+              {busy ? <Spinner /> : null}
+              {busy ? copy.signedOut.opening[p] : copy.signedOut.actions[p]}
+            </a>
+            {last === p && !busy ? (
+              <span className={T.label}>{copy.signedOut.lastUsed}</span>
+            ) : null}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * After a sign-in that worked, the API's callback adds `?signedin=<provider>`: kept in the
+ * browser as "last used", then taken out of the address so a reload or a shared link does
+ * not carry it.
+ */
+function useRememberSignIn(): void {
+  useEffect(() => {
+    const provider = signedInWith(window.location.search);
+    if (!provider) return;
+    rememberProvider(provider);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("signedin");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+}
 
 function SignInNotice(): JSX.Element | null {
   const [reason, setReason] = useState<keyof typeof copy.signinFailed | null>(null);
@@ -206,6 +283,7 @@ function SignedIn({
 }
 
 export function Component(): JSX.Element {
+  useRememberSignIn();
   const [state, setState] = useState<AccountState | null>(null);
   // One load at a time; a load still running when the page goes (or a newer load starts) is
   // aborted and its answer dropped, so nothing updates a page that is gone.
@@ -231,7 +309,8 @@ export function Component(): JSX.Element {
         </h1>
         <SignInNotice />
         {state === null ? (
-          <p className={T.body} aria-live="polite">
+          <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
+            <Spinner />
             {copy.loading}
           </p>
         ) : state.kind === "signedIn" ? (
@@ -239,14 +318,7 @@ export function Component(): JSX.Element {
         ) : state.kind === "signedOut" ? (
           <div className="grid gap-6">
             <p className={T.lead}>{copy.signedOut.body}</p>
-            <div className="flex flex-wrap gap-3">
-              {/* Full navigations, not router links: the API answers with a redirect. */}
-              {state.providers.map((p) => (
-                <a key={p} href={signInUrl(p)} className={`${BUTTON} inline-block`}>
-                  {copy.signedOut.actions[p]}
-                </a>
-              ))}
-            </div>
+            <ProviderButtons providers={state.providers} />
           </div>
         ) : state.kind === "unavailable" ? (
           <div className="grid gap-6">
