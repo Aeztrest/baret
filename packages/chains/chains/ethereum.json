@@ -1,0 +1,31 @@
+{
+  "id": "eip155:1",
+  "family": "evm",
+  "name": "Ethereum",
+  "network": "mainnet",
+  "envSlug": "ETHEREUM",
+  "nativeAsset": { "id": "eip155:1/slip44:60", "symbol": "ETH", "decimals": 18 },
+  "usdc": {
+    "id": "eip155:1/erc20:0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+    "symbol": "USDC",
+    "decimals": 6
+  },
+  "wrappedNative": {
+    "id": "eip155:1/erc20:0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+    "symbol": "WETH",
+    "decimals": 18
+  },
+  "explorer": {
+    "tx": "https://etherscan.io/tx/{hash}",
+    "address": "https://etherscan.io/address/{address}"
+  },
+  "features": {
+    "simulation": "trace",
+    "x402": false,
+    "spendLimit": null,
+    "audit": false,
+    "rpcBatch": true
+  },
+  "policyFloors": { "strict": "0.01", "balanced": "0.002" },
+  "faucetUrl": null
+}

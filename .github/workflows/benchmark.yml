@@ -1,0 +1,39 @@
+name: Benchmark
+
+# TP.23: real transactions with the answer a person expects, sent through the staging API
+# once a day (docs/architecture/api.md, "Benchmark"). The summary lists every verdict that
+# was not correct; the report is kept as an artifact for `review import`. A wrong verdict
+# does not fail the run: it is a finding to review, and the daily mail would bury it.
+# BARET_BENCHMARK_API_KEY (repository secret, optional) is sent when set.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @baret/api...
+      - name: Run the benchmark against staging
+        env:
+          BARET_BENCHMARK_API_KEY: ${{ secrets.BARET_BENCHMARK_API_KEY }}
+        run: pnpm --filter @baret/api benchmark --api https://baret-api-staging.onrender.com --out "$RUNNER_TEMP/benchmark.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-report
+          path: ${{ runner.temp }}/benchmark.json
+          if-no-files-found: ignore
+          retention-days: 90

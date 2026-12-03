@@ -162,6 +162,9 @@ export async function registerThreats(
     return catalogue;
   });
 
+  /** Baret's own scripts name themselves `baret-…` (benchmark, verify scripts, replays). */
+  const BARET_USER_AGENTS = ["baret-"];
+
   const scopeFor = (own: boolean): ThreatScope => ({
     indicators: Object.entries(SPECS).flatMap(([code, s]) => s.keys.map((key) => ({ code, key }))),
     curated: Object.entries(SPECS)
@@ -170,6 +173,7 @@ export async function registerThreats(
     confidence: THREAT_CONFIDENCE,
     excludeOrigins: own ? [] : deps.ownOrigins,
     excludeOwner: !own,
+    excludeUserAgents: own ? [] : BARET_USER_AGENTS,
   });
 
   /** The feed is a data product: an owner key, or a managed key whose plan includes it. */

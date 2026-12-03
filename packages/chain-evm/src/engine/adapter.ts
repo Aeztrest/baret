@@ -12,6 +12,8 @@ export const EVM_ADAPTER_VERSION = "0.2.0";
 export const MAX_TX_GAS: Record<string, bigint> = {
   "eip155:10143": 30_000_000n,
   "eip155:143": 30_000_000n,
+  // EIP-7825 caps a transaction at 2^24 gas on Ethereum (Fusaka); Base has no lower cap.
+  "eip155:1": 16_777_216n,
 };
 
 /**

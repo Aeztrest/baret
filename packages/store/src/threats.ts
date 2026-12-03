@@ -22,6 +22,11 @@ export interface ThreatScope {
   excludeOrigins: readonly string[];
   /** Leave out owner-key calls (Baret's own tests and checks). */
   excludeOwner: boolean;
+  /**
+   * Leave out calls whose user agent starts with one of these (Baret's own scripts: the
+   * benchmark, the verify scripts). Hiding one's own calls is all a spoofed agent can do.
+   */
+  excludeUserAgents: readonly string[];
 }
 
 export type ConfidenceLevel = "low" | "medium" | "high";
@@ -111,6 +116,7 @@ function hitsCte(scope: ThreatScope, at: (v: unknown) => string): string {
   const codes = at(scope.indicators.map((i) => i.code));
   const keys = at(scope.indicators.map((i) => i.key));
   const origins = at(scope.excludeOrigins);
+  const agents = at(scope.excludeUserAgents.map((p) => `${p.replace(/[\\%_]/g, "\\$&")}%`));
   return `hits AS (
     SELECT c.chain, lower(v.value) AS addr, v.value, f->>'code' AS code,
            (f->>'blocking') = 'true' AS blocking, c.at,
@@ -121,6 +127,7 @@ function hitsCte(scope: ThreatScope, at: (v: unknown) => string): string {
     WHERE c.status = 200 AND c.chain IS NOT NULL
       AND v.value ~ '${ADDRESS_LIKE}'
       AND (c.origin IS NULL OR NOT (c.origin = ANY(${origins}::text[])))
+      AND NOT (coalesce(c.user_agent, '') LIKE ANY(${agents}::text[]))
       ${scope.excludeOwner ? "AND c.caller <> 'owner'" : ""}
   )`;
 }

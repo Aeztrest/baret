@@ -37,7 +37,8 @@ async function analyze(body: object): Promise<Verdict | null> {
     try {
       const res = await fetch(`${API}/v1/analyze`, {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        // Named so the threat feed leaves Baret's own checks out.
+        headers: { "content-type": "application/json", "user-agent": "baret-verify" },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(120_000),
       });
@@ -271,7 +272,8 @@ async function agentKeys(): Promise<KeyList> {
     try {
       const res = await fetch(demoRpcUrl(), {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        // Named so the threat feed leaves Baret's own checks out.
+        headers: { "content-type": "application/json", "user-agent": "baret-verify" },
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: 1,

@@ -45,7 +45,8 @@ export class HistoryUnavailableError extends Error {
 
 interface Page {
   account_txs: { transaction_hash: string; tx_block_timestamp: string }[];
-  txs_count: number;
+  /** Only on a first page: a page read with `resume_token` leaves it out (seen 2026-12-03). */
+  txs_count?: number;
   resume_token?: string;
 }
 
@@ -70,7 +71,11 @@ export class FastNearHistory implements NearHistory {
     }
     if (!res.ok) throw new HistoryUnavailableError(`HTTP ${res.status}`);
     const p = (await res.json().catch(() => null)) as Page | null;
-    if (!p || !Array.isArray(p.account_txs) || typeof p.txs_count !== "number")
+    if (
+      !p ||
+      !Array.isArray(p.account_txs) ||
+      (p.txs_count !== undefined && typeof p.txs_count !== "number")
+    )
       throw new HistoryUnavailableError("unexpected answer");
     return p;
   }
@@ -79,6 +84,7 @@ export class FastNearHistory implements NearHistory {
     // Oldest first: the first transaction that touched an account is the one that made it.
     const p = await this.page({ account_id: accountId, desc: false, limit: 1 });
     const first = p.account_txs[0];
+    if (p.txs_count === undefined) throw new HistoryUnavailableError("no transaction count");
     return {
       transactions: p.txs_count,
       firstSeenMs: first ? nsToMs(first.tx_block_timestamp) : null,

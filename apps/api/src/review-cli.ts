@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   DECISIONS,
   type Decision,
@@ -17,6 +18,7 @@ import {
  *   pnpm --filter @baret/api review mark <requestId> <label> [--expect d] [--note "..."]
  *   pnpm --filter @baret/api review stats [days]
  *   pnpm --filter @baret/api review replay [days] --api <url> [--limit n]
+ *   pnpm --filter @baret/api review import <benchmark report.json>
  *
  * Labels: correct, false_positive, false_negative, wrong_reason, unclear.
  * It never migrates: the deployed API owns the schema, and a schema newer than the API's
@@ -165,8 +167,46 @@ try {
     say(
       `${checks.length - changed} of ${checks.length} unchanged (chain state may have moved since)`,
     );
+  } else if (command === "import") {
+    // A benchmark report (src/benchmark-cli.ts --out): each verdict already scored against
+    // the answer its case expects, so it is recorded as a review of that logged check.
+    const path = positional[0] ?? fail("usage: review import <benchmark report.json>");
+    const report = JSON.parse(readFileSync(path as string, "utf8")) as {
+      results: {
+        id: string;
+        title: string;
+        requestId: string | null;
+        decision: Decision | null;
+        expected: Decision[];
+        label: ReviewLabel | null;
+        problems: string[];
+      }[];
+    };
+    const order: Decision[] = ["safe", "caution", "blocked"];
+    let recorded = 0;
+    let unknown = 0;
+    for (const r of report.results) {
+      if (!r.requestId || !r.label || !r.decision) continue;
+      const allowed = order.filter((d) => r.expected.includes(d));
+      // The decision it should have been: the nearest one the case allows.
+      const expected =
+        r.label === "false_positive"
+          ? allowed.at(-1)
+          : r.label === "false_negative"
+            ? allowed[0]
+            : r.decision;
+      const ok = await store.reviewCheck({
+        requestId: r.requestId,
+        label: r.label,
+        expected: expected ?? null,
+        note: `benchmark ${r.id}: ${r.title}${r.problems.length ? ` (${r.problems.join("; ")})` : ""}`,
+      });
+      if (ok) recorded++;
+      else unknown++;
+    }
+    say(`recorded ${recorded} reviews; ${unknown} results had no logged check in this database`);
   } else {
-    fail("usage: review list | mark | stats | replay (see the top of src/review-cli.ts)");
+    fail("usage: review list | mark | stats | replay | import (see the top of src/review-cli.ts)");
   }
 } catch (err) {
   const msg = err instanceof Error ? err.message : String(err);
