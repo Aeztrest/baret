@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { policyContext } from "@baret/chains";
 import {
   type ChainConfig,
@@ -101,6 +102,9 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     // visitor shares one rate-limit bucket (Metropolis G-01). Which X-Forwarded-For entry
     // is trusted is decided in client.ts from the configured proxy hops.
     trustProxy: true,
+    // One id per request, unique across restarts and instances: the x-request-id header,
+    // the verdict's meta.requestId and the check log's request_id are the same value.
+    genReqId: () => randomUUID(),
   });
 
   await app.register(cors, {
@@ -500,7 +504,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       }
     }
     try {
-      return await engine.analyze(req.body);
+      return await engine.analyze(req.body, { requestId: req.id });
     } catch (err) {
       if (err instanceof InvalidRequestError) {
         return sendError(reply, 400, "invalid_request", err.message);

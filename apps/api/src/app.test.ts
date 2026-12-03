@@ -214,6 +214,16 @@ describe("POST /v1/analyze", () => {
   });
 });
 
+describe("request id", () => {
+  it("is one UUID in the header and the verdict", async () => {
+    const api = await start();
+    const res = await api.inject({ method: "POST", url: "/v1/analyze", payload: body });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+    expect(res.json().meta.requestId).toBe(res.headers["x-request-id"]);
+  });
+});
+
 describe("rate limit", () => {
   it("answers 429 (the status, not only the body) past the per-IP limit", async () => {
     const api = await start(undefined, [], null, 2);
