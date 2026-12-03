@@ -162,4 +162,21 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 10,
+    name: "check_review",
+    // The owner's review of logged checks (TP.22): whether each verdict was right, and what it
+    // should have been. One review per request id; a new review replaces the old one.
+    sql: `
+      CREATE INDEX check_log_request_id ON check_log (request_id);
+      CREATE TABLE check_review (
+        request_id text PRIMARY KEY,
+        reviewed_at timestamptz NOT NULL DEFAULT now(),
+        label text NOT NULL
+          CHECK (label IN ('correct', 'false_positive', 'false_negative', 'wrong_reason', 'unclear')),
+        expected text CHECK (expected IN ('safe', 'caution', 'blocked')),
+        note text
+      );
+    `,
+  },
 ];

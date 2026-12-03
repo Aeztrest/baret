@@ -25,6 +25,15 @@ import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { listPlans, type PlanRow } from "./plans.js";
 import { type Reputation, reputationOf } from "./reputation.js";
+import {
+  type LoggedCheck,
+  loggedChecks,
+  type ReviewInput,
+  type ReviewQuery,
+  type ReviewStats,
+  reviewCheck,
+  reviewStats,
+} from "./review.js";
 import { PgSql, type Sql } from "./sql.js";
 import {
   type ThreatPage,
@@ -126,6 +135,21 @@ export class Store {
     return dataReport(this.sql, days, now);
   }
 
+  /** Logged checks with their reviews, newest first (TP.22). */
+  loggedChecks(query: ReviewQuery): Promise<LoggedCheck[]> {
+    return loggedChecks(this.sql, query);
+  }
+
+  /** Records the owner's review of one logged check; false when the request id is unknown. */
+  reviewCheck(review: ReviewInput): Promise<boolean> {
+    return reviewCheck(this.sql, review);
+  }
+
+  /** How the reviewed verdicts of a window were labelled (TP.22). */
+  reviewStats(days: number, now: Date = new Date()): Promise<ReviewStats> {
+    return reviewStats(this.sql, { days, now });
+  }
+
   /** What the check log has seen of one address on one chain (TP.8). */
   reputationOf(chain: string, address: string): Promise<Reputation> {
     return reputationOf(this.sql, chain, address);
@@ -182,6 +206,11 @@ export class Store {
   }
 }
 
-export function openStore(options: { url: string; timeoutMs: number }): Store {
+export function openStore(options: {
+  url: string;
+  timeoutMs: number;
+  /** Pool size; the API's default is 5. A one-off command needs one. */
+  maxConnections?: number;
+}): Store {
   return new Store(new PgSql(options));
 }
