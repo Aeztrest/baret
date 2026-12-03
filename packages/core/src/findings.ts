@@ -388,7 +388,11 @@ export const FINDING_SPECS = {
   // Counterparty history (TN.14). Unavailable history is a Caution, never a pass.
   COUNTERPARTY_FIRST_PAYMENT: { severity: "low", rule: warning, families: ["near"] },
   CONTRACT_CODE_CHANGED_RECENTLY: { severity: "medium", rule: warning, families: ["near"] },
-  COUNTERPARTY_HISTORY_UNAVAILABLE: { severity: "medium", rule: warning, families: ["near"] },
+  COUNTERPARTY_HISTORY_UNAVAILABLE: {
+    severity: "medium",
+    rule: warning,
+    families: ["near", "evm"],
+  },
   // Reported on the shared NEAR blocklist, below its threshold and not confirmed.
   COUNTERPARTY_REPORTED: { severity: "medium", rule: warning, families: ["near"] },
 } as const satisfies Record<FindingCode, FindingSpec>;

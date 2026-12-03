@@ -84,6 +84,8 @@ export interface EvmRpc {
   getBlockNumber(): Promise<bigint>;
   getGasPrice(): Promise<bigint>;
   getBalance(address: Address, block: bigint): Promise<bigint>;
+  /** Transactions the account has sent (its nonce) by `block`. */
+  getTransactionCount(address: Address, block: bigint): Promise<number>;
   getCode(address: Address, block: bigint): Promise<Hex>;
   getStorageAt(address: Address, slot: Hex, block: bigint): Promise<Hex>;
   call(params: CallParams, block: bigint): Promise<CallOutcome>;
@@ -203,6 +205,12 @@ export class ViemEvmRpc implements EvmRpc {
   getBalance(address: Address, block: bigint) {
     return this.guard("eth_getBalance", () =>
       this.client.getBalance({ address, blockNumber: block }),
+    );
+  }
+
+  getTransactionCount(address: Address, block: bigint) {
+    return this.guard("eth_getTransactionCount", () =>
+      this.client.getTransactionCount({ address, blockNumber: block }),
     );
   }
 
