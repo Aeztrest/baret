@@ -47,6 +47,7 @@ async function start(
   answer: () => Promise<AdapterResult> = async () => clean,
   apiKeys: string[] = [],
   store: ApiDeps["store"] = null,
+  rateLimitPerMinute = 1000,
 ) {
   app = await buildApp({
     store,
@@ -54,7 +55,7 @@ async function start(
       logLevel: "silent",
       apiKeys,
       corsOrigins: [],
-      rateLimitPerMinute: 1000,
+      rateLimitPerMinute,
       proxyTrust: { directHops: null, edgeHops: null, edgeSecret: null },
     },
     engine: createEngine({
@@ -91,6 +92,7 @@ const keyStore = {
           label: "pilot",
           plan: "unlimited",
           monthlyChecks: null,
+          perMinute: null,
         }
       : null,
 };
@@ -206,6 +208,25 @@ describe("POST /v1/analyze", () => {
     // An owner key does not need the store.
     await a.close();
     expect((await analyze(await start(undefined, ["k1"], down), "k1")).statusCode).toBe(200);
+  });
+});
+
+describe("rate limit", () => {
+  it("answers 429 (the status, not only the body) past the per-IP limit", async () => {
+    const api = await start(undefined, [], null, 2);
+    expect((await api.inject({ url: "/v1/chains" })).statusCode).toBe(200);
+    const ok = await api.inject({ url: "/v1/chains" });
+    expect(ok.headers["x-ratelimit-remaining"]).toBe("0");
+    expect(ok.headers["x-request-id"]).toBeTruthy();
+    const over = await api.inject({ url: "/v1/chains" });
+    expect(over.statusCode).toBe(429);
+    expect(over.json()).toEqual({
+      error: {
+        code: "rate_limited",
+        message: "more than 2 requests a minute",
+        details: { scope: "ip", limit: 2 },
+      },
+    });
   });
 });
 

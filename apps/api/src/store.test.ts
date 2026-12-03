@@ -87,6 +87,7 @@ describe("usage", () => {
       plan: {
         name: "free",
         monthlyChecks: 10_000,
+        perMinute: 60,
         usedThisMonth: 2,
         resetsAt: expect.stringMatching(/^\d{4}-\d{2}-01T00:00:00.000Z$/),
       },
@@ -275,5 +276,31 @@ describe("reputation (TP.8)", () => {
       "INSERT INTO usage_daily (key_id, chain, day, checks) SELECT id, 'near:testnet', current_date, 10000 FROM api_keys",
     );
     expect((await lookup(key, "?chain=near:testnet&address=x.testnet")).json().seen.named).toBe(0);
+  });
+});
+
+describe("per-key rate limit (TP.7a)", () => {
+  it("allows the plan's requests a minute per key, then 429 with the key's headers", async () => {
+    await store.sql.query(
+      "INSERT INTO plans (name, monthly_checks, per_minute) VALUES ('tiny', NULL, 2)",
+    );
+    const tiny = (await store.createApiKey("tiny", "tiny")).key;
+    const first = await usage(tiny);
+    expect(first.statusCode).toBe(200);
+    expect(first.headers["x-ratelimit-limit"]).toBe("2");
+    expect(first.headers["x-ratelimit-remaining"]).toBe("1");
+    expect(first.headers["x-request-id"]).toBeTruthy();
+    expect(first.json().plan.perMinute).toBe(2);
+    expect((await analyze(tiny)).statusCode).toBe(200);
+    const over = await analyze(tiny);
+    expect(over.statusCode).toBe(429);
+    expect(over.json().error).toMatchObject({
+      code: "rate_limited",
+      details: { scope: "key", plan: "tiny", limit: 2 },
+    });
+    expect(Number(over.headers["retry-after"])).toBeGreaterThan(0);
+    // Another key, same IP, is not touched; nor is the owner.
+    expect((await analyze(key)).statusCode).toBe(200);
+    expect((await analyze("owner")).statusCode).toBe(200);
   });
 });

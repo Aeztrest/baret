@@ -13,18 +13,26 @@ afterEach(() => store.close());
 describe("plans", () => {
   it("ships Free at 10k a month and an unlimited plan, and nothing guessed", async () => {
     expect(await store.listPlans()).toEqual([
-      { name: "free", monthly_checks: 10_000 },
-      { name: "unlimited", monthly_checks: null },
+      { name: "free", monthly_checks: 10_000, per_minute: 60 },
+      { name: "unlimited", monthly_checks: null, per_minute: 600 },
     ]);
   });
 
   it("puts a new key on Free, and the lookup carries the plan's quota", async () => {
     const { key, row } = await store.createApiKey("a");
     expect(row.plan).toBe("free");
-    expect(await store.findApiKey(key)).toMatchObject({ plan: "free", monthlyChecks: 10_000 });
+    expect(await store.findApiKey(key)).toMatchObject({
+      plan: "free",
+      monthlyChecks: 10_000,
+      perMinute: 60,
+    });
     const moved = await store.setKeyPlan(row.prefix, "unlimited");
     expect(moved).toHaveLength(1);
-    expect(await store.findApiKey(key)).toMatchObject({ plan: "unlimited", monthlyChecks: null });
+    expect(await store.findApiKey(key)).toMatchObject({
+      plan: "unlimited",
+      monthlyChecks: null,
+      perMinute: 600,
+    });
   });
 
   it("refuses a plan that does not exist", async () => {

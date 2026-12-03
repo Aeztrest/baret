@@ -109,12 +109,16 @@ export const docs = {
         body: "10,000 checks a month per key. The count resets on the first day of each month, UTC.",
       },
       {
+        name: "Request id",
+        body: "Every answer carries an x-request-id header. Quote it when you ask about a call.",
+      },
+      {
         name: "Over the limit",
         body: "429 with the code monthly_limit, how many checks you used and when the count resets. /v1/usage keeps working.",
       },
       {
         name: "Rate",
-        body: "Requests a minute are limited per client; past it, 429 rate_limited.",
+        body: "A Free key may make 60 requests a minute. Past it, 429 rate_limited with a retry-after header. The x-ratelimit headers on every answer show what is left.",
       },
       {
         name: "A wrong key",

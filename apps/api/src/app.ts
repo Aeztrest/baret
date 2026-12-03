@@ -87,16 +87,43 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
 
   await app.register(cors, {
     origin: config.corsOrigins.length > 0 ? [...config.corsOrigins] : true,
-    exposedHeaders: ["x-payment-response"],
+    exposedHeaders: [
+      "x-payment-response",
+      "x-request-id",
+      "x-ratelimit-limit",
+      "x-ratelimit-remaining",
+      "x-ratelimit-reset",
+      "retry-after",
+    ],
   });
+  // The plugin's check is a route hook, so it runs after the key hook below: a checked managed
+  // key is limited on its own budget (its plan's per_minute, TP.7a), everyone else per client
+  // IP. Keyed on the checked key's id, never on the raw header: made-up keys get 401 first.
+  const keyBudget = (req: { caller: Caller | null }) =>
+    req.caller?.kind === "managed" ? req.caller : null;
   await app.register(rateLimit, {
-    max: config.rateLimitPerMinute,
+    max: (req) => keyBudget(req)?.perMinute ?? config.rateLimitPerMinute,
+    // A plan with no per-minute limit (NULL) is not limited per key.
+    allowList: (req) => keyBudget(req)?.perMinute === null,
     timeWindow: "1 minute",
-    keyGenerator: (req) => clientOf(req, config.proxyTrust),
-    errorResponseBuilder: (_req, ctx) => ({
-      statusCode: 429,
-      error: { code: "rate_limited", message: `more than ${ctx.max} requests a minute` },
-    }),
+    keyGenerator: (req) => {
+      const key = keyBudget(req);
+      return key ? `key:${key.id}` : clientOf(req, config.proxyTrust);
+    },
+    errorResponseBuilder: (req, ctx) => {
+      const key = keyBudget(req);
+      const message = `more than ${ctx.max} requests a minute`;
+      return {
+        statusCode: 429,
+        error: key
+          ? {
+              code: "rate_limited",
+              message,
+              details: { scope: "key", plan: key.plan, limit: ctx.max, retryAfter: ctx.after },
+            }
+          : { code: "rate_limited", message, details: { scope: "ip", limit: ctx.max } },
+      };
+    },
   });
 
   app.setErrorHandler((err, req, reply) => {
@@ -107,14 +134,19 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     if (code === "FST_ERR_CTP_BODY_TOO_LARGE") {
       return sendError(reply, 413, "payload_too_large", "the body is over 256 KiB");
     }
-    if ((err as { statusCode?: number }).statusCode === 429) return reply.send(err);
+    // The rate limiter's refusal (errorResponseBuilder above). Its status must be set here:
+    // sent as it is, the error went out as 200.
+    if ((err as { statusCode?: number }).statusCode === 429) {
+      return reply.code(429).send({ error: (err as unknown as { error: unknown }).error });
+    }
     req.log.error({ err }, "unhandled error");
     // Never forward an internal message to a client.
     return sendError(reply, 500, "internal_error", "the request could not be completed");
   });
 
-  // Every answer is data, never a page.
-  app.addHook("onSend", async (_req, reply) => {
+  // Every answer is data, never a page. Every answer names its request, for support.
+  app.addHook("onSend", async (req, reply) => {
+    reply.header("x-request-id", req.id);
     reply.header("x-content-type-options", "nosniff");
     reply.header("x-frame-options", "DENY");
     reply.header("referrer-policy", "no-referrer");
@@ -353,6 +385,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         plan: {
           name: caller.plan,
           monthlyChecks: caller.monthlyChecks,
+          perMinute: caller.perMinute,
           usedThisMonth: used,
           resetsAt: nextMonthStart(new Date()).toISOString(),
         },
