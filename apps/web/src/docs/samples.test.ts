@@ -1,6 +1,6 @@
 import { DECISIONS, FINDING_CODES } from "@baret/core";
 import { describe, expect, it } from "vitest";
-import { sampleAnswer, sampleRequest } from "./samples.js";
+import { sampleAnswer, sampleRequest, sampleThreatsRequest } from "./samples.js";
 
 /** The /docs samples must stay true to the API: valid JSON, real codes, a real body. */
 describe("/docs samples", () => {
@@ -24,5 +24,22 @@ describe("/docs samples", () => {
       sampleRequest.slice(sampleRequest.indexOf("'") + 1, sampleRequest.lastIndexOf("'")),
     );
     expect(body).toMatchObject({ chain: "near:testnet", request: { kind: "transaction" } });
+  });
+});
+
+describe("the threat feed sample", () => {
+  it("names only real attack classes and a real confidence", async () => {
+    const { THREAT_CLASSES, CONFIDENCES } = await import("@baret/core");
+    const url = new URL(
+      sampleThreatsRequest.slice(
+        sampleThreatsRequest.indexOf('"') + 1,
+        sampleThreatsRequest.indexOf('"', sampleThreatsRequest.indexOf('"') + 1),
+      ),
+    );
+    expect(url.pathname).toBe("/v1/threats");
+    for (const c of (url.searchParams.get("class") ?? "").split(",")) {
+      expect(THREAT_CLASSES as readonly string[]).toContain(c);
+    }
+    expect(CONFIDENCES as readonly string[]).toContain(url.searchParams.get("minConfidence"));
   });
 });

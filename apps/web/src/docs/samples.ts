@@ -22,6 +22,10 @@ export const sampleRequest = `curl -X POST ${API_BASE}/v1/analyze \\
     "policyTemplate": "balanced"
   }'`;
 
+/** A threat feed read: two classes, medium confidence and up, as CSV. */
+export const sampleThreatsRequest = `curl "${API_BASE}/v1/threats?class=allowance-phishing,drainer&minConfidence=medium&format=csv" \\
+  -H "x-api-key: $BARET_API_KEY"`;
+
 export const sampleAnswer = `{
   "decision": "blocked",
   "findings": [
