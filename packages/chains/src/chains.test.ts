@@ -29,7 +29,8 @@ describe("chain registry", () => {
 
   it("finds Monad testnet and refuses an unknown chain", () => {
     expect(getChain("eip155:10143")?.name).toBe("Monad testnet");
-    expect(getChain("eip155:1")).toBeNull();
+    expect(getChain("eip155:1")?.name).toBe("Ethereum");
+    expect(getChain("eip155:999999")).toBeNull();
   });
 
   it("enables a chain only when its RPC URL is set", () => {

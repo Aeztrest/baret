@@ -36,7 +36,8 @@ for (const s of picked) {
   try {
     const res = await fetch(`${api}/v1/analyze`, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      // Named so the threat feed leaves Baret's own checks out.
+      headers: { "content-type": "application/json", "user-agent": "baret-verify" },
       body: JSON.stringify(s.body),
       signal: AbortSignal.timeout(90_000),
     });

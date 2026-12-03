@@ -228,11 +228,13 @@ describe("FastNearHistory", () => {
         start,
         start + limit,
       );
+      // Like FastNEAR: the count only on a first page, a token only while more remain.
+      const more = start + limit < all.hashes.length;
       return new Response(
         JSON.stringify({
           account_txs: list.map((h) => tx(h)),
-          txs_count: all.total,
-          resume_token: String(start + limit),
+          ...(b.resume_token ? {} : { txs_count: all.total }),
+          ...(more ? { resume_token: String(start + limit) } : {}),
         }),
       );
     }) as typeof fetch;

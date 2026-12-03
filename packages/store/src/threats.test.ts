@@ -22,6 +22,7 @@ const scope: ThreatScope = {
   confidence: { highCallers: 3, mediumCallers: 2 },
   excludeOrigins: ["https://usebaret.com"],
   excludeOwner: true,
+  excludeUserAgents: ["baret-"],
 };
 
 const DRAINER = "0xD4a1000000000000000000000000000000000001";
@@ -89,13 +90,18 @@ describe("threat indicators (TP.12)", () => {
     expect(high.indicators.map((i) => i.address).sort()).toEqual([BAD, DRAINER].sort());
   });
 
-  it("leaves out codes outside the taxonomy, non-addresses, errors, owner calls and Baret's sites", async () => {
+  it("leaves out codes outside the taxonomy, non-addresses, errors, owner calls, Baret's sites and scripts", async () => {
     await log([{ code: "APPROVAL_UNLIMITED", values: { contract: TOKEN } }]);
     await log([{ code: "X402_DESTINATION_MISMATCH", values: { actual: "no recipient" } }]);
     await log([phishing()], { status: 503 });
     await log([phishing()], { caller: "owner" });
     await log([phishing()], { origin: "https://usebaret.com" });
+    await log([phishing()], { userAgent: "baret-benchmark/1" });
     expect((await store.threatIndicators(scope, { limit: 10 })).indicators).toEqual([]);
+    // A `_` in the prefix is a character, not a LIKE wildcard.
+    await log([phishing()], { userAgent: "baretXbenchmark" });
+    const literal = { ...scope, excludeUserAgents: ["baret_"] };
+    expect((await store.threatIndicators(literal, { limit: 10 })).indicators).toHaveLength(1);
   });
 
   it("filters by chain and code, and pages with a cursor in last-seen order", async () => {

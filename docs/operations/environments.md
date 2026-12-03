@@ -13,7 +13,7 @@ Last verified: 2026-11-07
 
 ## 2. Naming
 
-- Chain variables: `CHAIN_<SLUG>_<NAME>`, where `<SLUG>` is the `envSlug` in the chain's registry file: `MONAD_TESTNET`, `MONAD`, `ARC_TESTNET`, `ARC`, `BASE_SEPOLIA`, `BASE`, `STELLAR_TESTNET`, `STELLAR`, `CASPER_TEST`, `CASPER`, `NEAR_TESTNET`, `NEAR_MAINNET`.
+- Chain variables: `CHAIN_<SLUG>_<NAME>`, where `<SLUG>` is the `envSlug` in the chain's registry file: `MONAD_TESTNET`, `MONAD`, `ETHEREUM`, `ARC_TESTNET`, `ARC`, `BASE_SEPOLIA`, `BASE`, `STELLAR_TESTNET`, `STELLAR`, `CASPER_TEST`, `CASPER`, `NEAR_TESTNET`, `NEAR_MAINNET`.
 - Application variables: `BARET_*`. Provider variables: the provider's name (`NANSEN_*`, `KIMI_*`).
 - Contract addresses are **not** variables; they come from `packages/chains/deployments/`.
 - Legacy names not used: `MONAD_TESTNET_*`, `DELTAG_*`, generic `RPC_URL` / `CHAIN_ID`.
@@ -28,6 +28,7 @@ Last verified: 2026-11-07
 | `BARET_ENV` | no | `local` (default), `staging`, `production`; production refuses to start without `BARET_API_KEYS` |
 | `CHAIN_<SLUG>_RPC_URL` | enables the chain | main RPC (EVM JSON-RPC, Stellar RPC, Casper node RPC) |
 | `CHAIN_<SLUG>_TRACE_RPC_URL` | EVM, no | node for `debug_traceCall` when the main RPC lacks it |
+| `CHAIN_ETHEREUM_RPC_URL`, `CHAIN_BASE_RPC_URL` | EVM mainnet, no | a provider endpoint (QuickNode, Alchemy, …) whose URL holds the access token: secret, set in the Render dashboard and never pasted in a chat. `/health/ready` shows `simulation: trace` when the node answers `debug_traceCall`; otherwise set `_TRACE_RPC_URL` too |
 | `CHAIN_<SLUG>_HORIZON_URL` | Stellar | Horizon endpoint |
 | `CHAIN_NEAR_TESTNET_RPC_URL`, `CHAIN_NEAR_MAINNET_RPC_URL` | NEAR | JSON-RPC endpoint (staging: FastNEAR `https://test.rpc.fastnear.com` / `https://free.rpc.fastnear.com`; `rpc.<network>.near.org` is rate limited and answered in about 3 s on 2026-11-09, which made analyses time out); setting it serves the chain |
 | `CHAIN_<SLUG>_SPECULATIVE_URL` | Casper, no | speculative execution endpoint (if Phase 4 confirms one) |
@@ -47,6 +48,7 @@ Last verified: 2026-11-07
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | with Google sign-in | the Google OAuth client (web application) of this environment (ADR-0019); the secret is a secret; both or neither. With neither provider set, `/v1/auth/*` and `/v1/account*` answer 503 `sign_in_unavailable` |
 | `BARET_PUBLIC_URL` | with any sign-in provider | the site's URL (`https://usebaret.com`); the OAuth callbacks are `<url>/api/v1/auth/<github|google>/callback` and every redirect goes here, never to a URL from the request |
 | `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store and migrates at start-up; if the database does not answer it serves without it and retries (ADR-0017); `/health/ready` reports `store`. Empty: no store |
+| `BARET_BENCHMARK_API_KEY` | no (owner's machine, GitHub secret) | read by `pnpm --filter @baret/api benchmark`, never by the server: a key for the target API, sent with each benchmark call. The calls carry the user agent `baret-benchmark`, which keeps them out of the threat feed with or without it; secret |
 | `BARET_REPLAY_API_KEY` | no (owner's machine only) | read by `pnpm --filter @baret/api review replay`, never by the server: an owner key (one of `BARET_API_KEYS` of the target API), sent with replayed checks so they count as Baret's own and stay out of the threat feed; secret |
 | `BARET_ATTESTATION_KEY` | no | ed25519 key for signed verdicts (planned) |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |

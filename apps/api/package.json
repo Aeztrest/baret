@@ -12,7 +12,8 @@
     "test": "vitest run",
     "keys": "tsx --env-file-if-exists=.env src/keys-cli.ts",
     "data": "tsx --env-file-if-exists=.env src/data-cli.ts",
-    "review": "tsx --env-file-if-exists=.env src/review-cli.ts"
+    "review": "tsx --env-file-if-exists=.env src/review-cli.ts",
+    "benchmark": "tsx --env-file-if-exists=.env src/benchmark-cli.ts"
   },
   "dependencies": {
     "@baret/agent-market": "workspace:*",
