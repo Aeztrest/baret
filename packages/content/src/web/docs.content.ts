@@ -97,6 +97,26 @@ export const docs = {
         path: "/v1/reputation?chain=&address=",
         body: "How often Baret's checks flagged an address, and with which codes. Never a verdict: not seen is not safe.",
       },
+      {
+        method: "GET",
+        path: "/v1/threats",
+        body: "The threat feed: addresses and contracts that checks flagged, by attack class, with confidence. JSON, NDJSON or CSV. Needs a plan with the feed.",
+      },
+      {
+        method: "GET",
+        path: "/v1/threats/stats?days=",
+        body: "Threat counts per attack class, code, chain and day.",
+      },
+      {
+        method: "GET",
+        path: "/v1/codes",
+        body: "Every finding code with its severity, its policy rule and its attack class. No key needed.",
+      },
+      {
+        method: "GET",
+        path: "/v1/openapi.json",
+        body: "This API as OpenAPI 3.1, for code generators and API clients. No key needed.",
+      },
     ],
   },
 

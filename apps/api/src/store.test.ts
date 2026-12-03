@@ -408,3 +408,61 @@ describe("threat feed (TP.12)", () => {
     }
   });
 });
+
+describe("OpenAPI document", () => {
+  it("is public, names this host, and every path in it is a route of this API", async () => {
+    const res = await app.inject({
+      url: "/v1/openapi.json",
+      headers: { host: "api.example.test" },
+    });
+    expect(res.statusCode).toBe(200);
+    const doc = res.json();
+    expect(doc.openapi).toBe("3.1.0");
+    expect(doc.servers).toEqual([{ url: "http://api.example.test" }]);
+    for (const [path, ops] of Object.entries(doc.paths as Record<string, object>)) {
+      for (const method of Object.keys(ops)) {
+        expect(
+          app.hasRoute({ method: method.toUpperCase() as "GET", url: path }),
+          `${method} ${path}`,
+        ).toBe(true);
+      }
+    }
+    // Every $ref points at a schema the document defines.
+    for (const [, name] of JSON.stringify(doc).matchAll(/"#\/components\/schemas\/([A-Za-z]+)"/g)) {
+      expect(doc.components.schemas, name).toHaveProperty(name as string);
+    }
+  });
+
+  it("describes the answers this API really gives", async () => {
+    const { responseSchemas: s } = await import("./openapi.js");
+    const get = (url: string, k: string | null = "owner") =>
+      app.inject({ url, headers: k ? { "x-api-key": k } : {} });
+    answer = async () => ({
+      ...clean,
+      drafts: [
+        {
+          code: "APPROVAL_TO_WALLET",
+          values: {
+            spender: "0xd4a1000000000000000000000000000000000001",
+            contract: "0x70ce000000000000000000000000000000000002",
+          },
+        },
+      ],
+    });
+    await analyze(key);
+    s.Usage.parse((await get("/v1/usage", key)).json());
+    s.Chains.parse((await get("/v1/chains")).json());
+    s.Codes.parse((await get("/v1/codes", null)).json());
+    s.Reputation.parse(
+      (
+        await get(
+          "/v1/reputation?chain=eip155:10143&address=0xd4a1000000000000000000000000000000000001",
+        )
+      ).json(),
+    );
+    const page = s.ThreatPage.parse((await get("/v1/threats")).json());
+    expect(page.indicators).toHaveLength(1);
+    s.ThreatStats.parse((await get("/v1/threats/stats")).json());
+    s.Error.parse((await get("/v1/threats", key)).json());
+  });
+});
