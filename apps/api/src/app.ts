@@ -345,8 +345,9 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   /**
-   * What Baret has seen of one address (TP.8): a data product, so it needs a key even where
-   * the API is open. Codes and counts only; "not seen" is not "safe". Not metered yet (TP.8b).
+   * What Baret has seen of one address (TP.8) and what its chain says now (TP.8a): a data
+   * product, so it needs a key even where the API is open. Codes, counts and facts only;
+   * "not seen" is not "safe". Not metered yet (TP.8b).
    */
   app.get<{ Querystring: { chain?: string; address?: string } }>(
     "/v1/reputation",
@@ -367,11 +368,34 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       if (!deps.store) {
         return sendError(reply, 503, "store_unavailable", "no store on this deployment");
       }
+      // Live chain signals (TP.8a) beside what the log has seen. A chain this API does not
+      // serve, or a family without signals: "unsupported". A failure: "unavailable". Neither
+      // is ever reported as a clean address.
+      const live = engine.chains.some((c) => c.id === chain.data)
+        ? engine.signals(chain.data, address).then(
+            (r) =>
+              r
+                ? { status: "ok" as const, ...r }
+                : { status: "unsupported" as const, signals: [], facts: {}, sources: [] },
+            (err: unknown) => {
+              if (err instanceof InvalidRequestError) throw err;
+              req.log.warn({ err }, "live signals not read");
+              return { status: "unavailable" as const, signals: [], facts: {}, sources: [] };
+            },
+          )
+        : Promise.resolve({ status: "unsupported" as const, signals: [], facts: {}, sources: [] });
+      let seen: Awaited<ReturnType<Store["reputationOf"]>>;
       try {
-        return await deps.store.reputationOf(chain.data, address);
+        seen = await deps.store.reputationOf(chain.data, address);
       } catch (err) {
+        live.catch(() => {});
         if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "reputation not read");
         return sendError(reply, 503, "store_unavailable", "reputation could not be read");
+      }
+      try {
+        return { ...seen, live: await live };
+      } catch (err) {
+        return sendError(reply, 400, "invalid_request", (err as Error).message);
       }
     },
   );

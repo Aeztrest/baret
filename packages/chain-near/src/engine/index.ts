@@ -1,6 +1,7 @@
 import type { ChainConfig, ChainHealth, EngineAdapter } from "@baret/core";
 import { analyzeNear, type NearDeps } from "./pipeline.js";
 import { nearRequestSchema } from "./request.js";
+import { nearSignals } from "./signals.js";
 
 export { toTransaction } from "./decode.js";
 export {
@@ -38,6 +39,7 @@ export {
   type NearRpc,
   RpcUnavailableError,
 } from "./rpc.js";
+export { nearSignals } from "./signals.js";
 
 export const NEAR_ADAPTER_VERSION = "0.1.0";
 
@@ -63,6 +65,7 @@ export function createNearAdapter(depsFor: (chain: ChainConfig) => NearDeps): En
     version: NEAR_ADAPTER_VERSION,
     requestSchema: nearRequestSchema,
     analyze: (input) => analyzeNear(input, depsFor(input.chain)),
+    signals: (chain, address) => nearSignals(depsFor(chain), address),
     async health(chain): Promise<ChainHealth> {
       const { rpc } = depsFor(chain);
       try {

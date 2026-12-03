@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getChain, policyContext } from "@baret/chains";
 import {
+  type AddressSignals,
   type AnalyzeRequest,
   analyzeRequestSchema,
   type ChainConfig,
@@ -31,6 +32,11 @@ export interface EngineOptions {
 
 export interface Engine {
   analyze(input: unknown): Promise<Verdict>;
+  /**
+   * Live signals about one address from its family's adapter (TP.8a); null when the family
+   * has none. Throws ChainUnsupportedError for a chain this engine does not serve.
+   */
+  signals(chain: string, address: string): Promise<AddressSignals | null>;
   chains: readonly ChainConfig[];
 }
 
@@ -107,7 +113,14 @@ export function createEngine(options: EngineOptions): Engine {
     return verdictSchema.parse(verdict);
   }
 
-  return { analyze, chains: options.chains };
+  async function signals(chainId: string, address: string): Promise<AddressSignals | null> {
+    const chain = served.get(chainId);
+    if (!chain) throw new ChainUnsupportedError(`${chainId} is not enabled on this deployment`);
+    const adapter = options.adapters[chain.family];
+    return adapter?.signals ? adapter.signals(chain, address) : null;
+  }
+
+  return { analyze, signals, chains: options.chains };
 }
 
 /** An unlimited approval the same request only needs part of: suggest the bounded amount. */

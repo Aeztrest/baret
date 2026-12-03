@@ -74,6 +74,20 @@ export const responseSchemas = {
       lastSeen: z.iso.datetime().nullable(),
       codes: z.array(countsByCode),
     }),
+    live: z.object({
+      status: z.enum(["ok", "unsupported", "unavailable"]),
+      signals: z.array(
+        z.object({
+          code: z.enum(FINDING_CODES),
+          values: z.record(z.string(), z.string()),
+          details: z.record(z.string(), z.unknown()).optional(),
+        }),
+      ),
+      facts: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])),
+      sources: z.array(
+        z.object({ name: z.string(), status: z.enum(["ok", "unavailable", "skipped"]) }),
+      ),
+    }),
   }),
   Codes: z.object({
     codes: z.array(

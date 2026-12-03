@@ -1,5 +1,11 @@
 import { getChain } from "@baret/chains";
-import { type AdapterResult, type ChainConfig, ChainUnavailableError } from "@baret/core";
+import {
+  type AdapterResult,
+  type AddressSignals,
+  type ChainConfig,
+  ChainUnavailableError,
+  InvalidRequestError,
+} from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { Store } from "@baret/store";
 import { pgliteSql } from "@baret/store/testing";
@@ -20,6 +26,11 @@ const clean: AdapterResult = {
   confidence: "high",
 };
 let answer: () => Promise<AdapterResult> = async () => clean;
+let live: (address: string) => Promise<AddressSignals> = async () => ({
+  signals: [],
+  facts: {},
+  sources: [],
+});
 let checkLog = true;
 
 let store: Store;
@@ -28,6 +39,7 @@ let key: string;
 
 beforeEach(async (ctx) => {
   answer = async () => clean;
+  live = async () => ({ signals: [], facts: {}, sources: [] });
   checkLog = !ctx.task.name.includes("[no log]");
   store = new Store(await pgliteSql());
   await store.migrate();
@@ -47,6 +59,7 @@ beforeEach(async (ctx) => {
           version: "test",
           requestSchema: z.object({ kind: z.literal("call") }).passthrough(),
           analyze: () => answer(),
+          signals: (_chain, address) => live(address),
           health: async () => ({ reachable: true, rightChain: true, simulation: "trace" }),
         },
       },
@@ -277,6 +290,51 @@ describe("reputation (TP.8)", () => {
       "INSERT INTO usage_daily (key_id, chain, day, checks) SELECT id, 'near:testnet', current_date, 10000 FROM api_keys",
     );
     expect((await lookup(key, "?chain=near:testnet&address=x.testnet")).json().seen.named).toBe(0);
+  });
+});
+
+describe("live signals in reputation (TP.8a)", () => {
+  const lookup = (address: string, chain = "eip155:10143") =>
+    app.inject({
+      url: `/v1/reputation?chain=${chain}&address=${address}`,
+      headers: { "x-api-key": key },
+    });
+
+  it("adds what the chain says now beside what the log has seen", async () => {
+    live = async (address) => ({
+      signals: [{ code: "KNOWN_MALICIOUS_ADDRESS", values: { address } }],
+      facts: { hasCode: false },
+      sources: [{ name: "reputation-registry", status: "ok" }],
+    });
+    const res = await lookup("0xd4a1000000000000000000000000000000000001");
+    expect(res.statusCode).toBe(200);
+    expect(res.json().live).toEqual({
+      status: "ok",
+      signals: [
+        {
+          code: "KNOWN_MALICIOUS_ADDRESS",
+          values: { address: "0xd4a1000000000000000000000000000000000001" },
+        },
+      ],
+      facts: { hasCode: false },
+      sources: [{ name: "reputation-registry", status: "ok" }],
+    });
+  });
+
+  it("is unavailable when the chain cannot be read, unsupported off this API, 400 for a bad address", async () => {
+    live = async () => {
+      throw new Error("rpc down");
+    };
+    const down = await lookup("0xd4a1000000000000000000000000000000000001");
+    expect(down.statusCode).toBe(200);
+    expect(down.json().live).toMatchObject({ status: "unavailable", signals: [] });
+    expect((await lookup("x.testnet", "near:testnet")).json().live.status).toBe("unsupported");
+    live = async () => {
+      throw new InvalidRequestError("`address` must be a 0x address");
+    };
+    const bad = await lookup("alice.near");
+    expect(bad.statusCode).toBe(400);
+    expect(bad.json().error.code).toBe("invalid_request");
   });
 });
 

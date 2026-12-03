@@ -74,6 +74,27 @@ export interface EngineAdapter {
   requestSchema: ZodType;
   analyze(input: AdapterInput): Promise<AdapterResult>;
   health(chain: ChainConfig): Promise<ChainHealth>;
+  /**
+   * Live signals about one address (TP.8a, `GET /v1/reputation`): what the family already
+   * reads about a counterparty during a check, read now. Optional: a family without it has
+   * no live signals. Throws InvalidRequestError for an address the family cannot read. A
+   * source that fails is reported `unavailable` in `sources`, never as clean.
+   */
+  signals?(chain: ChainConfig, address: string): Promise<AddressSignals>;
+}
+
+/** One live signal: a finding code with its values, as a verdict would carry it. */
+export interface AddressSignal {
+  code: FindingCode;
+  values: Record<string, string>;
+  details?: Record<string, unknown>;
+}
+
+export interface AddressSignals {
+  signals: AddressSignal[];
+  /** Facts read on the way (account exists, has code, transactions, first seen). Values only. */
+  facts: Record<string, string | number | boolean | null>;
+  sources: SourceStatus[];
 }
 
 export interface DerivedAccount {

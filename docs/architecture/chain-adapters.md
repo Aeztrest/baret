@@ -18,7 +18,7 @@ They share only pure helpers (address normalisation, unit conversion). The walle
 
 ## 2. Engine adapter interface (the code in `packages/core/src/adapters.ts` is the authority)
 
-**Phase 1 shape (D9).** Today the interface is coarse: `analyze(input) → { drafts, estimatedChanges, allowances, sources, pinnedAt, simulation, confidence }` plus `requestSchema` and `health`. The adapter runs its family's whole analysis; the engine decides. The fine-grained steps below are the target the interface grows into with the second family (T3.7), when the universal detectors move to the engine and need core `Effects`.
+**Phase 1 shape (D9).** Today the interface is coarse: `analyze(input) → { drafts, estimatedChanges, allowances, sources, pinnedAt, simulation, confidence }` plus `requestSchema`, `health` and an optional `signals(chain, address) → { signals, facts, sources }` (TP.8a: live signals about one address for `GET /v1/reputation`; built for EVM and NEAR in `packages/chain-<family>/src/engine/signals.ts`; a failed source is `unavailable`, never clean; an address the family cannot read throws `InvalidRequestError`). The adapter runs its family's whole analysis; the engine decides. The fine-grained steps below are the target the interface grows into with the second family (T3.7), when the universal detectors move to the engine and need core `Effects`.
 
 
 ```ts
