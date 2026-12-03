@@ -26,10 +26,10 @@ export const docs = {
     body: "Send the transaction your wallet or agent is about to sign. Baret decodes it, simulates it, runs its detectors and your policy, and answers safe, caution or blocked with the reasons as codes.",
     actions: {
       primary: { label: "Get a key", href: "/account" },
-      secondary: { label: "See it on NEAR", href: "/near" },
+      secondary: { label: "Try the showcase", href: "/showcase" },
     },
     notice:
-      "The API below is staging. It serves NEAR testnet, NEAR mainnet and Monad testnet, and it is not audited.",
+      "The API below is staging. It serves Monad testnet, NEAR testnet and NEAR mainnet, and it is not audited.",
   },
 
   quickstart: {
@@ -249,7 +249,7 @@ export const docs = {
     body: "Take a key, send one transaction, and read the answer.",
     actions: {
       primary: { label: "Get a key", href: "/account" },
-      secondary: { label: "Watch the NEAR agent", href: "/near" },
+      secondary: { label: "Try the showcase", href: "/showcase" },
     },
   },
 } as const;

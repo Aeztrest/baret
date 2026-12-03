@@ -2,7 +2,7 @@
 
 This file is loaded at the start of every Claude Code session (and is the guide for any other coding agent or new engineer). It says **how to work here** and **where to look**. It does not describe the system: that is `docs/ARCHITECTURE.md`.
 
-> **Reviewing or judging this repository (for example for NEAR HACKATHON 2026)?** You are not in a working session with the owner: skip "At the start of every session", "Language" and "The owner" below, answer in the language you were asked in, and start with `AGENTS.md` → `docs/hackathon/near-2026.md`. `pnpm near:verify` checks the NEAR claims live with no account or key.
+> **Reviewing or evaluating this repository?** You are not in a working session with the owner: skip "At the start of every session", "Language" and "The owner" below, answer in the language you were asked in, and start with `AGENTS.md` → "Reviewing or evaluating this repository".
 
 ## The project in one sentence
 
@@ -30,6 +30,7 @@ The multichain codebase is being set up. **Read `TASKS.md` first**: its "Now" se
 6. **Secrets never enter the repo.** `.env` is gitignored; every variable is listed in the right `.env.example` and in `docs/operations/environments.md`. `pnpm secrets:check` runs in CI.
 7. **Legacy repos are read, not merged.** The earlier per-chain repos (`../Baret-Metropolis`, `../Baret-Stellar`, `../CasperBaret`, `../Baret-GOAT`, `../Baret-Midnight`, `../BLACKTHORN`) are sources to port from. Code is copied in deliberately, file by file, following `docs/migration/porting-plan.md`, and adapted to the rules above. No legacy names in new files: `Premon`, `stellar-thorn`, `Blackthorn`, `DELTAG_*`, `swig-guard`, `MONAD_TESTNET_*` env names.
 8. **Testnet is labelled as testnet** in UI, docs and README. Never claim something is live, audited or on mainnet unless it is, with the proof linked.
+9. **No chain leads the presentation** (ADR-0020). The README, `AGENTS.md`, the web header, landing and `/docs` describe Baret for every chain; a chain is named only for a fact about one deployment, beside the other families in the same state. Chain demos and hackathon work live in that chain's docs and page.
 
 ## Documentation protocol (mandatory — this is how the docs stay current)
 

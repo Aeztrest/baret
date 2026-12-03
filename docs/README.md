@@ -33,12 +33,13 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 | `docs/chains/stellar.md` | Stellar family |
 | `docs/chains/casper.md` | Casper family |
 | `docs/chains/near.md` | NEAR family (ADR-0011) |
+| `docs/chains/near-demo.md` | NEAR demo: walkthrough, recorded runs, contracts, mainnet record (moved from the README, ADR-0020) |
 | `docs/operations/ci-cd.md` | GitHub Actions, branches, releases |
 | `docs/operations/deployment.md` | Render, Vercel, extension, npm, contracts |
 | `docs/operations/environments.md` | Environments and every environment variable |
 | `docs/operations/security.md` | Threat model, keys, secrets, audit plan |
 | `docs/decisions/README.md` | ADR index and template |
-| `docs/hackathon/near-2026.md` | NEAR HACKATHON 2026 reviewer guide: claims and evidence, threat model, what was built in the window |
+| `docs/hackathon/near-2026.md` | NEAR HACKATHON 2026 reviewer guide (history: ended 2026-12-03, no award): claims and evidence, threat model, what was built in the window |
 | `docs/migration/porting-plan.md` | What is ported from which legacy repo, and how |
 
 ## Code ↔ doc map
@@ -53,7 +54,7 @@ When you change a path on the left, update the docs on the right in the same com
 | `packages/chain-evm/**` | `docs/chains/evm.md` |
 | `packages/chain-stellar/**` | `docs/chains/stellar.md` |
 | `packages/chain-casper/**` | `docs/chains/casper.md` |
-| `packages/chain-near/**`, `contracts/near/**`, `packages/agent-market/**` | `docs/chains/near.md` (Agent Market: §2c, ADR-0013) |
+| `packages/chain-near/**`, `contracts/near/**`, `packages/agent-market/**` | `docs/chains/near.md` (Agent Market: §2c, ADR-0013); a change to the demo's accounts, runs or limits → `docs/chains/near-demo.md` |
 | `packages/providers/**` | `docs/architecture/providers.md`, `docs/operations/environments.md` |
 | `packages/guard/**`, `packages/agent-kit/**` | `docs/architecture/sdk.md`, the package README, `CHANGELOG` via changeset |
 | `packages/wallet-core/**`, `packages/ui/**`, `packages/web-ui/**`, `packages/routes/**`, `packages/content/**` | `docs/architecture/frontend.md` |
