@@ -24,7 +24,7 @@
     "@baret/content": "workspace:*",
     "@baret/ui": "workspace:*",
     "lenis": "1.3.29",
-    "lucide-react": "1.83.0",
+    "lucide-react": "1.84.0",
     "motion": "14.14.0"
   },
   "peerDependencies": {
