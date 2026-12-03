@@ -1,6 +1,7 @@
 import type { ChainConfig, ChainHealth, EngineAdapter } from "@baret/core";
 import { analyzeEvm, type EvmDeps } from "./pipeline.js";
 import { evmRequestSchema } from "./request.js";
+import { evmSignals } from "./signals.js";
 
 export const EVM_ADAPTER_VERSION = "0.2.0";
 
@@ -23,6 +24,7 @@ export function createEvmAdapter(depsFor: (chain: ChainConfig) => EvmDeps): Engi
     version: EVM_ADAPTER_VERSION,
     requestSchema: evmRequestSchema,
     analyze: (input) => analyzeEvm(input, depsFor(input.chain)),
+    signals: (chain, address) => evmSignals(depsFor(chain), address),
     async health(chain): Promise<ChainHealth> {
       const { rpc } = depsFor(chain);
       try {

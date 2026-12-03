@@ -15,6 +15,8 @@ Package: `packages/chain-evm` (viem). Chains: `docs/chains/README.md`.
 | effects | approvals / transfers / ownership from trace logs; from calldata when no trace or revert; from the message for typed data; EIP-1967 implementation slot for delegatecall sources | `analysis/effects.ts`, `analysis/context.ts` |
 | family detectors | approvals detail (Permit2, Seaport, NFT operator), evm-danger (delegatecall, selfdestruct, EIP-7702), call to address without code | `risk/detectors/*.ts` |
 
+**Live signals (TP.8a, `packages/chain-evm/src/engine/signals.ts`).** `GET /v1/reputation` on an EVM chain reads, for one address now: Baret's ReputationRegistry (severity 3 and above `KNOWN_MALICIOUS_ADDRESS`, below it `RISKY_CONTRACT_INTERACTION`, with `details.registry`), the reputation provider when one is configured (flagged, `REPUTATION_FRESH_ACCOUNT`, `REPUTATION_WHALE_COUNTERPARTY`; fact `trustLevel`) and `eth_getCode` (fact `hasCode`). A source that is off is `skipped`, one that fails `unavailable`. 3 unit tests; not yet checked against a live chain through the deployed API.
+
 Rules carried over from Metropolis decisions: "unlimited" starts at the largest uint96 (D-049); a delegatecall from a standard EIP-1967 proxy to its implementation is not reported; an exchange with a listed contract is not a loss (D-021); an unread signed message is never Safe (D-043/44).
 
 ## 2. Per-chain notes

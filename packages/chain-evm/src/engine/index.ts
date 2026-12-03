@@ -13,6 +13,7 @@ export { actualPayment } from "./detectors/x402.js";
 export * from "./pipeline.js";
 export * from "./request.js";
 export * from "./rpc.js";
+export { evmSignals } from "./signals.js";
 export * from "./simulation/abi.js";
 export * from "./simulation/decode.js";
 export * from "./simulation/reverts.js";
