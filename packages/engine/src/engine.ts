@@ -31,7 +31,8 @@ export interface EngineOptions {
 }
 
 export interface Engine {
-  analyze(input: unknown): Promise<Verdict>;
+  /** `requestId`: the caller's id for this request (the API's `x-request-id`); else a new UUID. */
+  analyze(input: unknown, context?: { requestId?: string }): Promise<Verdict>;
   /**
    * Live signals about one address from its family's adapter (TP.8a); null when the family
    * has none. Throws ChainUnsupportedError for a chain this engine does not serve.
@@ -51,7 +52,7 @@ export interface Engine {
 export function createEngine(options: EngineOptions): Engine {
   const served = new Map(options.chains.map((c) => [c.id, c]));
 
-  async function analyze(input: unknown): Promise<Verdict> {
+  async function analyze(input: unknown, context?: { requestId?: string }): Promise<Verdict> {
     const parsed = analyzeRequestSchema.safeParse(input);
     if (!parsed.success)
       throw new InvalidRequestError(parsed.error.issues[0]?.message ?? "invalid request");
@@ -101,7 +102,7 @@ export function createEngine(options: EngineOptions): Engine {
       pinnedAt: result.pinnedAt,
       expiresAt: now + options.verdictTtlSeconds,
       meta: {
-        requestId: randomUUID(),
+        requestId: context?.requestId ?? randomUUID(),
         engineVersion: ENGINE_VERSION,
         adapterVersion: adapter.version,
         simulation: result.simulation,
