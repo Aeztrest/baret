@@ -72,10 +72,14 @@ export async function loadAccount(signal?: AbortSignal): Promise<AccountState> {
 }
 
 /** Account writes are JSON from this origin (the API checks the Origin, ADR-0018). */
+// A JSON content type only with a body: the API refuses an empty JSON body (400), which
+// once made sign-out and revoke do nothing.
 const write = (method: "POST" | "DELETE", path: string, body?: object) =>
   fetch(`${BASE}${path}`, {
     method,
-    headers: { "content-type": "application/json", accept: "application/json" },
+    headers: body
+      ? { "content-type": "application/json", accept: "application/json" }
+      : { accept: "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createKey, loadAccount, monthUsage, revokeKey } from "./api.js";
+import { createKey, loadAccount, monthUsage, revokeKey, signOut } from "./api.js";
 
 /** The /account client reads every answer with a schema; anything else is an error. */
 const answer = (status: number, body: unknown) =>
@@ -86,5 +86,19 @@ describe("key changes", () => {
     expect(await monthUsage(row.id)).toBe(7);
     vi.stubGlobal("fetch", answer(500, {}));
     expect(await monthUsage(row.id)).toBeNull();
+  });
+});
+
+describe("writes without a body", () => {
+  it("send no JSON content type, which the API would refuse as an empty JSON body", async () => {
+    const fetchMock = answer(204, {});
+    vi.stubGlobal("fetch", fetchMock);
+    await signOut();
+    await revokeKey(row.id);
+    for (const [url, init] of fetchMock.mock.calls as unknown as [string, RequestInit][]) {
+      const headers = init.headers as Record<string, string>;
+      expect(headers["content-type"], url).toBeUndefined();
+      expect(init.body, url).toBeUndefined();
+    }
   });
 });

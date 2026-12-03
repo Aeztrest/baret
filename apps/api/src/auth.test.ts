@@ -185,6 +185,17 @@ describe("sign-in", () => {
     expect(cookieValue(res, "baret_session")).toBeUndefined();
   });
 
+  it("refuses an empty JSON body before the route runs (why the site sends none)", async () => {
+    await start();
+    const session = await signIn("c1");
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/auth/logout",
+      headers: { cookie: session, origin: SITE, "content-type": "application/json" },
+    });
+    expect(res.statusCode).toBe(400);
+  });
+
   it("signs out", async () => {
     await start();
     const session = await signIn("c1");
