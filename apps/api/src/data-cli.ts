@@ -60,7 +60,8 @@ function print(r: DataReport) {
 
 const store = openStore({ url, timeoutMs: 20_000 });
 try {
-  await store.migrate();
+  // No migrate here: the deployed API owns the schema, and a schema newer than the API's
+  // turns the API's store off (ADR-0017).
   const report = await store.dataReport(days);
   if (json) say(JSON.stringify(report, null, 2));
   else print(report);

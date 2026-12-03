@@ -47,6 +47,7 @@ Last verified: 2026-11-07
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | with Google sign-in | the Google OAuth client (web application) of this environment (ADR-0019); the secret is a secret; both or neither. With neither provider set, `/v1/auth/*` and `/v1/account*` answer 503 `sign_in_unavailable` |
 | `BARET_PUBLIC_URL` | with any sign-in provider | the site's URL (`https://usebaret.com`); the OAuth callbacks are `<url>/api/v1/auth/<github|google>/callback` and every redirect goes here, never to a URL from the request |
 | `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store and migrates at start-up; if the database does not answer it serves without it and retries (ADR-0017); `/health/ready` reports `store`. Empty: no store |
+| `BARET_REPLAY_API_KEY` | no (owner's machine only) | read by `pnpm --filter @baret/api review replay`, never by the server: an owner key (one of `BARET_API_KEYS` of the target API), sent with replayed checks so they count as Baret's own and stay out of the threat feed; secret |
 | `BARET_ATTESTATION_KEY` | no | ed25519 key for signed verdicts (planned) |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
 | `CLEANVERSE_*` | no | compliance |
