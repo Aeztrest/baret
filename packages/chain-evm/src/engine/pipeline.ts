@@ -55,7 +55,14 @@ export interface EvmSources {
     name: string;
     lookup(a: readonly Address[]): Promise<Map<Address, ReputationProfile>>;
   } | null;
-  registry: { lookup(a: readonly Address[]): Promise<Map<Address, RegistryEntry>> } | null;
+  /**
+   * Baret's list of reported addresses: the on-chain ReputationRegistry, or the reported list
+   * kept as data where no registry is deployed (ADR-0021). `name` appears in the sources.
+   */
+  registry: {
+    name: string;
+    lookup(a: readonly Address[]): Promise<Map<Address, RegistryEntry>>;
+  } | null;
   compliance: {
     lookup(a: readonly Address[]): Promise<Map<Address, Credential | null>>;
     /** Which of these tokens are compliant assets (move only between credential holders). */
@@ -510,7 +517,7 @@ function sourceStatuses(
       status: status(sources.reputation !== null, ctx.reputation, reputationUsed),
     },
     {
-      name: "reputation-registry",
+      name: sources.registry?.name ?? "reputation-registry",
       status: status(sources.registry !== null, ctx.registry, reputationUsed),
     },
     { name: "compliance", status: ctx.compliance.status },

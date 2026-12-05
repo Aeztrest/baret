@@ -10,6 +10,7 @@ const REGISTRY_ABI = parseAbi([
  * Throws if any read fails, so the pipeline reports the source as unavailable.
  */
 export class OnchainRegistrySource {
+  readonly name = "reputation-registry";
   private readonly client;
 
   constructor(
@@ -35,6 +36,39 @@ export class OnchainRegistrySource {
       addresses.map((a, i) => {
         const [flagged, severity, reasonCode] = results[i] as readonly [boolean, number, string];
         return [a, { flagged, severity, reasonCode }];
+      }),
+    );
+  }
+}
+
+/** Severity a reported-list entry carries: critical, a blocklist entry. */
+const REPORTED_SEVERITY = 4;
+
+/**
+ * Baret's reported addresses for a chain where no ReputationRegistry is deployed (ADR-0021):
+ * a list kept as data in packages/chains. It answers from memory, so it never fails; an
+ * address that is not on it is reported as not flagged, and the verdict names this source
+ * (`reported-list`), so a reader sees which list was checked.
+ */
+export class ReportedListSource {
+  readonly name = "reported-list";
+  private readonly reported: ReadonlyMap<string, string>;
+
+  /** `reported`: address → reason code. */
+  constructor(reported: ReadonlyMap<string, string>) {
+    this.reported = new Map([...reported].map(([a, why]) => [a.toLowerCase(), why]));
+  }
+
+  async lookup(addresses: readonly Address[]): Promise<Map<Address, RegistryEntry>> {
+    return new Map(
+      addresses.map((a) => {
+        const why = this.reported.get(a.toLowerCase());
+        return [
+          a,
+          why
+            ? { flagged: true, severity: REPORTED_SEVERITY, reasonCode: why }
+            : { flagged: false, severity: 0, reasonCode: "" },
+        ];
       }),
     );
   }

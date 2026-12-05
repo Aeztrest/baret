@@ -29,6 +29,7 @@ function deps(over: { registryDown?: boolean; noProvider?: boolean } = {}): EvmD
     maxTxGas: null,
     sources: {
       registry: {
+        name: "reputation-registry",
         lookup: async (a) => {
           if (over.registryDown) throw new Error("down");
           return new Map(
