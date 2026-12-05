@@ -4,6 +4,7 @@ import {
   type EvmDeps,
   MAX_TX_GAS,
   OnchainRegistrySource,
+  ReportedListSource,
   ViemEvmRpc,
 } from "@baret/chain-evm/engine";
 import {
@@ -17,7 +18,7 @@ import {
   ONECLICK_API,
   OneClickClient,
 } from "@baret/chain-near/engine";
-import { getDeployment, getShowcase, knownAddresses } from "@baret/chains";
+import { getDeployment, getShowcase, knownAddresses, wellKnownContracts } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { openStore } from "@baret/store";
@@ -40,6 +41,15 @@ const config = loadConfig();
 const endpoints = new Map(config.chains.map((c) => [c.chain.id, c]));
 const evmDeps = new Map<string, EvmDeps>();
 
+/** A chain's reported addresses (showcase entries marked `reported`): address → reason code. */
+function reportedAddresses(chain: string): Map<string, string> {
+  return new Map(
+    Object.values(getShowcase(chain))
+      .filter((e) => e.reported)
+      .map((e) => [e.address, e.reportedAs ?? "REPORTED"]),
+  );
+}
+
 function evmDepsFor(chain: ChainConfig): EvmDeps {
   const cached = evmDeps.get(chain.id);
   if (cached) return cached;
@@ -52,8 +62,9 @@ function evmDepsFor(chain: ChainConfig): EvmDeps {
       chain,
       chainId,
       usdcAddress: chain.usdc ? addr(chain.usdc.id.split(":").pop() as string) : null,
-      // Baret's own contracts and the listed demo contracts (rule: addresses are data).
-      knownContracts: knownAddresses(chain.id).map(addr),
+      // Baret's own contracts, the listed demo contracts and the chain's well-known contracts
+      // (rule: addresses are data).
+      knownContracts: [...knownAddresses(chain.id), ...wellKnownContracts(chain.id)].map(addr),
       paymentGuardFactoryAddress: factory ? addr(factory.address) : null,
       cleanverse: null, // compliance provider: TASKS.md T1.7
     },
@@ -66,9 +77,11 @@ function evmDepsFor(chain: ChainConfig): EvmDeps {
     }),
     sources: {
       reputation: null, // reputation provider (Nansen): TASKS.md T1.7
+      // The on-chain registry where it is deployed; elsewhere the reported list kept as data
+      // (ADR-0021), so a chain without a registry is not blocked for a missing source.
       registry: registry
         ? new OnchainRegistrySource(ep.rpcUrl, addr(registry.address), config.requestTimeoutMs)
-        : null,
+        : new ReportedListSource(reportedAddresses(chain.id)),
       compliance: null, // TASKS.md T1.7
     },
     maxTxGas: MAX_TX_GAS[chain.id] ?? null,
@@ -84,13 +97,10 @@ function nearDepsFor(chain: ChainConfig): NearDeps {
   const cached = nearDeps.get(chain.id);
   if (cached) return cached;
   const ep = endpoints.get(chain.id) as ChainEndpoints;
-  const showcase = Object.values(getShowcase(chain.id));
   const deps: NearDeps = {
     rpc: new JsonNearRpc(ep.rpcUrl, config.requestTimeoutMs),
     knownContracts: knownAddresses(chain.id),
-    flagged: new Map(
-      showcase.filter((e) => e.reported).map((e) => [e.address, e.reportedAs ?? "REPORTED"]),
-    ),
+    flagged: reportedAddresses(chain.id),
     mpcContracts: MPC_CONTRACTS[chain.id] ?? [],
   };
   // NEAR Intents is mainnet only: elsewhere a request carrying a quote fails closed.

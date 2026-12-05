@@ -32,6 +32,24 @@ export const chainConfigSchema = z
      * intents deposit it, so the engine treats its contract as known.
      */
     wrappedNative: assetInfoSchema.optional(),
+    /**
+     * Third-party contracts most users of the chain call (Permit2, a DEX router), each
+     * with where its address comes from and when its code was seen on chain. The engine
+     * treats them as known: calling one is not an unknown-contract exposure. What the call
+     * does (an approval, a transfer) is still checked.
+     */
+    wellKnown: z
+      .array(
+        z
+          .object({
+            name: z.string().min(1),
+            address: z.string().min(1),
+            source: z.string().min(1),
+            checkedOnChain: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          })
+          .strict(),
+      )
+      .optional(),
     explorer: z
       .object({
         /** URL templates with {hash} / {address}. */

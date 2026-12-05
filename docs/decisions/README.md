@@ -29,6 +29,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0018](0018-developer-accounts-with-github-sign-in.md) | Developers sign in with GitHub and manage their own keys | Accepted (§1 amended by 0019) |
 | [0019](0019-google-sign-in-beside-github.md) | Google sign-in beside GitHub | Accepted |
 | [0020](0020-chain-neutral-presentation.md) | No chain leads the product's presentation | Accepted |
+| [0021](0021-reported-list-where-no-registry.md) | A reported list where no registry is deployed; well-known contracts are data | Accepted |
 
 ## Template
 

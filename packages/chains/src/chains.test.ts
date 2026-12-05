@@ -10,6 +10,7 @@ import {
   getShowcase,
   knownAddresses,
   policyContext,
+  wellKnownContracts,
 } from "./index.js";
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -31,6 +32,17 @@ describe("chain registry", () => {
     expect(getChain("eip155:10143")?.name).toBe("Monad testnet");
     expect(getChain("eip155:1")?.name).toBe("Ethereum");
     expect(getChain("eip155:999999")).toBeNull();
+  });
+
+  it("lists well-known contracts with addresses in the family's format, wrapped native first", () => {
+    for (const c of CHAINS) {
+      if (c.family !== "evm") continue;
+      for (const a of wellKnownContracts(c.id)) expect(a, c.id).toMatch(EVM_ADDRESS);
+    }
+    const eth = wellKnownContracts("eip155:1");
+    expect(eth[0]).toBe("0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2");
+    expect(eth).toContain("0x000000000022D473030F116dDEE9F6B43aC78BA3");
+    expect(wellKnownContracts("eip155:999999")).toEqual([]);
   });
 
   it("enables a chain only when its RPC URL is set", () => {

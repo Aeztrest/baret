@@ -178,7 +178,10 @@ function sourcesFor(v1: V1Sources): EvmSources {
         );
       },
     },
-    registry: v1.registry,
+    registry: v1.registry && {
+      name: "reputation-registry",
+      lookup: (as) => (v1.registry as NonNullable<V1Sources["registry"]>).lookup(as),
+    },
     compliance: v1.compliance,
   };
 }

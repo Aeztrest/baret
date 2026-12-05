@@ -46,9 +46,9 @@ export async function evmSignals(deps: EvmDeps, address: string): Promise<Addres
                 details: { registry: { severity: e.severity, reasonCode: e.reasonCode } },
               });
             }
-            sources.push({ name: "reputation-registry", status: "ok" });
+            sources.push({ name: registry.name, status: "ok" });
           },
-          () => sources.push({ name: "reputation-registry", status: "unavailable" }),
+          () => sources.push({ name: registry.name, status: "unavailable" }),
         )
       : sources.push({ name: "reputation-registry", status: "skipped" }),
     reputation

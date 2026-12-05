@@ -9,11 +9,11 @@ The support matrix. Every chain that has a file in `packages/chains/chains/` mus
 |---|---|---|---|---|---|---|---|---|
 | Monad testnet | `eip155:10143` | EVM | testnet | trace | PaymentGuard | yes | registry entry + deployments (factory, registry) checked on chain 2026-11-07; 19 showcase entries checked 2026-11-08 | 1 |
 | Monad | `eip155:143` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (USDC and trace RPC to confirm; x402 off until then) | 6 |
-| Ethereum | `eip155:1` | EVM | mainnet | trace | — | — | registry entry (2026-12-03; USDC `0xA0b8…eB48`, WETH `0xC02a…6Cc2`, gas cap 2^24 per transaction, EIP-7825); served once `CHAIN_ETHEREUM_RPC_URL` is set (a node with `debug_traceCall`); 11 benchmark cases (TP.23), not yet run against a node | 6 |
+| Ethereum | `eip155:1` | EVM | mainnet | trace | — | — | registry entry (2026-12-03; USDC `0xA0b8…eB48`, WETH `0xC02a…6Cc2`, gas cap 2^24 per transaction, EIP-7825); served once `CHAIN_ETHEREUM_RPC_URL` is set (a node with `debug_traceCall`, or `_TRACE_RPC_URL`); well-known contracts (Permit2, Multicall3, UniversalRouter) checked on chain 2026-12-05; no registry, reported list empty (ADR-0021); 11 benchmark cases (TP.23): 11/11 on mainnet 2026-12-05 through keyless RPCs | 6 |
 | Arc testnet | to confirm | EVM | testnet | trace (RPC provider to choose) | PaymentGuard | yes | planned | 5 |
 | Arc | `eip155:5042` (from hub README; confirm) | EVM | mainnet | trace (RPC provider to choose) | PaymentGuard | yes | planned | 6 |
 | Base Sepolia | `eip155:84532` | EVM | testnet | trace | PaymentGuard | yes | planned | 5 |
-| Base | `eip155:8453` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (2026-12-03; USDC `0x8335…2913`, WETH `0x4200…0006`); served once `CHAIN_BASE_RPC_URL` is set (a node with `debug_traceCall`); no deployment, no benchmark cases yet | 6 |
+| Base | `eip155:8453` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (2026-12-03; USDC `0x8335…2913`, WETH `0x4200…0006`); served once `CHAIN_BASE_RPC_URL` is set (a node with `debug_traceCall`, or `_TRACE_RPC_URL`); well-known contracts checked on chain 2026-12-05; no registry, reported list empty (ADR-0021); no deployment, no benchmark cases yet | 6 |
 | Stellar testnet | `stellar:testnet` | Stellar | testnet | preflight | MerchantSpendPolicy | yes | planned (live in legacy repo) | 3 |
 | Stellar | `stellar:pubnet` | Stellar | mainnet | preflight | MerchantSpendPolicy | yes | planned (deployed by legacy repo) | 3/6 |
 | Casper testnet | `casper:casper-test` | Casper | testnet | to research | PaymentGuard | yes | planned (live in legacy repo) | 4 |

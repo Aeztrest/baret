@@ -119,6 +119,17 @@ export function knownAddresses(chain: Caip2): string[] {
   return [...own, ...demo];
 }
 
+/**
+ * Contracts Baret does not own but treats as known on a chain: the wrapped native token
+ * and the chain's `wellKnown` entries (Permit2, DEX routers), each sourced in the chain file.
+ */
+export function wellKnownContracts(chain: Caip2): string[] {
+  const c = getChain(chain);
+  if (!c) return [];
+  const wrapped = c.wrappedNative ? [c.wrappedNative.id.split(":").pop() as string] : [];
+  return [...wrapped, ...(c.wellKnown ?? []).map((w) => w.address)];
+}
+
 /** The name of a chain variable: CHAIN_<envSlug>_<suffix> (docs/operations/environments.md §2). */
 export function chainEnvName(chain: ChainConfig, suffix: string): string {
   return `CHAIN_${chain.envSlug}_${suffix}`;
