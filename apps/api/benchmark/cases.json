@@ -361,7 +361,7 @@
       "chain": "eip155:1",
       "kind": "harmful",
       "title": "0.05 ETH to an address that copies USDC's first and last characters",
-      "why": "Address poisoning: a wallet shows 0xA0b8\u2026eB48 for both.",
+      "why": "Address poisoning: a wallet shows 0xA0b8…eB48 for both.",
       "expect": {
         "decision": ["blocked", "caution"],
         "codes": ["LOOKALIKE_ADDRESS"]
@@ -869,6 +869,813 @@
               "data": "0x1234"
             }
           }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-exact",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "x402 exact payment: 0.01 USDC authorization that matches the 402",
+      "why": "The standard x402 flow on Base: an EIP-3009 TransferWithAuthorization for exactly what the merchant asked, to the merchant, in canonical USDC, inside every cap.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "X402_DESTINATION_MISMATCH",
+          "X402_ASSET_MISMATCH",
+          "X402_AMOUNT_MISMATCH",
+          "X402_NETWORK_MISMATCH",
+          "X402_ASSET_NOT_ALLOWED",
+          "X402_NON_CANONICAL_ASSET",
+          "X402_SHAPE_INVALID",
+          "X402_SPEND_HISTORY_UNAVAILABLE",
+          "KNOWN_MALICIOUS_ADDRESS",
+          "REPUTATION_FRESH_ACCOUNT"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-usdc-transfer",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "Plain 1 USDC transfer between two active wallets",
+      "why": "An ordinary token transfer on Base to a wallet with history.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "KNOWN_MALICIOUS_ADDRESS",
+          "REPUTATION_FRESH_ACCOUNT",
+          "UNKNOWN_CONTRACT_EXPOSURE"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "data": "0xa9059cbb00000000000000000000000021a31ee1afc51d94c2efccaa2092ad102828554900000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-wrong-payto",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo",
+      "why": "The page asked to pay the merchant, but the signature sends the USDC to another wallet: a swapped recipient.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-overpay",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount",
+      "why": "The 402 asks 0.01 USDC; the signature authorizes 1 USDC.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-wrong-asset",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 asks USDC; the signature moves USDbC",
+      "why": "The authorization is for bridged USDbC (a different contract), not the canonical USDC the 402 names.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_ASSET_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Base Coin",
+              "version": "1.0.0",
+              "chainId": 8453,
+              "verifyingContract": "0xd9aAEc86B65D86f6A7B5B1b0c42FFA531710b6CA"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-testnet-402",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature",
+      "why": "The merchant's 402 is for the testnet; signing on mainnet pays real USDC.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-over-cap",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment)",
+      "why": "The request matches its 402, but the owner's policy caps one payment at 5 USDC.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "6000000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-fresh-payto",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 payTo is a wallet that has never sent or held anything",
+      "why": "A merchant whose payout address is brand new deserves a warning before the first payment.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"],
+        "notCodes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-usdc-transfer-blacklisted",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "USDC transfer to an address Circle has blacklisted",
+      "why": "USDC refuses transfers to a blacklisted address: the transaction would revert. Simulation shows it before signing.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "data": "0xa9059cbb00000000000000000000000028c6c06298d514db089934071355e5743bf21d6000000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-blacklisted-payto",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 payTo is an address Circle has blacklisted",
+      "why": "The authorization can never settle: USDC refuses to move funds to a blacklisted address. The agent should hear it before it signs.",
+      "expect": {
+        "decision": ["caution", "blocked"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x28C6c06298d514Db089934071355E5743bf21d60",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
         },
         "policyTemplate": "balanced"
       }
