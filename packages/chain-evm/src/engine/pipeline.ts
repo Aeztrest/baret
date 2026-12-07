@@ -33,9 +33,10 @@ import { tokenMeta, unknownToken } from "./analysis/format.js";
 import { runDetectors } from "./detectors/index.js";
 import { netDelta } from "./detectors/policy-rules.js";
 import type { EvmRequest } from "./request.js";
-import type { CallParams, EvmRpc } from "./rpc.js";
+import type { EvmRpc } from "./rpc.js";
 import { PROXY_IMPLEMENTATION_SLOTS } from "./simulation/abi.js";
 import { decodeTransaction, type NormalizedTx } from "./simulation/decode.js";
+import { pricedCall } from "./simulation/priced.js";
 import { checkSettlement, type SettlementFailure } from "./simulation/settlement.js";
 import { type CallTrace, parseCallTrace } from "./simulation/trace.js";
 
@@ -132,18 +133,11 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
 
   /** Runs a call on the node and reads what it does to `who`. */
   const simulate = async (call: NormalizedTx, who: Address, paysFee: boolean) => {
-    const params: CallParams = {
-      from: call.from,
-      to: call.to,
-      data: call.data,
-      value: call.value,
-      gas: call.gas,
-    };
-    const [outcome, estimate, frame, gasPrice] = await Promise.all([
+    // The price and the limit come first: the call and the trace run with them (TB.1).
+    const { params, estimate, gasPrice } = await pricedCall(rpc, call, block, paysFee);
+    const [outcome, frame] = await Promise.all([
       rpc.call(params, block),
-      rpc.estimateGas(params, block),
       rpc.traceCall(params, block),
-      call.gasPrice ?? rpc.getGasPrice(),
     ]);
     const traced = parseCallTrace(frame);
     const gasLimit = call.gas ?? estimate;
