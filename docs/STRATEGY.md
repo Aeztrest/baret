@@ -1,6 +1,6 @@
 # Baret — Strategy
 
-Status: **proposed** (written 2026-12-08 from the code, `docs/PRODUCT.md` and the research below; the owner confirms the chain order and the open decisions in §8)
+Status: **accepted** (written 2026-12-08 from the code, `docs/PRODUCT.md` and the research below; the owner accepted the thesis, the chain waves, Baret Attest and a public benchmark on 2026-12-08, asked for the largest threat database Baret can build, and put a second RPC provider off for now)
 Last verified: 2026-12-08
 
 Where Baret wants to be, why it wins there, and the order of work that gets it there. `docs/PRODUCT.md` says what Baret is; this file says how it becomes the best product in its category. The tasks are in `TASKS.md` → "Phase B".
@@ -29,11 +29,11 @@ Baret wins by being the only layer that does all four, for any custodian, on man
 
 One sentence for the deck: *Other tools tell you a transaction looks safe; Baret makes the chain refuse it if it is not what you approved.*
 
-What this rules out: competing with Blockaid on the size of a threat database. Baret's data grows from its own check log and public sources (§4, pillar 3), and its edge is enforcement, intent and breadth.
+The database is part of the bet, not outside it (owner, 2026-12-08): Baret builds the largest threat database it can. Blockaid's head start comes from distribution: it sees the traffic of the wallets that embed it (MetaMask, Coinbase and others; billions of scanned transactions by its own count). Baret cannot copy that before it has the same customers, so it grows its data from sources that do not need them: it watches the chains itself (new contracts, drainer patterns, poisoning campaigns, malicious EIP-7702 delegates, honeypot tokens), takes in every public and citable list, scans phishing domains, accepts community reports with evidence, and adds what its own checks find. Pillar 6 says how.
 
 ## 4. Product pillars
 
-Each pillar lists what it adds, why it matters, and its tasks.
+Six pillars. Each lists what it adds, why it matters, and its tasks.
 
 ### Pillar 1 — Verdicts the chain enforces (Baret Attest)
 
@@ -68,8 +68,19 @@ The proposed order (§5) follows where agent and stablecoin payments happen, whe
 ### Pillar 5 — Trust you can check
 
 - **Baret Bench:** a public benchmark protocol and results page: frozen cases with transaction hashes and blocks, a three-way confusion matrix (`caution` counted apart), a held-out set, growth to about 300 harmful and 3,000 benign cases per release by replaying real incidents at their block. No competitor publishes this. → TB.15.
-- **Availability:** a second RPC provider per chain with failover (TP.25), a public status page, latency targets per chain. → TB.16.
+- **Availability:** a public status page and latency targets per chain → TB.16. A second RPC provider per chain with failover (TP.25) is put off for now (owner, 2026-12-08); until then a QuickNode outage makes every EVM verdict `blocked`.
 - **Audits** of every contract that enforces anything (T6.1), before any mainnet claim.
+
+### Pillar 6 — The largest threat database Baret can build
+
+The goal: for every chain Baret serves, know about a malicious address, contract, token, delegate or domain before a customer's user meets it.
+
+- **Chain watchers.** A job per chain reads new blocks and flags, with evidence: new contracts whose code matches known drainer kits (bytecode similarity), unlimited approvals and Permit2 grants to fresh wallets that then sweep funds, address-poisoning campaigns (zero-value and dust transfers from look-alike addresses), EIP-7702 delegates that sweep, honeypot and fake tokens. → TB.17, TB.18.
+- **Ingest every public source.** Open datasets and lists (academic sets, public scam and phishing lists, sanctions lists, chain foundations' advisories), each entry with its source, licence and date; a refresh schedule. → TB.2, TB.19.
+- **Domains and dApps.** Phishing domain feeds and look-alike domain detection for the origins agents and wallets talk to; the origin is already part of x402 policy. → TB.20.
+- **Community and partner reports.** A report endpoint with evidence (transaction hash, screenshot), reviewed before it changes a verdict; partners (wallets, auditors, chain foundations) feed in by API. → TB.21.
+- **The check log.** Signals from every customer's checks once the privacy review allows it. → TB.13.
+- **Quality rules.** Every entry has a source, a confidence and a first-seen date; an entry with no evidence never blocks alone; false positives are reviewed and removed. Coverage is measured: share of addresses behind public losses that Baret knew before the loss.
 
 ## 5. Chain plan
 
@@ -89,7 +100,7 @@ A chain is not presented before it is live, and no chain leads the presentation 
 
 | When | Milestone | Main tasks |
 |---|---|---|
-| **Dec 2026 – Jan 2027** (pre-seed close 2027-01-31) | **Best-in-class checks**: the cheap gaps closed, the benchmark public, more EVM chains | TB.1–TB.5, TP.19, TP.25, TB.12 (wave 1), TB.15 (protocol), TP.20 |
+| **Dec 2026 – Jan 2027** (pre-seed close 2027-01-31) | **Best-in-class checks**: the cheap gaps closed, the benchmark public, more EVM chains | TB.1–TB.5, TP.19, TB.12 (wave 1), TB.2 and TB.17 (data), TB.15 (protocol), TP.20 |
 | **Q1 2027** | **Baret Attest**: signed verdicts and the first enforcing EVM module on testnet; intent API; MCP | TB.6–TB.11, T2.7, Stellar (Phase 3) |
 | **Q2 2027** (investor milestone) | **Audited enforcement on mainnet**, paid API, production | T6.1, TP.14, TP.10, TP.11, Solana adapter |
 | **H2 2027** | **Pilots and the threat network**; Move and payment-rail families | TB.13, TB.14, waves 3–4, licences |
@@ -106,14 +117,14 @@ A chain is not presented before it is live, and no chain leads the presentation 
 
 | # | Decision | Recommendation |
 |---|---|---|
-| D14 | Chain order (§5) | Waves as written; wave 1 now, since it is configuration |
-| D15 | Build Baret Attest (signed verdicts, post-state assertions) as the main bet for Q1 2027 | Yes: it is the gap no competitor fills; ADR first (TB.6) |
-| D16 | Publish Baret Bench (cases and results) | Yes, from the next release: credibility no competitor offers |
-| D17 | A second RPC plan (TP.25) | Yes, before the first pilot |
+| D14 | Chain order (§5) | **Accepted 2026-12-08**: waves as written |
+| D15 | Baret Attest as the main bet for Q1 2027 | **Accepted 2026-12-08**; ADR first (TB.6) |
+| D16 | Publish Baret Bench (cases and results) | **Accepted 2026-12-08** |
+| D17 | A second RPC plan (TP.25) | **Not now** (owner, 2026-12-08); revisit before the first pilot |
 
 ## 9. Not doing
 
-- Competing on the size of a threat database or selling raw customer data (`docs/PRODUCT.md` §4).
+- Selling raw customer data (`docs/PRODUCT.md` §4): what is sold is derived from checks and public sources, never a customer's requests.
 - An LLM in the decision. A model may explain Baret's codes; it never sets the verdict (token names and metadata can carry prompt injection).
 - Enabling a chain because an RPC exists. Every chain is listed, tested and documented first.
 - Claiming accuracy, mainnet or audits beyond what is published with proof.
