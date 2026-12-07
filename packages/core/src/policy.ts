@@ -60,6 +60,12 @@ export const corePolicySchema = z
     x402: z
       .object({
         requireMemo: z.boolean(),
+        /**
+         * Block a payment that differs from its 402 (recipient, asset, amount, network)
+         * instead of only showing it. An agent has no one to read a caution. Policies saved
+         * before the field existed get true (fail-closed, ADR-0022).
+         */
+        blockMismatch: z.boolean().default(true),
         /** Assets an agent may pay with. Empty: every payment is blocked. */
         allowedAssets: z.array(caip19Schema),
         /** Origins (https://shop.example) an agent may pay. Empty: any site, within the caps. */
@@ -146,6 +152,7 @@ export const POLICY_FIELDS = [
   "core.compliance.allowedCountries",
   "core.compliance.minTier",
   "core.x402.requireMemo",
+  "core.x402.blockMismatch",
   "core.x402.allowedAssets",
   "core.x402.allowedMerchantOrigins",
   "core.x402.caps",

@@ -9,6 +9,7 @@ import type { PolicyField } from "./policy.js";
 export const FINDING_CODES = [
   // simulation and data
   "SIMULATION_FAILED",
+  "AUTHORIZATION_WOULD_FAIL",
   "LOW_CONFIDENCE_INCOMPLETE_DATA",
   // allowances
   "APPROVAL_GRANTED",
@@ -148,6 +149,11 @@ export const FINDING_SPECS = {
     rule: toggle("core.requireSuccessfulSimulation"),
     families: all,
   },
+  AUTHORIZATION_WOULD_FAIL: {
+    severity: "high",
+    rule: toggle("core.requireSuccessfulSimulation"),
+    families: ["evm"],
+  },
   LOW_CONFIDENCE_INCOMPLETE_DATA: { severity: "low", rule: warning, families: all },
   APPROVAL_GRANTED: { severity: "low", rule: warning, families: all },
   APPROVAL_UNLIMITED: {
@@ -235,10 +241,22 @@ export const FINDING_SPECS = {
   // A signed message Baret cannot read that points at funds or another chain: never Safe.
   SIGNATURE_NOT_UNDERSTOOD: { severity: "high", rule: failClosed(), families: all },
   SIGNATURE_UNRECOGNISED: { severity: "medium", rule: warning, families: all },
-  X402_DESTINATION_MISMATCH: { severity: "high", rule: warning, families: all },
-  X402_ASSET_MISMATCH: { severity: "high", rule: warning, families: all },
-  X402_AMOUNT_MISMATCH: { severity: "high", rule: warning, families: all },
-  X402_NETWORK_MISMATCH: { severity: "high", rule: warning, families: all },
+  X402_DESTINATION_MISMATCH: {
+    severity: "high",
+    rule: toggle("core.x402.blockMismatch"),
+    families: all,
+  },
+  X402_ASSET_MISMATCH: { severity: "high", rule: toggle("core.x402.blockMismatch"), families: all },
+  X402_AMOUNT_MISMATCH: {
+    severity: "high",
+    rule: toggle("core.x402.blockMismatch"),
+    families: all,
+  },
+  X402_NETWORK_MISMATCH: {
+    severity: "high",
+    rule: toggle("core.x402.blockMismatch"),
+    families: all,
+  },
   X402_NON_CANONICAL_ASSET: {
     severity: "high",
     rule: threshold("core.x402.allowedAssets"),

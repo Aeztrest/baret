@@ -321,6 +321,11 @@ export const policy = {
       label: "Require a payment reference",
       hint: "Blocks an agent payment that carries no reference, so every payment can be matched to an invoice.",
     },
+    "core.x402.blockMismatch": {
+      group: "x402",
+      label: "Block a payment that differs from its request",
+      hint: "Blocks an agent payment whose recipient, asset, amount or network is not what the merchant asked for. Off: the difference is only shown.",
+    },
     "core.x402.caps": {
       group: "x402",
       label: "Payment caps",

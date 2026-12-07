@@ -45,6 +45,16 @@ describe("decide", () => {
     }
   });
 
+  it("an x402 payment that differs from its 402 blocks under Strict and Balanced, not Permissive", () => {
+    const draft = {
+      code: "X402_DESTINATION_MISMATCH" as const,
+      values: { expected: "0xshop", actual: "0xother" },
+    };
+    expect(decide(strict, [draft]).decision).toBe("blocked");
+    expect(decide(balanced, [draft]).firedRules[0]?.rule).toBe("core.x402.blockMismatch");
+    expect(decide(permissive, [draft]).decision).toBe("caution");
+  });
+
   it("drops an exact duplicate", () => {
     const d = { code: "DEEP_CALL_NESTING" as const, values: { count: "5" } };
     expect(decide(balanced, [d, d]).findings).toHaveLength(1);
