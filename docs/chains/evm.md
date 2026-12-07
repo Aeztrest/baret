@@ -29,7 +29,7 @@ Rules carried over from Metropolis decisions: "unlimited" starts at the largest 
 
 | Chain | Notes |
 |---|---|
-| Monad | 400 ms blocks; 30M gas limit per tx. Alchemy free tier has no `debug_traceCall` → separate trace RPC (`https://testnet-rpc.monad.xyz` on testnet). Contracts deployed on testnet by Metropolis (`Baret-Metropolis/docs/CONTRACTS.md`). |
+| Monad | 400 ms blocks; 30M gas limit per tx. Staging uses QuickNode for testnet and mainnet, whose endpoint also answers `debug_traceCall`; a provider without it needs a separate trace RPC (`CHAIN_<SLUG>_TRACE_RPC_URL`; the public `https://testnet-rpc.monad.xyz` answers it on testnet). Contracts deployed on testnet by Metropolis (`Baret-Metropolis/docs/CONTRACTS.md`). |
 | Arc | Circle's chain; USDC is the gas token (fees in USDC, affects loss and floor maths). Needs a trace-capable RPC provider (open task). Chain ids to confirm. |
 | Base | Mature RPC market with trace support; canonical USDC. |
 | GOAT | Lesson from Baret-GOAT: some RPCs reject `debug_traceCall` inside a JSON-RPC batch → batching must be configurable per chain (`features.rpcBatch`). |

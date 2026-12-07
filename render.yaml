@@ -29,8 +29,9 @@ services:
         value: staging
       - key: LOG_LEVEL
         value: info
-      # The chain is served only when its RPC URL is set. A keyed provider (Alchemy) is
-      # better than the public RPC's limits; its trace calls go to the public node below.
+      # A chain is served only when its RPC URL is set. Staging uses QuickNode for every
+      # EVM chain: the URL holds the access token (set in the dashboard) and the same node
+      # answers debug_traceCall, so no _TRACE_RPC_URL is set. NEAR stays on FastNEAR.
       # X-Forwarded-For entries Render's proxies add on a direct request, measured on
       # 2026-11-07 with /health forwardedHops (3; a forged entry only adds on the left).
       # The client is the entry this many places from the right (apps/api/src/client.ts).
@@ -38,8 +39,12 @@ services:
         value: "3"
       - key: CHAIN_MONAD_TESTNET_RPC_URL
         sync: false
-      - key: CHAIN_MONAD_TESTNET_TRACE_RPC_URL
-        value: https://testnet-rpc.monad.xyz
+      - key: CHAIN_MONAD_RPC_URL
+        sync: false
+      - key: CHAIN_ETHEREUM_RPC_URL
+        sync: false
+      - key: CHAIN_BASE_RPC_URL
+        sync: false
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false

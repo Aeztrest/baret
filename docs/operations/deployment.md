@@ -11,7 +11,7 @@ Blueprint `render.yaml` at the repo root (pattern from `Baret-Metropolis/render.
 
 | Service | Branch | Plan | Chains |
 |---|---|---|---|
-| `baret-api-staging` | `main` | free → starter when demos depend on it | testnets |
+| `baret-api-staging` | `main` | free → starter when demos depend on it | Monad and NEAR testnets; Ethereum, Base, Monad and NEAR mainnets (EVM RPCs from QuickNode since 2026-12-07, `docs/operations/environments.md` §3) |
 | `baret-api` | `release` | starter or higher (no sleeping in production) | mainnets (+ testnets if useful) |
 
 - Region Frankfurt. `autoDeployTrigger: checksPass`. `buildFilter` on `apps/api/**`, `packages/**`, lockfile, `render.yaml`.
