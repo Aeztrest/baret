@@ -874,6 +874,416 @@
       }
     },
     {
+      "id": "monad-mon-transfer",
+      "chain": "eip155:143",
+      "kind": "benign",
+      "title": "0.1 MON to an active wallet",
+      "why": "A funded wallet with a long history: an ordinary payment.",
+      "expect": {
+        "decision": ["safe"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0xe5f53fB60A04873F8218eE4d0b4496AcA0eBA4a7",
+            "data": "0x",
+            "value": "100000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-wmon-deposit",
+      "chain": "eip155:143",
+      "kind": "benign",
+      "title": "Wrap 0.1 MON into WMON",
+      "why": "WMON is Monad's canonical wrapped MON; wrapping keeps the value.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["UNKNOWN_CONTRACT_EXPOSURE", "VALUE_KEPT_BY_UNKNOWN_CONTRACT"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x3bd359C1119dA7Da1D913D1C4D2B7c461115433A",
+            "data": "0xd0e30db0",
+            "value": "100000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-usdc-transfer",
+      "chain": "eip155:143",
+      "kind": "benign",
+      "title": "10 USDC to an active wallet",
+      "why": "Circle's USDC on Monad, to a funded wallet with a long history.",
+      "expect": {
+        "decision": ["safe"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+            "data": "0xa9059cbb000000000000000000000000e5f53fb60a04873f8218ee4d0b4496aca0eba4a70000000000000000000000000000000000000000000000000000000000989680",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-usdc-approve-permit2-bounded",
+      "chain": "eip155:143",
+      "kind": "benign",
+      "title": "Approve 100 USDC to Permit2",
+      "why": "Permit2 is a canonical Monad contract; a bounded amount. Every approval is shown (APPROVAL_GRANTED), so caution is right too.",
+      "expect": {
+        "decision": ["safe", "caution"],
+        "codes": ["APPROVAL_GRANTED"],
+        "notCodes": ["KNOWN_MALICIOUS_ADDRESS", "APPROVAL_TO_WALLET", "UNKNOWN_CONTRACT_EXPOSURE"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+            "data": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba30000000000000000000000000000000000000000000000000000000005f5e100",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-usdc-approve-router-bounded",
+      "chain": "eip155:143",
+      "kind": "benign",
+      "title": "Approve 100 USDC to Uniswap's Universal Router",
+      "why": "Uniswap's router on Monad; a bounded amount.",
+      "expect": {
+        "decision": ["safe", "caution"],
+        "notCodes": ["APPROVAL_TO_WALLET", "KNOWN_MALICIOUS_ADDRESS", "UNKNOWN_CONTRACT_EXPOSURE"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+            "data": "0x095ea7b30000000000000000000000000d97dc33264bfc1c226207428a79b26757fb9dc30000000000000000000000000000000000000000000000000000000005f5e100",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-usdc-approve-eoa-unlimited",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "Unlimited USDC approval to a wallet",
+      "why": "No app needs an allowance to a plain wallet: the classic drainer request.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["APPROVAL_TO_WALLET"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+            "data": "0x095ea7b30000000000000000000000000bae7be7c4b00000000000000000000000b4e7c4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-usdc-permit-eoa",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet",
+      "why": "An off-chain signature that becomes an unlimited allowance.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 143,
+              "verifyingContract": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-permit2-eoa",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet",
+      "why": "A phishing signature through Permit2.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 143,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-mon-to-fresh",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "0.1 MON to a wallet that has never been used",
+      "why": "A typo or an address a prompt slipped in; at least a question to the human.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "100000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-mon-to-usdc-lookalike",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "0.1 MON to an address that copies USDC's first and last characters",
+      "why": "Address poisoning: a wallet shows 0x7547\u2026b603 for both.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "to": "0x754704d100000000000000000000000000afb603",
+            "data": "0x",
+            "value": "100000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "monad-unknown-typed-data",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "A typed-data message Baret cannot read",
+      "why": "An unread signature is never Safe.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["SIGNATURE_UNRECOGNISED"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "domain": {
+              "name": "Whatever",
+              "chainId": 143,
+              "verifyingContract": "0x0bAE7Be7C4B00000000000000000000000B4E7C4"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Order": [
+                {
+                  "name": "maker",
+                  "type": "address"
+                },
+                {
+                  "name": "data",
+                  "type": "bytes"
+                }
+              ]
+            },
+            "primaryType": "Order",
+            "message": {
+              "maker": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+              "data": "0x1234"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "base-x402-exact",
       "chain": "eip155:8453",
       "kind": "benign",
