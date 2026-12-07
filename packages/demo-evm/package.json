@@ -19,7 +19,7 @@
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
     "viem": "2.58.8",
-    "@wagmi/core": "3.6.9"
+    "@wagmi/core": "3.6.10"
   },
   "devDependencies": {
     "@testing-library/dom": "10.4.2",
