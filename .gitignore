@@ -31,6 +31,9 @@ docs/HANDOFF.local.md
 .claude/settings.local.json
 
 # OS / editor
+.obsidian/
+Başlıksız.canvas
+Başlıksız.md
 .DS_Store
 .idea/
 .vscode/
