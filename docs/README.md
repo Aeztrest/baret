@@ -8,7 +8,7 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 ## Reading order for a newcomer
 
 1. `README.md` (repo root) — what Baret is, how to run it.
-2. `docs/PRODUCT.md` — who it is for and what it promises.
+2. `docs/PRODUCT.md` — who it is for and what it promises; `docs/STRATEGY.md` — how it wins.
 3. `docs/ARCHITECTURE.md` — the map.
 4. `TASKS.md` — where we are.
 5. The deep dive for your area (table below).
@@ -18,6 +18,7 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 | Doc | What it owns |
 |---|---|
 | `docs/PRODUCT.md` | Problem, users, surfaces, scope, non-goals, glossary |
+| `docs/STRATEGY.md` | How Baret becomes best in class: thesis, pillars, chain waves, roadmap, owner decisions |
 | `docs/ARCHITECTURE.md` | The map: layers, flows, state, topology |
 | `docs/architecture/packages.md` | Every package and app, import rules, conventions |
 | `docs/architecture/engine.md` | Analysis pipeline, effects model, detectors, policy, verdict |

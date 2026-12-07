@@ -13,6 +13,8 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 
 ## Now
 
+**Phase B — Best in class (from 2026-12-08, `docs/STRATEGY.md`, proposed)** runs beside Phase P: the cheap detection gaps first (TB.1–TB.5, TP.19, TP.25), the public benchmark, more EVM chains, then Baret Attest (signed verdicts enforced on chain). The owner confirms D14–D17.
+
 **Phase P — API SaaS (from 2026-11-29, ADR-0015, ADR-0016)**: Baret is sold as an API first; the extension waits (Later). Work goes task by task in the order of the Phase P section below, starting with TP.2 (`packages/store`). The NEAR HACKATHON ended 2026-12-03 without an award; NEAR is presented as one family among the others (ADR-0020). Phase 2 web work left that still matters for API customers: T2.4 `/docs`. Owner-side Phase 0 items still open: T0.7, T0.8, T0.9, T0.12–T0.14.
 
 ## Waiting on a decision (owner)
@@ -26,6 +28,10 @@ Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aezt
 | D7 | x402 settlement chain for Baret's own paid API | Base / Arc / Stellar | decide in Phase 6 with fee data |
 | D13 | Monthly checks of the paid plans (Builder $99, Growth $499, Scale $1,500+; `docs/PRODUCT.md` §4) | numbers per tier | decide before the first paid customer; each becomes one row in `plans` (a migration) |
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | decide before TP.10; needs a company to invoice from (Q1 2027 milestone, `docs/PRODUCT.md` §4) |
+| D14 | Chain order (`docs/STRATEGY.md` §5) | waves as proposed / another order | wave 1 (EVM chains, configuration) now |
+| D15 | Baret Attest (signed verdicts, post-state assertions) as the main bet for Q1 2027 | yes / later | yes, ADR first (TB.6) |
+| D16 | Publish Baret Bench (cases and results) | yes / keep private | yes, from the next release |
+| D17 | A second RPC plan (TP.25) | which provider | before the first pilot |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
@@ -79,6 +85,27 @@ Owner decisions 2026-11-08 (hackathon notes K1, K2, K6, K7): this repository goe
   → 2026-11-09: engine part done (9 new tests, 3 new codes: `INTENTS_QUOTE_UNVERIFIED`, `NFT_TRANSFER_DETECTED`, `MULTI_TOKEN_TRANSFER_DETECTED`).
   → 2026-11-09: vault 0.2 written (34 unit tests: per-asset receivers, hourly buckets, owner rotation, `update_contract`, 0.1 → 0.2 `migrate`); demo: `.env.agent` by allowlist, `deploy-vault` deletes the vault key, `upgrade-vault` migrates and locks a 0.1 vault, `update-vault`, `verify-vault`; `/near` shows the contract version and the vault's key count; CI prints the wasm's NEAR code hash. Testnet migration of the demo vault: done 2026-11-09 (owner's yes): tx `6gXZFtCb…HVWC` deployed the CI wasm (code hash `7dwH3FLPYFYtPu8weFjuapSrVRveDcqDQQcDyN9xf6sS`, matches CI), migrated (receivers split per asset, spends kept) and deleted the vault key; the vault account holds 0 keys. Owner `update_contract` with the same wasm: tx `E9F2MCz1…UsBU`, state kept. Live runs after it: pay Safe and paid; over-limit, wrong-receiver, add-key Blocked and refused on chain with `--force`; `evm-pay` Safe on both chains, Monad tx `0x736dd215…9004`. `pnpm near:verify` 11/11; after the owner moved staging to FastNEAR, 14/14 with three Intents checks (honest Caution, hostile `INTENTS_RECIPIENT_MISMATCH`, forged `INTENTS_QUOTE_UNVERIFIED`), `pnpm intents-check` runs the same three. Staging answered 503 for some NEAR calls: rpc.testnet.near.org took about 3 s per call; the RPC client now retries once and reads in parallel, the registry and the demo default to FastNEAR, and staging's `CHAIN_NEAR_*_RPC_URL` should move to FastNEAR (owner, Render).
   → 2026-11-09: reviewer guide `docs/hackathon/near-2026.md` (why agentic payments need both lines of defence, claims → evidence, threat model, what was built in the window), `AGENTS.md`, a reviewer note at the top of `CLAUDE.md` (the owner-session rules do not apply to judges' agents), README rewritten around it; `pnpm near:verify` (11 live checks, no key; 9/11 before the vault migration, the two left are the ones it fixes); Agent Market worker resubmits a deliverable it could not send; `keep-warm.yml` pings staging every 10 min through November.
+
+## Phase B — Best in class (`docs/STRATEGY.md`, from 2026-12-08)
+
+The plan behind these tasks, the pillars and the chain waves are in `docs/STRATEGY.md`. TP.19 (poisoning against the user's history) and TP.25 (a second RPC provider) belong to this phase too and stay where they are.
+
+- [ ] **TB.1 Simulation that is hard to fool** — pass real fee fields (`gasPrice` or `maxFeePerGas`) and `from` on every `eth_call` / `debug_traceCall`; simulate with the next block's number and timestamp (block overrides) where the node allows it; return the simulated block in the verdict beside `expiresAt`. Red-pill contracts detect exactly a zero gas price or a stale block (ZenGo 2023). Done when: a test contract that reverts or behaves differently under `tx.gasprice == 0` or the mined block's timestamp gets the same verdict as on chain, and `docs/architecture/engine.md` says how Baret simulates.
+- [ ] **TB.2 Seed the reported lists** — Ethereum and Base lists are empty: add entries from public, citable datasets (malicious EIP-7702 delegators, the USENIX 2025 poisoning addresses, published drainer contracts), each with its source and the date it was checked on chain; a refresh script. Done when: each EVM mainnet has a sourced list and benchmark cases that hit it.
+- [ ] **TB.3 The owner sets the price, not the 402** — x402 policy: expected payee and price per merchant origin, `caution` on the first payment to a new payee, budgets per agent key; support the x402 `upto` and Permit2 schemes. A hostile server that names its own `payTo` and price passes today within the caps. Done when: new policy fields with migration, findings and content, benchmark cases for a wrong payee and an inflated price from a 402 that agrees with itself.
+- [ ] **TB.4 Sign-in messages for another site** — a SIWE / SIWx message whose domain differs from the origin the agent talks to is blocked (critical x402 SDK finding, 2026-10). Done when: a finding code, the request carries the origin, tests.
+- [ ] **TB.5 The newest signature vectors** — stand-alone EIP-7702 authorizations (outside a transaction; `chainId = 0` replays on every chain; delegates not on a known list), and token names or metadata shaped as instructions to an agent (flagged as data, never followed). Done when: codes, content, cases.
+- [ ] **TB.6 ADR: Baret Attest** — signed verdicts and post-state assertions: the signed struct per family, key custody (KMS now, TEE later), expiry, how a guard verifies, the owner's escape hatch, what happens when Baret is down. Depends: D15.
+- [ ] **TB.7 Signed verdicts** — the API signs each verdict (EIP-712 on EVM, the family's scheme elsewhere); `@baret/guard` verifies; the public key and rotation are documented. Depends: TB.6.
+- [ ] **TB.8 Enforcement on EVM** — post-state assertions built from the simulation's effects, checked at the end of the transaction by a Safe guard and an ERC-7579 hook that also verify the signed verdict; time-delayed owner escape hatch; testnet first, audit before mainnet (T6.1). Depends: TB.7.
+- [ ] **TB.9 Intent versus effect** — the request may carry the agent's stated intent (structured: pay, swap, approve, with bounds) and an owner mandate (AP2 or Verifiable Intent); Baret blocks an effect that differs from both. Done when: request schema, finding codes, cases where a prompt-injected transaction differs from the stated intent.
+- [ ] **TB.10 ERC-7730 descriptors** — read clear-signing descriptors from the Ethereum Foundation registry to name what a call is meant to do, feed TB.9 and the explanations; a call with no descriptor is not penalised for that alone.
+- [ ] **TB.11 Agent framework plugins** — after the MCP server (T2.7) and `@baret/agent-kit` (T2.8): plugins for the most used agent frameworks and wallet kits, each a thin wrapper that refuses to sign on `blocked`.
+- [ ] **TB.12 EVM wave 1** (D14) — Arbitrum, Optimism, Polygon PoS, BNB Chain, Avalanche C-Chain, Arc, HyperEVM: per chain a registry file, USDC and well-known contracts from public sources checked on chain, a trace-capable QuickNode endpoint, benchmark cases, the chain table row. One PR per chain or per two.
+- [ ] **TB.13 Threat network** — signals from every customer's checks (addresses and contracts that findings name, never raw requests) raise or lower reputation for all customers. Depends: TP.13 (privacy review), traffic.
+- [ ] **TB.14 Adapter conformance suite** — one test suite every family adapter must pass (decode, effects, detectors, fail-closed paths, a benchmark minimum), so a new family is a checklist; with T3.7 (universal detectors in `packages/engine`).
+- [ ] **TB.15 Baret Bench** (D16) — the benchmark as a public protocol: frozen cases with hashes and blocks, labelling rules, a three-way confusion matrix with `caution` apart, a held-out set, results per release on the web; grow toward about 300 harmful and 3,000 benign cases by replaying public incidents at their block.
+- [ ] **TB.16 Status and latency** — a public status page, latency p95 per chain in `/health` or metrics, targets per chain.
 
 ## Phase P — API SaaS (ADR-0015, ADR-0016)
 
@@ -200,7 +227,8 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
   → done 2026-11-07: PaymentGuard, PaymentGuardFactory, ReputationRegistry + tests (29, fuzzing) + chain-agnostic `script/Deploy.s.sol`; `forge-std` v1.17.0 as a submodule; `contracts-evm.yml`. The compiled runtime sizes equal the code at the Monad testnet addresses, so those deployments are reused. Nothing deployed.
 - [x] **T1.11 CAIP-19 namespaces for Stellar and Casper assets** — decide and write in `docs/architecture/engine.md` §2.
   → decided 2026-11-07: `slip44:<coin type>` for natives (60 on all EVM, 148, 506), `erc20`/`erc721`, `sep41` + `asset:CODE-ISSUER`, `cep18`. Re-check against the CAIP registry in T3.1 / T4.2.
-- [ ] **T1.12 Monad mainnet: canonical USDC and a trace-capable RPC** — the registry entry has `usdc: null` and x402 off until both are confirmed.
+- [x] **T1.12 Monad mainnet: canonical USDC and a trace-capable RPC** — the registry entry has `usdc: null` and x402 off until both are confirmed.
+  → done 2026-12-07: USDC from Circle's address page and WMON in `monad.json`, checked on chain (TP.26); staging serves Monad through a QuickNode endpoint that answers `debug_traceCall`. x402 stays off until decided.
 - [ ] **T1.13 TypeScript 7 upgrade** — Dependabot PR #5 bumps TypeScript 6 → 7 (and Biome, Vitest) and fails CI. Do it as its own task: read the TS 7 migration notes, fix, then merge #5 or replace it. Until then Dependabot ignores TypeScript majors.
 - [ ] **T1.14 Flaky API test under load** — `apps/api` `src/app.test.ts` "answers a verdict" times out (13 s) during a full `pnpm check` on a loaded machine and passes alone (seen 2026-11-08 and 2026-11-09). Find the slow step (cold imports of the adapters?) and fix it, not the timeout.
 - [ ] **T1.15 Flaky web SSR test in CI** — `apps/web/src/entry-server.test.tsx` once ended with an unhandled `ReferenceError: window is not defined` (CI run 42542622239, PR #45, 2026-11-09); the same commit passed on main and locally. Likely a page effect (a fetch or timer) finishing after the happy-dom environment is torn down; find which page and clean it up.
@@ -265,7 +293,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - `apps/extension` (T2.3) and what depends on it: the extension parts of T2.6 and T2.9, T3.4, the provider in T4.4, T6.5 (ADR-0015, 2026-11-29).
 - Passkey web wallet per family (Stellar passkey-kit first; Mera on Monad).
 - MetaMask Agent Wallet plugin; Qwen agent reviewer; sealed on-chain settings; Chainlink CRE reputation oracle; Cleanverse settlement.
-- Signed verdict attestations (`Verdict.attestation`).
+- Signed verdict attestations (`Verdict.attestation`) → moved to Phase B (TB.6, TB.7) on 2026-12-08.
 - `/v1/analyze/batch`, streaming.
 - Families: Solana (BLACKTHORN), Midnight (Baret-Midnight); chain: GOAT.
 
