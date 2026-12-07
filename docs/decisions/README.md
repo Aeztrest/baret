@@ -30,6 +30,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0019](0019-google-sign-in-beside-github.md) | Google sign-in beside GitHub | Accepted |
 | [0020](0020-chain-neutral-presentation.md) | No chain leads the product's presentation | Accepted |
 | [0021](0021-reported-list-where-no-registry.md) | A reported list where no registry is deployed; well-known contracts are data | Accepted |
+| [0022](0022-x402-mismatch-blocks-and-settlement-check.md) | An x402 payment that differs from its 402 blocks; an authorization is tried before it is signed | Accepted |
 
 ## Template
 

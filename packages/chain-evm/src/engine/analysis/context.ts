@@ -9,6 +9,7 @@ import type {
 } from "@baret/core";
 import type { Address, Hex } from "viem";
 import type { NormalizedTx } from "../simulation/decode.js";
+import type { SettlementFailure } from "../simulation/settlement.js";
 import type { CallTrace } from "../simulation/trace.js";
 import type { EvmEffects } from "./effects.js";
 
@@ -95,6 +96,11 @@ export interface EvmContext {
     /** The gas limit the network will charge for: the sender's, else the estimate. */
     gasLimit: bigint | null;
   };
+  /**
+   * A signed EIP-3009 authorization (an x402 payment) that could not settle now, and why
+   * (simulation/settlement.ts); null when it could, or when the request is not one.
+   */
+  settlement: SettlementFailure | null;
   trace: CallTrace | null;
   effects: EvmEffects;
   delegateCalls: DelegateCall[];

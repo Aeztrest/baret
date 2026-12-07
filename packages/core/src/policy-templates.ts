@@ -43,7 +43,13 @@ const base = (name: PolicyTemplateName): GuardPolicy => {
       minReputationTrust: strict ? "known" : "new",
       maxFee: null,
       compliance: { required: false, allowedCountries: [], minTier: null },
-      x402: { requireMemo: strict, allowedAssets: [], allowedMerchantOrigins: [], caps: [] },
+      x402: {
+        requireMemo: strict,
+        blockMismatch: !permissive,
+        allowedAssets: [],
+        allowedMerchantOrigins: [],
+        caps: [],
+      },
     },
     evm: {
       blockSetApprovalForAll: !permissive,

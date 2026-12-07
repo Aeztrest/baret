@@ -36,6 +36,7 @@ import type { EvmRequest } from "./request.js";
 import type { CallParams, EvmRpc } from "./rpc.js";
 import { PROXY_IMPLEMENTATION_SLOTS } from "./simulation/abi.js";
 import { decodeTransaction, type NormalizedTx } from "./simulation/decode.js";
+import { checkSettlement, type SettlementFailure } from "./simulation/settlement.js";
 import { type CallTrace, parseCallTrace } from "./simulation/trace.js";
 
 /**
@@ -127,6 +128,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     gasLimit: null,
   };
   let feeWei: bigint | null = null;
+  let settlement: SettlementFailure | null = null;
 
   /** Runs a call on the node and reads what it does to `who`. */
   const simulate = async (call: NormalizedTx, who: Address, paysFee: boolean) => {
@@ -205,6 +207,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     } else {
       user = getAddress(typedData.signer);
       effects = effectsFromTypedData(typedData, network.chainId);
+      settlement = await checkSettlement(typedData, effects, user, rpc, block, input.now);
     }
   }
 
@@ -377,6 +380,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     user,
     tx,
     simulation,
+    settlement,
     trace,
     effects,
     delegateCalls,

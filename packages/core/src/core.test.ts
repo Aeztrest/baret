@@ -212,6 +212,10 @@ describe("migratePolicyV1", () => {
     (name) => {
       const migrated = migratePolicyV1(V1_TEMPLATES[name], ctx);
       const expected = createPolicy(name, CHAIN);
+      // v1 had no x402 mismatch rule: every migrated policy gets the fail-closed default,
+      // stricter than the v2 Permissive template (ADR-0022).
+      expect(migrated.core.x402.blockMismatch).toBe(true);
+      expected.core.x402.blockMismatch = true;
       expect(migrated.core).toEqual(expected.core);
       expect(migrated.evm).toEqual(expected.evm);
       expect(() => guardPolicySchema.parse(migrated)).not.toThrow();

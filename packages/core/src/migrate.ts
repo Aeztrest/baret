@@ -114,6 +114,8 @@ export function migratePolicyV1(input: unknown, ctx: MigrationContext): GuardPol
       },
       x402: {
         requireMemo: v1.requireMemo,
+        // v1 had no such rule: a migrated policy gets the fail-closed default (ADR-0022).
+        blockMismatch: true,
         allowedAssets: v1.allowedAssets.map((a) => toCaip19(ctx.chain, "erc20", a)),
         allowedMerchantOrigins: [...v1.allowedMerchantOrigins],
         caps,

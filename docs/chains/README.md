@@ -13,7 +13,7 @@ The support matrix. Every chain that has a file in `packages/chains/chains/` mus
 | Arc testnet | to confirm | EVM | testnet | trace (RPC provider to choose) | PaymentGuard | yes | planned | 5 |
 | Arc | `eip155:5042` (from hub README; confirm) | EVM | mainnet | trace (RPC provider to choose) | PaymentGuard | yes | planned | 6 |
 | Base Sepolia | `eip155:84532` | EVM | testnet | trace | PaymentGuard | yes | planned | 5 |
-| Base | `eip155:8453` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (2026-12-03; USDC `0x8335…2913`, WETH `0x4200…0006`); served once `CHAIN_BASE_RPC_URL` is set (a node with `debug_traceCall`, or `_TRACE_RPC_URL`); well-known contracts checked on chain 2026-12-05; no registry, reported list empty (ADR-0021); no deployment; 10 benchmark cases (TP.23, 8 of them x402): 7/10 on mainnet 2026-12-05, the 3 misses are open (TP.24) | 6 |
+| Base | `eip155:8453` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (2026-12-03; USDC `0x8335…2913`, WETH `0x4200…0006`); served once `CHAIN_BASE_RPC_URL` is set (a node with `debug_traceCall`, or `_TRACE_RPC_URL`); well-known contracts checked on chain 2026-12-05; no registry, reported list empty (ADR-0021); no deployment; 10 benchmark cases (TP.23, 8 of them x402): 7/10 on mainnet 2026-12-05, 10/10 on 2026-12-07 after ADR-0022 | 6 |
 | Stellar testnet | `stellar:testnet` | Stellar | testnet | preflight | MerchantSpendPolicy | yes | planned (live in legacy repo) | 3 |
 | Stellar | `stellar:pubnet` | Stellar | mainnet | preflight | MerchantSpendPolicy | yes | planned (deployed by legacy repo) | 3/6 |
 | Casper testnet | `casper:casper-test` | Casper | testnet | to research | PaymentGuard | yes | planned (live in legacy repo) | 4 |

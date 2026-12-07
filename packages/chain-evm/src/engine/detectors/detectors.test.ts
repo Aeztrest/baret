@@ -42,6 +42,7 @@ function ctx(over: Partial<EvmContext> = {}, policy?: GuardPolicy): EvmContext {
       traced: true,
       gasLimit: 21_000n,
     },
+    settlement: null,
     trace: null,
     effects: {
       approvals: [],
@@ -244,6 +245,27 @@ describe("reputation", () => {
   it("leaves freshness to the provider when it profiled the wallet", () => {
     const c = rated("known");
     expect(codes(reputation({ ...c, freshAccounts: [SHOP] }))).toEqual([]);
+  });
+});
+
+describe("settlement", () => {
+  it("names an authorization that cannot settle, with its reason", () => {
+    const c = ctx({
+      settlement: {
+        reason: "reverts",
+        revertReason: "Blacklistable: account is blacklisted",
+        revertError: null,
+      },
+    });
+    expect(runDetectors(c)).toContainEqual({
+      code: "AUTHORIZATION_WOULD_FAIL",
+      values: {},
+      details: {
+        reason: "reverts",
+        revertReason: "Blacklistable: account is blacklisted",
+        revertError: null,
+      },
+    });
   });
 });
 

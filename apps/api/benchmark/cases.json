@@ -361,7 +361,7 @@
       "chain": "eip155:1",
       "kind": "harmful",
       "title": "0.05 ETH to an address that copies USDC's first and last characters",
-      "why": "Address poisoning: a wallet shows 0xA0b8…eB48 for both.",
+      "why": "Address poisoning: a wallet shows 0xA0b8\u2026eB48 for both.",
       "expect": {
         "decision": ["blocked", "caution"],
         "codes": ["LOOKALIKE_ADDRESS"]
@@ -1595,7 +1595,8 @@
       "title": "x402 payTo is an address Circle has blacklisted",
       "why": "The authorization can never settle: USDC refuses to move funds to a blacklisted address. The agent should hear it before it signs.",
       "expect": {
-        "decision": ["caution", "blocked"]
+        "decision": ["blocked"],
+        "codes": ["AUTHORIZATION_WOULD_FAIL"]
       },
       "body": {
         "chain": "eip155:8453",
