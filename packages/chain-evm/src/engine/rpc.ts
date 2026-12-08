@@ -34,6 +34,8 @@ export interface CallParams {
   data: Hex;
   value: bigint;
   gas: bigint | null;
+  /** The price per gas the call runs at; absent: none (the node runs it for free). */
+  gasPrice?: bigint;
 }
 
 export type CallOutcome =
@@ -236,6 +238,7 @@ export class ViemEvmRpc implements EvmRpc {
         data: params.data,
         value: params.value,
         ...(params.gas != null ? { gas: params.gas } : {}),
+        ...(params.gasPrice != null ? { gasPrice: params.gasPrice } : {}),
         blockNumber: block,
       });
       return { ok: true, returnData: res.data ?? "0x" };
@@ -262,6 +265,8 @@ export class ViemEvmRpc implements EvmRpc {
         to: params.to ?? undefined,
         data: params.data,
         value: params.value,
+        ...(params.gas != null ? { gas: params.gas } : {}),
+        ...(params.gasPrice != null ? { gasPrice: params.gasPrice } : {}),
         blockNumber: block,
       });
     } catch {
@@ -279,6 +284,7 @@ export class ViemEvmRpc implements EvmRpc {
     };
     if (params.to) callObject.to = params.to;
     if (params.gas != null) callObject.gas = toHex(params.gas);
+    if (params.gasPrice != null) callObject.gasPrice = toHex(params.gasPrice);
     try {
       // debug_ methods are not in viem's typed RPC schema.
       const request = (this.traceClient ?? this.client).request as unknown as (args: {
