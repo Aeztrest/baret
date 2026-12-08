@@ -6,7 +6,7 @@ import type {
   FindingDraft,
   SourceStatus,
 } from "@baret/core";
-import { InvalidRequestError, parseCaip10, parseCaip19 } from "@baret/core";
+import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
 import { toTransaction } from "./decode.js";
 import type { NearHistory } from "./history.js";
 import type { IntentsClient } from "./intents.js";
@@ -1239,10 +1239,25 @@ function payment(a: Analysis, input: AdapterInput): void {
       rule: "core.x402.allowedMerchantOrigins",
     });
   }
-  const cap = x.caps.find((c) => c.asset === req.asset);
-  if (!cap) return;
   const amount = paid.amount > BigInt(req.amount) ? paid.amount : BigInt(req.amount);
   const fmt = (v: bigint) => units(v, decimals);
+  a.drafts.push(
+    ...merchantPinFindings(input.policy, {
+      origin,
+      sameOrigin: (pinned) => new URL(pinned).origin === origin,
+      network: input.chain.id,
+      // What actually leaves, not what the 402 says: the mismatch rules cover the gap.
+      payTo: paid.to,
+      asset: req.asset,
+      amount,
+      symbol,
+      format: fmt,
+      samePayee: (p, q) => p === q,
+      sameAsset: (p, q) => p === q,
+    }),
+  );
+  const cap = x.caps.find((c) => c.asset === req.asset);
+  if (!cap) return;
   if (cap.perTx !== null && amount > BigInt(cap.perTx)) {
     a.drafts.push({
       code: "X402_PER_TX_CAP_EXCEEDED",

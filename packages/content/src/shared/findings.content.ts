@@ -515,6 +515,22 @@ export const findings = {
     why: "The list stops an agent from paying anyone who answers with a 402. Every site not on it is blocked.",
     fix: "Add {origin} to your allowed sites if you trust it.",
   },
+  X402_PAYEE_NOT_PINNED: {
+    emitter: "policy-engine",
+    values: ["origin", "recipient"],
+    title: "Payee not pinned for this site",
+    body: "{origin} asked to be paid at {recipient}, which is not one of the accounts you pinned for it.",
+    why: "A hacked or hostile site can name any account in its payment request, and the request agrees with itself. Your pins are the only place the right account is written down.",
+    fix: "If {origin} really moved to {recipient}, confirm it with the site through another channel and add the account to its pins.",
+  },
+  X402_PRICE_ABOVE_PINNED: {
+    emitter: "policy-engine",
+    values: ["origin", "actual", "limit", "asset"],
+    title: "Above the price you pinned",
+    body: "{origin} asked for {actual} {asset}. You pinned its price at {limit} {asset} or less.",
+    why: "A site can raise its price in its own payment request at any time. Your pin caps what it can charge an agent, whatever the request says.",
+    fix: "Raise the pinned price for {origin} if the new price is expected.",
+  },
   X402_PER_TX_CAP_EXCEEDED: {
     emitter: "policy-engine",
     values: ["origin", "actual", "cap", "asset"],

@@ -49,6 +49,7 @@ const base = (name: PolicyTemplateName): GuardPolicy => {
         allowedAssets: [],
         allowedMerchantOrigins: [],
         caps: [],
+        merchants: [],
       },
     },
     evm: {

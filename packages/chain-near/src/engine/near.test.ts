@@ -1,5 +1,5 @@
 import { getChain } from "@baret/chains";
-import type { ChainConfig } from "@baret/core";
+import type { ChainConfig, GuardPolicy } from "@baret/core";
 import { describe, expect, it } from "vitest";
 import {
   createNearAdapter,
@@ -141,17 +141,24 @@ const adapter = (rpc = fakeRpc(), flagged = new Map<string, string>(), intents?:
 
 async function run(
   tx: unknown,
-  extra: Partial<{ payment: unknown; rpc: NearRpc; flagged: Map<string, string> }> = {},
+  extra: Partial<{
+    payment: unknown;
+    rpc: NearRpc;
+    flagged: Map<string, string>;
+    policy: (p: GuardPolicy) => void;
+  }> = {},
 ) {
   const { createPolicy } = await import("@baret/core");
   const { policyContext } = await import("@baret/chains");
+  const policy = createPolicy("balanced", policyContext(chain));
+  extra.policy?.(policy);
   const a = adapter(extra.rpc, extra.flagged);
   const request = a.requestSchema.parse({ kind: "transaction", tx });
   return a.analyze({
     chain,
     request,
     account: null,
-    policy: createPolicy("balanced", policyContext(chain)),
+    policy,
     payment: (extra.payment as never) ?? null,
     now: 1_800_000_000,
   });
@@ -861,6 +868,51 @@ describe("NEAR adapter", () => {
         { payment },
       );
       expect(codes(r).filter((c) => c.startsWith("X402_"))).toEqual([]);
+    });
+
+    it("blocks a self-consistent 402 to a payee or at a price the owner did not pin (TB.3)", async () => {
+      const payment = {
+        origin: "https://shop.example",
+        requirements: {
+          scheme: "exact",
+          network: "near:testnet",
+          payTo: "attacker.testnet",
+          asset: `near:testnet/nep141:${USDC}`,
+          amount: "3000000",
+        },
+        spendHistory: [],
+      };
+      const r = await run(
+        {
+          signerId: "alice.testnet",
+          receiverId: USDC,
+          actions: [
+            {
+              type: "FunctionCall",
+              methodName: "ft_transfer",
+              args: { receiver_id: "attacker.testnet", amount: "3000000" },
+              gas: "30000000000000",
+              deposit: "1",
+            },
+          ],
+        },
+        {
+          payment,
+          policy: (p) => {
+            p.core.x402.merchants = [
+              {
+                origin: "https://shop.example",
+                payTo: ["near:testnet:shop.testnet"],
+                maxPrice: [{ asset: `near:testnet/nep141:${USDC}`, max: "1000000" }],
+              },
+            ];
+          },
+        },
+      );
+      expect(codes(r).filter((c) => c.startsWith("X402_"))).toEqual([
+        "X402_PAYEE_NOT_PINNED",
+        "X402_PRICE_ABOVE_PINNED",
+      ]);
     });
 
     it("shows an NFT or multi-token leaving, and an NFT approval to a wallet", async () => {

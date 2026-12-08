@@ -2114,6 +2114,502 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "base-x402-pinned",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "x402 payment to the pinned payee at the pinned price",
+      "why": "TB.3: the owner pinned api.example-merchant.com to its payee and a 0.01 USDC price; a payment that keeps to both is not stopped by the pins.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "X402_PAYEE_NOT_PINNED",
+          "X402_PRICE_ABOVE_PINNED",
+          "X402_DESTINATION_MISMATCH",
+          "X402_AMOUNT_MISMATCH"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policy": {
+          "version": 2,
+          "core": {
+            "requireSuccessfulSimulation": true,
+            "allowWarnings": true,
+            "blockKnownMalicious": true,
+            "blockRiskyContracts": true,
+            "blockUnknownContractExposure": false,
+            "blockUnlimitedApprovals": true,
+            "blockAuthorityChanges": true,
+            "maxLossPercent": 50,
+            "minPostBalances": [
+              {
+                "asset": "eip155:8453/slip44:60",
+                "min": "1000000000000000"
+              }
+            ],
+            "minReputationTrust": "new",
+            "maxFee": null,
+            "compliance": {
+              "required": false,
+              "allowedCountries": [],
+              "minTier": null
+            },
+            "x402": {
+              "requireMemo": false,
+              "blockMismatch": true,
+              "allowedAssets": ["eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+              "allowedMerchantOrigins": [],
+              "caps": [
+                {
+                  "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "perTx": "5000000",
+                  "perHour": "25000000",
+                  "perDay": "100000000"
+                }
+              ],
+              "merchants": [
+                {
+                  "origin": "https://api.example-merchant.com",
+                  "payTo": ["eip155:8453:0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549"],
+                  "maxPrice": [
+                    {
+                      "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                      "max": "10000"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "evm": {
+            "blockSetApprovalForAll": true,
+            "blockPermit": true,
+            "blockSelfdestruct": true,
+            "blockDelegatecall": true,
+            "maxGas": 10000000
+          },
+          "stellar": {
+            "blockAccountMerge": true,
+            "blockTrustlineRemoval": false
+          },
+          "casper": {
+            "blockSessionCode": false
+          },
+          "near": {
+            "blockDeleteAccount": true,
+            "blockContractDeploy": true,
+            "blockIntentsMismatch": true
+          }
+        }
+      }
+    },
+    {
+      "id": "base-x402-unpinned-payee",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 402 and authorization agree on a payee the owner did not pin",
+      "why": "TB.3: a hacked merchant answers with its own payTo, and the agent signs exactly what the 402 asks, so no mismatch check fires. The owner's pin for the site names another account.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PAYEE_NOT_PINNED"],
+        "notCodes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d7d"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policy": {
+          "version": 2,
+          "core": {
+            "requireSuccessfulSimulation": true,
+            "allowWarnings": true,
+            "blockKnownMalicious": true,
+            "blockRiskyContracts": true,
+            "blockUnknownContractExposure": false,
+            "blockUnlimitedApprovals": true,
+            "blockAuthorityChanges": true,
+            "maxLossPercent": 50,
+            "minPostBalances": [
+              {
+                "asset": "eip155:8453/slip44:60",
+                "min": "1000000000000000"
+              }
+            ],
+            "minReputationTrust": "new",
+            "maxFee": null,
+            "compliance": {
+              "required": false,
+              "allowedCountries": [],
+              "minTier": null
+            },
+            "x402": {
+              "requireMemo": false,
+              "blockMismatch": true,
+              "allowedAssets": ["eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+              "allowedMerchantOrigins": [],
+              "caps": [
+                {
+                  "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "perTx": "5000000",
+                  "perHour": "25000000",
+                  "perDay": "100000000"
+                }
+              ],
+              "merchants": [
+                {
+                  "origin": "https://api.example-merchant.com",
+                  "payTo": ["eip155:8453:0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549"],
+                  "maxPrice": [
+                    {
+                      "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                      "max": "10000"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "evm": {
+            "blockSetApprovalForAll": true,
+            "blockPermit": true,
+            "blockSelfdestruct": true,
+            "blockDelegatecall": true,
+            "maxGas": 10000000
+          },
+          "stellar": {
+            "blockAccountMerge": true,
+            "blockTrustlineRemoval": false
+          },
+          "casper": {
+            "blockSessionCode": false
+          },
+          "near": {
+            "blockDeleteAccount": true,
+            "blockContractDeploy": true,
+            "blockIntentsMismatch": true
+          }
+        }
+      }
+    },
+    {
+      "id": "base-x402-price-above-pin",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 402 and authorization agree on 0.05 USDC, five times the pinned price",
+      "why": "TB.3: the merchant raises its own price inside the Balanced caps (5 USDC a payment) and the agent signs what the 402 asks. The owner pinned the site at 0.01 USDC.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PRICE_ABOVE_PINNED"],
+        "notCodes": ["X402_AMOUNT_MISMATCH", "X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "50000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e7e"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "50000"
+          },
+          "spendHistory": []
+        },
+        "policy": {
+          "version": 2,
+          "core": {
+            "requireSuccessfulSimulation": true,
+            "allowWarnings": true,
+            "blockKnownMalicious": true,
+            "blockRiskyContracts": true,
+            "blockUnknownContractExposure": false,
+            "blockUnlimitedApprovals": true,
+            "blockAuthorityChanges": true,
+            "maxLossPercent": 50,
+            "minPostBalances": [
+              {
+                "asset": "eip155:8453/slip44:60",
+                "min": "1000000000000000"
+              }
+            ],
+            "minReputationTrust": "new",
+            "maxFee": null,
+            "compliance": {
+              "required": false,
+              "allowedCountries": [],
+              "minTier": null
+            },
+            "x402": {
+              "requireMemo": false,
+              "blockMismatch": true,
+              "allowedAssets": ["eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"],
+              "allowedMerchantOrigins": [],
+              "caps": [
+                {
+                  "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                  "perTx": "5000000",
+                  "perHour": "25000000",
+                  "perDay": "100000000"
+                }
+              ],
+              "merchants": [
+                {
+                  "origin": "https://api.example-merchant.com",
+                  "payTo": ["eip155:8453:0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549"],
+                  "maxPrice": [
+                    {
+                      "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                      "max": "10000"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "evm": {
+            "blockSetApprovalForAll": true,
+            "blockPermit": true,
+            "blockSelfdestruct": true,
+            "blockDelegatecall": true,
+            "maxGas": 10000000
+          },
+          "stellar": {
+            "blockAccountMerge": true,
+            "blockTrustlineRemoval": false
+          },
+          "casper": {
+            "blockSessionCode": false
+          },
+          "near": {
+            "blockDeleteAccount": true,
+            "blockContractDeploy": true,
+            "blockIntentsMismatch": true
+          }
+        }
+      }
     }
   ]
 }
