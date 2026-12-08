@@ -33,19 +33,23 @@ export function looksAlike(a: Address, b: Address): boolean {
 
 /**
  * An address in the request that copies the look of another address: a
- * contract Baret vouches for, the user's own account, the payee of the
- * payment, or another address the same request names. Reported on the copy,
+ * contract Baret vouches for, the user's own account, an address the user
+ * paid lately (address poisoning, TP.19), the payee of the payment, or
+ * another address the same request names. Reported on the copy,
  * never on a listed contract. A wallet shows the first and last characters,
  * so the user cannot tell the two apart; Baret compares every character.
  */
 export const lookalike: Detector = (ctx) => {
   const known = trusted(ctx);
   const named = requestAddresses(ctx);
-  const references = [...new Set<Address>([...known, ctx.user, ...named])];
+  const pastPayees = new Set(ctx.history.pastPayees);
+  const marks = new Set(ctx.history.marks);
+  const references = [...new Set<Address>([...known, ctx.user, ...named, ...pastPayees])];
   const out: FindingDraft[] = [];
   const reported = new Set<string>();
   for (const suspect of named) {
-    if (known.has(suspect) || suspect === ctx.user) continue;
+    // An address the user really paid is the original, not the copy.
+    if (known.has(suspect) || suspect === ctx.user || pastPayees.has(suspect)) continue;
     for (const expected of references) {
       if (!looksAlike(suspect, expected)) continue;
       // Two unknown addresses that copy each other: one finding for the pair.
@@ -60,9 +64,13 @@ export const lookalike: Detector = (ctx) => {
             ? "known"
             : expected === ctx.user
               ? "self"
-              : expected === payee(ctx)
-                ? "payee"
-                : "request",
+              : pastPayees.has(expected)
+                ? "history"
+                : expected === payee(ctx)
+                  ? "payee"
+                  : "request",
+          // The copy already sits in the user's history without ever being paid: planted.
+          planted: marks.has(suspect),
         },
       });
     }

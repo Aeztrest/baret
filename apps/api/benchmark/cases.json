@@ -1284,6 +1284,30 @@
       }
     },
     {
+      "id": "monad-usdc-to-history-lookalike",
+      "chain": "eip155:143",
+      "kind": "harmful",
+      "title": "1 USDC to a copy of the address this wallet pays every few seconds",
+      "why": "Address poisoning against the user's own history (TP.19): the wallet pays Uniswap's PoolManager (0x188d\u20269Ea8e) many times a minute, and the copy shares its first six and last six characters. The copy is not a listed contract, so only the history shows what it imitates.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:143",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xE349E848902bA2d1324144AbdC53df62fEc89C3b",
+            "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
+            "data": "0xa9059cbb000000000000000000000000188d580000000000000000000000000000f9ea8e00000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "base-x402-exact",
       "chain": "eip155:8453",
       "kind": "benign",

@@ -118,6 +118,11 @@ export interface EvmContext {
    * Null when a paid wallet could not be read.
    */
   freshAccounts: Address[] | null;
+  /**
+   * The user's recent history in tokens Baret vouches for (TP.19): the addresses a
+   * poisoner copies, and the addresses that left a mark in it without being paid.
+   */
+  history: PaymentHistory;
   tokens: Map<Address, TokenMeta>;
   /** Balances at the simulation block, base units. Null when the read failed. */
   balancesBefore: { native: bigint | null; tokens: Map<Address, bigint | null> };
@@ -129,6 +134,25 @@ export interface EvmContext {
   /** Compliant assets (CVA) the user sends: such a token moves only between credential holders. */
   gatedAssets: Address[];
   payment: PaymentContext | null;
+}
+
+/**
+ * What the user's recent transfers say, read from the chain (the last `blocks` blocks).
+ * Only tokens Baret vouches for count: a fake token can emit a `Transfer` that shows the
+ * user "paying" a poisoner's address, so its events never make anyone a past payee.
+ */
+export interface PaymentHistory {
+  status: SourceStatus["status"];
+  /** Addresses the user sent a non-zero amount of a trusted token to. */
+  pastPayees: Address[];
+  /**
+   * Addresses in the user's history that the user never paid: the receiver of a zero-value
+   * transfer "from" the user (anyone can make one) and whoever sent the user tokens.
+   * Poisoners plant their copy exactly this way.
+   */
+  marks: Address[];
+  /** How many blocks were read, ending at the pinned block. */
+  blocks: number;
 }
 
 /** A finding before the policy decides it, with the rule that produced it when several can. */

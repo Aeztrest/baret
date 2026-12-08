@@ -69,7 +69,7 @@ Ported codes are unified across families (ADR-0006). Each code has one entry in 
 | contracts | `RISKY_CONTRACT_INTERACTION`, `UNKNOWN_CONTRACT_EXPOSURE`, `VALUE_KEPT_BY_UNKNOWN_CONTRACT` | all |
 | authority | `AUTHORITY_CHANGE` (`values.kind`) | Metropolis `OWNERSHIP_TRANSFER`, Stellar `SIGNER_CHANGE_DETECTED` / `THRESHOLD_CHANGE_DETECTED` |
 | reputation | `KNOWN_MALICIOUS_ADDRESS`, `REPUTATION_TRUST_BELOW_MINIMUM`, `REPUTATION_FRESH_ACCOUNT`, `REPUTATION_WHALE_COUNTERPARTY`, `REPUTATION_DATA_UNAVAILABLE` | Metropolis `NANSEN_*` (provider-neutral names) |
-| lookalike | `LOOKALIKE_ADDRESS` | Metropolis |
+| lookalike | `LOOKALIKE_ADDRESS` (listed contracts, the user, the payee, the request; on EVM also the user's recent payees, TP.19) | Metropolis |
 | complexity | `DEEP_CALL_NESTING`, `HIGH_OPERATION_COUNT`, `EXCESSIVE_FEE` | Metropolis `EXCESSIVE_GAS`, Stellar `EXCESSIVE_*_FEE` |
 | compliance | `COMPLIANCE_NO_CREDENTIAL`, `COMPLIANCE_EXPIRED`, `COMPLIANCE_TIER_INSUFFICIENT`, `COMPLIANCE_COUNTRY_DISALLOWED`, `COMPLIANCE_DATA_UNAVAILABLE` | Metropolis (Cleanverse) |
 | messages | `SIGNATURE_NOT_UNDERSTOOD`, `SIGNATURE_UNRECOGNISED` | Metropolis |

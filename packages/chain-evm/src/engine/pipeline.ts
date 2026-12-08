@@ -17,6 +17,7 @@ import type {
   EvmNetwork,
   FindingDraft,
   Lookup,
+  PaymentHistory,
   RegistryEntry,
   ReputationProfile,
   TokenMeta,
@@ -350,6 +351,12 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
         return sent === 0 && held === 0n;
       });
 
+  // The user's recent payees: an address that copies one is how poisoning steals (TP.19).
+  const history = await paymentHistory(rpc, knownNetwork, user, block, [
+    ...counterparties,
+    ...(payTo ? [payTo] : []),
+  ]);
+
   // 3. Reputation and identity.
   const reputationTargets = uniq([...counterparties, ...contracts]).slice(0, MAX_ADDRESSES);
   // The provider is asked about wallets only: contracts are deployed, not funded or
@@ -384,6 +391,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     counterparties,
     recipients,
     freshAccounts,
+    history,
     tokens,
     balancesBefore: {
       native: nativeBefore,
@@ -500,6 +508,48 @@ function allowances(ctx: EvmContext, symbols: Map<Address, string>): Allowance[]
   }));
 }
 
+/**
+ * Blocks of history asked for, ending at the pinned block: one `eth_getLogs` per side.
+ * 10 000 blocks is about 33 h on Ethereum and 5.5 h on Base; a node that serves fewer gets
+ * fewer (Monad's public RPC: 100 blocks, 40 s). Poisoning transfers follow the real one
+ * within minutes (USENIX 2025), so the recent window is where the copy is planted.
+ * Longer history needs an indexer.
+ */
+export const HISTORY_BLOCKS = 10_000n;
+
+async function paymentHistory(
+  rpc: EvmRpc,
+  network: EvmNetwork,
+  user: Address,
+  block: bigint,
+  named: Address[],
+): Promise<PaymentHistory> {
+  const trusted = uniq([network.usdcAddress, ...network.knownContracts]);
+  const known = new Set(trusted);
+  // Nothing to compare: the request names only contracts Baret vouches for.
+  if (trusted.length === 0 || !named.some((a) => !known.has(a) && a !== user)) {
+    return { status: "skipped", pastPayees: [], marks: [], blocks: 0 };
+  }
+  try {
+    const [out, into] = await Promise.all([
+      rpc.tokenTransfers(trusted, user, "from", block, HISTORY_BLOCKS),
+      rpc.tokenTransfers(trusted, user, "to", block, HISTORY_BLOCKS),
+    ]);
+    const sent = out.transfers;
+    const received = into.transfers;
+    const pastPayees = uniq(sent.filter((t) => t.value > 0n).map((t) => t.to));
+    const paid = new Set(pastPayees);
+    const marks = uniq([
+      ...sent.filter((t) => t.value === 0n).map((t) => t.to),
+      ...received.map((t) => t.from),
+    ]).filter((a) => !paid.has(a) && a !== user);
+    const blocks = Math.min(Number(out.blocks), Number(into.blocks));
+    return { status: "ok", pastPayees, marks, blocks };
+  } catch {
+    return { status: "unavailable", pastPayees: [], marks: [], blocks: 0 };
+  }
+}
+
 function sourceStatuses(
   ctx: EvmContext,
   sources: EvmSources,
@@ -519,5 +569,6 @@ function sourceStatuses(
       status: status(sources.registry !== null, ctx.registry, reputationUsed),
     },
     { name: "compliance", status: ctx.compliance.status },
+    { name: "payment-history", status: ctx.history.status },
   ];
 }

@@ -57,6 +57,7 @@ function ctx(over: Partial<EvmContext> = {}, policy?: GuardPolicy): EvmContext {
     contracts: [],
     codeless: [],
     freshAccounts: [],
+    history: { status: "skipped", pastPayees: [], marks: [], blocks: 0 },
     counterparties: [],
     recipients: [],
     tokens: new Map([[USDC, { symbol: "USDC", decimals: 6 }]]),
@@ -281,5 +282,44 @@ describe("unified codes", () => {
         details: { kind: "owner-transfer" },
       },
     ]);
+  });
+});
+
+describe("address poisoning against the user's history (TP.19)", () => {
+  // A payee the user really paid, and a copy ground to share its first and last characters.
+  const PAID = getAddress("0x7a250d5630b4cf539739df2c5dacb4c659f2488d");
+  const COPY = getAddress("0x7a25000000000000000000000000000000f2488d");
+  const sendTo = (to: Address) =>
+    ctx({
+      effects: { ...ctx().effects, transfers: [usdcOut(10_000_000n, to)] },
+      counterparties: [to],
+      recipients: [to],
+      codeless: [to],
+      history: { status: "ok", pastPayees: [PAID], marks: [], blocks: 10_000 },
+    });
+
+  it("names a copy of an address the user paid lately", () => {
+    const findings = runDetectors(sendTo(COPY)).filter((f) => f.code === "LOOKALIKE_ADDRESS");
+    expect(findings).toHaveLength(1);
+    expect(findings[0]?.values).toEqual({ address: COPY, expected: PAID });
+    expect(findings[0]?.details).toMatchObject({ imitates: "history", planted: false });
+  });
+
+  it("says when the copy was planted in the history without being paid", () => {
+    const c = sendTo(COPY);
+    c.history = { ...c.history, marks: [COPY] };
+    const finding = runDetectors(c).find((f) => f.code === "LOOKALIKE_ADDRESS");
+    expect(finding?.details).toMatchObject({ imitates: "history", planted: true });
+  });
+
+  it("does not flag the address the user really paid", () => {
+    expect(runDetectors(sendTo(PAID)).some((f) => f.code === "LOOKALIKE_ADDRESS")).toBe(false);
+  });
+
+  it("is never a pass when the history could not be read", () => {
+    const c = sendTo(COPY);
+    c.history = { status: "unavailable", pastPayees: [], marks: [], blocks: 0 };
+    const codes = runDetectors(c).map((f) => f.code);
+    expect(codes).toContain("COUNTERPARTY_HISTORY_UNAVAILABLE");
   });
 });
