@@ -1648,7 +1648,7 @@ describe("drainer techniques a wallet's own prompt lets through", () => {
     const r = await run(tx({ to: USDC_COPY, data: transferData(PEER, ONE_USDC) }), rpc);
     const f = r.findings.find((x) => x.code === "LOOKALIKE_ADDRESS");
     expect(f?.values).toEqual({ address: USDC_COPY, expected: USDC });
-    expect(f?.details).toEqual({ imitates: "known" });
+    expect(f?.details).toEqual({ imitates: "known", planted: false });
     expect(f?.blocking).toBe(true);
     expect(r.decision).toBe("blocked");
   });
@@ -1659,7 +1659,7 @@ describe("drainer techniques a wallet's own prompt lets through", () => {
     const r = await run(tx({ to: USER_COPY, value: ONE_MON.toString() }), rpc);
     const f = r.findings.find((x) => x.code === "LOOKALIKE_ADDRESS");
     expect(f?.values).toEqual({ address: USER_COPY, expected: USER });
-    expect(f?.details).toEqual({ imitates: "self" });
+    expect(f?.details).toEqual({ imitates: "self", planted: false });
     expect(r.decision).toBe("blocked");
   });
 
