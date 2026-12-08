@@ -40,7 +40,8 @@ export const reputation: Detector = (ctx) => {
 
   // Read from the chain itself, so it works without a provider; the provider's own fresh-wallet
   // answer, when there is one, is used instead below.
-  if (ctx.freshAccounts === null) {
+  // No look at the user's history means no poisoning check: never a pass (TP.19).
+  if (ctx.freshAccounts === null || ctx.history.status === "unavailable") {
     out.push({ code: "COUNTERPARTY_HISTORY_UNAVAILABLE", values: {} });
   }
   for (const address of ctx.freshAccounts ?? []) {

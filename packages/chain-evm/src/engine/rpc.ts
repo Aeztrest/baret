@@ -12,6 +12,7 @@ import {
   isAddress,
   type PublicClient,
   parseAbi,
+  parseAbiItem,
 } from "viem";
 
 /** Where and how to reach one EVM chain's nodes. */
@@ -100,7 +101,39 @@ export interface EvmRpc {
   factoryVaults(factory: Address, addresses: readonly Address[], block: bigint): Promise<Address[]>;
   /** A vault's `owner()`, at the head. Null when the address has none or the read failed. */
   vaultOwner(vault: Address): Promise<Address | null>;
+  /**
+   * ERC-20 `Transfer` events of `tokens` in which `account` is the sender (`side: "from"`) or
+   * the receiver (`"to"`), in at most `maxBlocks` blocks ending at `toBlock`. Nodes cap the
+   * range of one `eth_getLogs` differently (10 000 blocks on many, 100 on Monad's public RPC):
+   * a refused range is asked again ten times smaller, down to 100, and the range that worked
+   * is kept for the next call. `blocks` is the range actually read. Throws
+   * RpcUnavailableError when the node does not answer.
+   */
+  tokenTransfers(
+    tokens: readonly Address[],
+    account: Address,
+    side: "from" | "to",
+    toBlock: bigint,
+    maxBlocks: bigint,
+  ): Promise<{ transfers: TokenTransfer[]; blocks: bigint }>;
 }
+
+export interface TokenTransfer {
+  token: Address;
+  from: Address;
+  to: Address;
+  value: bigint;
+}
+
+/** The smallest log range asked for; a node that refuses it is down for this purpose. */
+const MIN_LOG_RANGE = 100n;
+
+/** How nodes say a log query spans too many blocks or results. */
+const RANGE_REFUSED = /range|too large|too many|exceed|limit|results/i;
+
+const TRANSFER_EVENT = parseAbiItem(
+  "event Transfer(address indexed from, address indexed to, uint256 value)",
+);
 
 const FACTORY_ABI = parseAbi(["function isVault(address vault) view returns (bool)"]);
 const OWNER_ABI = parseAbi(["function owner() view returns (address)"]);
@@ -364,5 +397,48 @@ export class ViemEvmRpc implements EvmRpc {
         .catch(() => null),
     ]);
     return { symbol, decimals };
+  }
+
+  /** The log range this node accepted last; learnt from refusals. */
+  private logRange: bigint | null = null;
+
+  async tokenTransfers(
+    tokens: readonly Address[],
+    account: Address,
+    side: "from" | "to",
+    toBlock: bigint,
+    maxBlocks: bigint,
+  ): Promise<{ transfers: TokenTransfer[]; blocks: bigint }> {
+    let range = this.logRange !== null && this.logRange < maxBlocks ? this.logRange : maxBlocks;
+    for (;;) {
+      const fromBlock = toBlock >= range ? toBlock - range + 1n : 0n;
+      try {
+        const logs = await this.client.getLogs({
+          address: [...tokens],
+          event: TRANSFER_EVENT,
+          args: side === "from" ? { from: account } : { to: account },
+          fromBlock,
+          toBlock,
+          strict: true,
+        });
+        this.logRange = range;
+        return {
+          blocks: toBlock - fromBlock + 1n,
+          transfers: logs.map((l) => ({
+            token: getAddress(l.address),
+            from: getAddress(l.args.from),
+            to: getAddress(l.args.to),
+            value: l.args.value,
+          })),
+        };
+      } catch (cause) {
+        const msg = cause instanceof BaseError ? `${cause.shortMessage} ${cause.details}` : "";
+        if (range > MIN_LOG_RANGE && RANGE_REFUSED.test(msg)) {
+          range = range / 10n > MIN_LOG_RANGE ? range / 10n : MIN_LOG_RANGE;
+          continue;
+        }
+        throw new RpcUnavailableError("eth_getLogs failed", { cause });
+      }
+    }
   }
 }

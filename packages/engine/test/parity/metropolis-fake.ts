@@ -199,6 +199,16 @@ export class FakeRpc implements EvmRpc {
   async erc20Meta(token: Address) {
     return this.meta.get(token) ?? { symbol: null, decimals: null };
   }
+  /** Metropolis had no history check: an empty history keeps its fixtures' answers. */
+  async tokenTransfers(
+    _t: readonly Address[],
+    _a: Address,
+    _s: "from" | "to",
+    _b: bigint,
+    max: bigint,
+  ) {
+    return { transfers: [], blocks: max };
+  }
 }
 
 /** Sources that answer "nothing known" for every address. */
