@@ -3,7 +3,7 @@
 Status: **planned**
 Last verified: 2026-11-07
 
-The single answer to "what are we building, for whom, and why". Architecture is in `docs/ARCHITECTURE.md`.
+The single answer to "what are we building, for whom, and why". Architecture is in `docs/ARCHITECTURE.md`. How Baret becomes best in its category, and in which order: `docs/STRATEGY.md`.
 
 ## 1. Problem
 
