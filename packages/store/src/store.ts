@@ -53,6 +53,7 @@ import {
   type UsageRow,
   usageOf,
 } from "./usage.js";
+import { type LedgerEntry, type LedgerView, ledgerView, recordPayment } from "./x402-ledger.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
 export class Store {
@@ -123,6 +124,20 @@ export class Store {
 
   lookupsOf(keyId: string, days: number, now: Date = new Date()): Promise<LookupRow[]> {
     return lookupsOf(this.sql, keyId, days, now);
+  }
+
+  /** One x402 payment Baret allowed for a managed key (ADR-0023); a retry is recorded once. */
+  recordPayment(entry: LedgerEntry): Promise<void> {
+    return recordPayment(this.sql, entry);
+  }
+
+  /** The key's last 24 hours of payments and whether it paid this payee before (ADR-0023). */
+  ledgerView(
+    keyId: string,
+    payee: { chain: string; payTo: string },
+    now: Date = new Date(),
+  ): Promise<LedgerView> {
+    return ledgerView(this.sql, keyId, payee, now);
   }
 
   /** One `/v1/analyze` call for the check log (TP.5). */

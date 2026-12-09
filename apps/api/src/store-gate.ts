@@ -1,6 +1,8 @@
 import type {
   ApiKeyOwner,
   CheckLogEntry,
+  LedgerEntry,
+  LedgerView,
   LookupRoute,
   LookupRow,
   Reputation,
@@ -26,6 +28,8 @@ type Inner = Pick<
   | "logCheck"
   | "monthUsage"
   | "reputationOf"
+  | "ledgerView"
+  | "recordPayment"
 >;
 
 interface Log {
@@ -121,6 +125,14 @@ export class StoreGate {
 
   reputationOf(chain: string, address: string): Promise<Reputation> {
     return Promise.resolve().then(() => this.inner().reputationOf(chain, address));
+  }
+
+  ledgerView(keyId: string, payee: { chain: string; payTo: string }): Promise<LedgerView> {
+    return Promise.resolve().then(() => this.inner().ledgerView(keyId, payee));
+  }
+
+  recordPayment(entry: LedgerEntry): Promise<void> {
+    return Promise.resolve().then(() => this.inner().recordPayment(entry));
   }
 
   /**

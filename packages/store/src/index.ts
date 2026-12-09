@@ -53,3 +53,4 @@ export {
   usageRow,
   utcDay,
 } from "./usage.js";
+export type { LedgerEntry, LedgerView } from "./x402-ledger.js";

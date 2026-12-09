@@ -1,5 +1,6 @@
 import { getChain } from "@baret/chains";
 import {
+  type AdapterInput,
   type AdapterResult,
   type ChainConfig,
   ChainUnavailableError,
@@ -18,7 +19,7 @@ const MONAD = getChain("eip155:10143") as ChainConfig;
 const USER = "0x00000000000000000000000000000000000000a1";
 
 /** An adapter that answers whatever the test sets, so the HTTP layer is tested alone. */
-function fakeAdapter(answer: () => Promise<AdapterResult>): EngineAdapter {
+function fakeAdapter(answer: (input: AdapterInput) => Promise<AdapterResult>): EngineAdapter {
   return {
     family: "evm",
     version: "test",
@@ -44,7 +45,7 @@ afterEach(async () => {
 });
 
 async function start(
-  answer: () => Promise<AdapterResult> = async () => clean,
+  answer: (input: AdapterInput) => Promise<AdapterResult> = async () => clean,
   apiKeys: string[] = [],
   store: ApiDeps["store"] = null,
   rateLimitPerMinute = 1000,
@@ -82,6 +83,8 @@ const noKeys = {
   logCheck: unused,
   monthUsage: unused,
   reputationOf: unused,
+  ledgerView: unused,
+  recordPayment: unused,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
@@ -350,5 +353,151 @@ describe("loadConfig", () => {
     const url = "postgresql://baret:pw@db.internal:5432/baret";
     expect(loadConfig({ DATABASE_URL: url }).databaseUrl).toBe(url);
     expect(() => loadConfig({ DATABASE_URL: "mysql://x" })).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe("x402 ledger of a managed key (ADR-0023)", () => {
+  const PAYEE = "0x00000000000000000000000000000000000000B2";
+  const USDC = "eip155:10143/erc20:0x534b2f3A21130d7a60830c2Df862319e593943A3";
+  const paying = (extra: Record<string, unknown> = {}) => ({
+    chain: "eip155:10143",
+    request: { kind: "call", tx: { from: USER, to: USER, data: "0x", value: "0" } },
+    payment: {
+      origin: "https://shop.example/x",
+      requirements: {
+        scheme: "exact",
+        network: "eip155:10143",
+        payTo: PAYEE,
+        asset: USDC,
+        amount: "10000",
+      },
+      // What a compromised agent sends: nothing spent.
+      spendHistory: [],
+    },
+    ...extra,
+  });
+  type Entry = Parameters<NonNullable<ApiDeps["store"]>["recordPayment"]>[0];
+
+  function ledgerStore(over: Partial<NonNullable<ApiDeps["store"]>> = {}) {
+    const rows: Entry[] = [];
+    const store = {
+      ...keyStore,
+      countCheck: async () => {},
+      ledgerView: async (_k: string, p: { chain: string; payTo: string }) => ({
+        spent: rows.map((r) => ({ asset: r.asset, amount: r.amount, timestamp: 1_799_999_000 })),
+        paidBefore: rows.some(
+          (r) => r.chain === p.chain && r.payTo.toLowerCase() === p.payTo.toLowerCase(),
+        ),
+      }),
+      recordPayment: async (e: Entry) => {
+        if (!rows.some((r) => r.paymentHash === e.paymentHash)) rows.push(e);
+      },
+      ...over,
+    };
+    return { store, rows };
+  }
+  const post = (a: FastifyInstance, body: object, key = MANAGED) =>
+    a.inject({ method: "POST", url: "/v1/analyze", payload: body, headers: { "x-api-key": key } });
+
+  it("judges with Baret's history, warns on a first payee, and records an allowed payment once", async () => {
+    const seen: unknown[] = [];
+    const { store, rows } = ledgerStore();
+    const a = await start(
+      async (input) => {
+        seen.push((input as { payment: { spendHistory?: unknown } }).payment.spendHistory);
+        return clean;
+      },
+      [],
+      store,
+    );
+    const first = await post(a, paying());
+    expect(first.statusCode).toBe(200);
+    expect(first.json().decision).toBe("caution");
+    expect(first.json().findings.map((f: { code: string }) => f.code)).toEqual(["X402_NEW_PAYEE"]);
+    expect(first.json().sources).toContainEqual({ name: "payment-ledger", status: "ok" });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      payTo: PAYEE,
+      amount: "10000",
+      origin: "https://shop.example",
+      decision: "caution",
+    });
+
+    const again = await post(a, paying());
+    expect(again.json().decision).toBe("safe");
+    expect(rows).toHaveLength(1); // the same request is one payment
+    expect(seen[1]).toEqual([{ asset: USDC, amount: "10000", timestamp: 1_799_999_000 }]);
+  });
+
+  it("does not record a blocked payment", async () => {
+    const { store, rows } = ledgerStore();
+    const a = await start(
+      async () => ({
+        ...clean,
+        drafts: [{ code: "KNOWN_MALICIOUS_ADDRESS", values: { address: PAYEE } }],
+      }),
+      [],
+      store,
+    );
+    expect((await post(a, paying())).json().decision).toBe("blocked");
+    expect(rows).toHaveLength(0);
+  });
+
+  it("treats an unreadable ledger as no history and a new payee", async () => {
+    const seen: unknown[] = [];
+    const { store } = ledgerStore({
+      ledgerView: async () => {
+        throw new Error("connection refused");
+      },
+    });
+    const a = await start(
+      async (input) => {
+        seen.push(input.payment);
+        return clean;
+      },
+      [],
+      store,
+    );
+    const res = await post(a, paying());
+    expect(res.json().sources).toContainEqual({ name: "payment-ledger", status: "unavailable" });
+    expect(res.json().findings.map((f: { code: string }) => f.code)).toContain("X402_NEW_PAYEE");
+    expect(seen[0]).not.toHaveProperty("spendHistory");
+  });
+
+  it("gives no verdict when an allowed payment cannot be recorded", async () => {
+    const { store } = ledgerStore({
+      recordPayment: async () => {
+        throw new Error("disk full");
+      },
+    });
+    const res = await post(await start(undefined, [], store), paying());
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("store_unavailable");
+  });
+
+  it("does not warn on a payee the owner pinned for the site", async () => {
+    const { createPolicy } = await import("@baret/core");
+    const { policyContext } = await import("@baret/chains");
+    const policy = createPolicy("balanced", policyContext(MONAD));
+    policy.core.x402.merchants = [
+      {
+        origin: "https://shop.example",
+        payTo: [`eip155:10143:${PAYEE.toLowerCase()}`],
+        maxPrice: [],
+      },
+    ];
+    const { store } = ledgerStore();
+    const res = await post(await start(undefined, [], store), paying({ policy }));
+    expect(res.json().findings).toEqual([]);
+  });
+
+  it("leaves owner keys stateless, with the caller's history", async () => {
+    const { store, rows } = ledgerStore();
+    const res = await post(await start(undefined, ["k1"], store), paying(), "k1");
+    expect(res.json().decision).toBe("safe");
+    expect(res.json().sources).not.toContainEqual(
+      expect.objectContaining({ name: "payment-ledger" }),
+    );
+    expect(rows).toHaveLength(0);
   });
 });
