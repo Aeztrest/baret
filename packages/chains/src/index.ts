@@ -15,6 +15,7 @@ import nearTestnet from "../chains/near-testnet.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
+import ofacSdn from "../reported/ofac-sdn.json" with { type: "json" };
 
 /**
  * The registry of supported chains and of Baret's contract deployments (ADR-0003, rule 5
@@ -71,6 +72,41 @@ export const deploymentsSchema = z
   })
   .strict();
 
+/**
+ * A public list of addresses Baret blocks on every chain of a family (TB.2), rebuilt whole
+ * by `tooling/reported-refresh.mjs`. Only sources whose licence lets the list sit in this
+ * repository are kept here.
+ */
+export const reportedListSchema = z
+  .object({
+    id: z.string().regex(/^[a-z0-9-]+$/),
+    name: z.string().min(1),
+    url: z.url(),
+    licence: z.string().min(1),
+    family: z.enum(["evm", "near", "stellar", "casper"]),
+    /** The registry reasonCode every entry carries. */
+    reasonCode: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
+    /** The source's own publication date, and the day Baret fetched it. */
+    published: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    fetchedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    entries: z
+      .array(
+        z
+          .object({
+            address: z.string().min(1),
+            sdnUid: z.number().int().positive().optional(),
+            name: z.string(),
+            programs: z.array(z.string()),
+            coins: z.array(z.string()),
+          })
+          .strict(),
+      )
+      .min(1),
+  })
+  .strict();
+
+export type ReportedList = z.infer<typeof reportedListSchema>;
+
 export type DeployedContract = z.infer<typeof deployedContractSchema>;
 export type ShowcaseEntry = z.infer<typeof showcaseEntrySchema>;
 export type Deployments = z.infer<typeof deploymentsSchema>;
@@ -84,6 +120,9 @@ const RAW_DEPLOYMENTS: unknown[] = [
 
 export const CHAINS: readonly ChainConfig[] = RAW_CHAINS.map((c) => chainConfigSchema.parse(c));
 const DEPLOYMENTS: readonly Deployments[] = RAW_DEPLOYMENTS.map((d) => deploymentsSchema.parse(d));
+export const REPORTED_LISTS: readonly ReportedList[] = [ofacSdn].map((l) =>
+  reportedListSchema.parse(l),
+);
 
 const byId = new Map(CHAINS.map((c) => [c.id, c]));
 const deploymentsById = new Map(DEPLOYMENTS.map((d) => [d.chain, d]));
@@ -117,6 +156,24 @@ export function knownAddresses(chain: Caip2): string[] {
     .filter((e) => e.listed)
     .map((e) => e.address);
   return [...own, ...demo];
+}
+
+/**
+ * The addresses Baret's reported list blocks on a chain (ADR-0021): the showcase entries
+ * marked `reported`, then every public list for the chain's family (TB.2). Address → reason
+ * code; an address on two lists keeps the first reason.
+ */
+export function reportedAddresses(chain: Caip2): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of Object.values(getShowcase(chain))) {
+    if (e.reported) out.set(e.address, e.reportedAs ?? "REPORTED");
+  }
+  const family = getChain(chain)?.family;
+  for (const list of REPORTED_LISTS) {
+    if (list.family !== family) continue;
+    for (const e of list.entries) if (!out.has(e.address)) out.set(e.address, list.reasonCode);
+  }
+  return out;
 }
 
 /**

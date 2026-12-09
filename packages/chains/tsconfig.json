@@ -8,6 +8,6 @@
     "noEmit": false,
     "emitDeclarationOnly": true
   },
-  "include": ["src", "chains/*.json", "deployments/*.json"],
+  "include": ["src", "chains/*.json", "deployments/*.json", "reported/*.json"],
   "references": [{ "path": "../core" }]
 }

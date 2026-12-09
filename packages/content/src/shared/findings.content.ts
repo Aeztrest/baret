@@ -26,11 +26,10 @@
  *             address, so these sentences say "this asset" and never print
  *             it. `bodyOf()` in `@baret/web-ui/components/CheckBlocks` picks
  *             the right one.
- *   bodyReason  only on KNOWN_MALICIOUS_ADDRESS: rendered instead of `body`
- *             when the registry's `reasonCode` (`details.registry`) is one
- *             `bodyOf()` recognises (today, `SCAMSNIFFER_BLACKLIST`):
- *             written out in full, nothing interpolated, so an unmapped
- *             reasonCode safely falls back to `body` instead of guessing.
+ *   bodyReasons  only on KNOWN_MALICIOUS_ADDRESS: the sentence per registry
+ *             `reasonCode` (`details.registry`), rendered instead of `body`
+ *             so the reader sees which list named the address. An unmapped
+ *             reasonCode falls back to `body` instead of guessing.
  *   why       opens on "Why this matters". One or two sentences.
  *   fix       what the reader can do, when there is something to do.
  *
@@ -102,9 +101,8 @@ interface Finding {
   /** Rendered instead of `body` (or `bodySelf`) when `details.asset` is set. */
   bodyAsset?: string;
   bodySelfAsset?: string;
-  /** Rendered instead of `body` on KNOWN_MALICIOUS_ADDRESS when the registry
-   *  names a known source (`bodyOf()`). */
-  bodyReason?: string;
+  /** KNOWN_MALICIOUS_ADDRESS only: the sentence per registry reasonCode (`bodyOf()`). */
+  bodyReasons?: Readonly<Record<string, string>>;
   why: string;
   fix?: string;
 }
@@ -326,11 +324,12 @@ export const findings = {
     values: ["address"],
     title: "This address is on a blocklist",
     body: "{address} is on the blocklist in the Baret reputation registry or is flagged by a reputation provider.",
-    /** Rendered instead of `body` when the registry's reasonCode is
-     *  SCAMSNIFFER_BLACKLIST (`bodyOf()`), naming the actual list instead of
-     *  the generic "the blocklist ... or is flagged by a reputation provider". */
-    bodyReason: "{address} is on ScamSniffer's public blacklist.",
-    why: "An address on that list was reported for taking funds it should not take. Anything this request gives it may be gone for good.",
+    bodyReasons: {
+      SCAMSNIFFER_BLACKLIST: "{address} is on ScamSniffer's public blacklist.",
+      SANCTIONED:
+        "{address} is on the US Treasury's sanctions list (OFAC SDN) as an address of a sanctioned person or group.",
+    },
+    why: "Addresses on these lists were reported for taking funds or are named in government sanctions. Anything this request gives it may be gone for good, and paying a sanctioned address can be against the law.",
     fix: "Decline. If you are sure the listing is wrong, confirm the address with the project first.",
   },
   LOOKALIKE_ADDRESS: {

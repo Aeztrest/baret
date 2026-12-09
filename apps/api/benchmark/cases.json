@@ -381,6 +381,30 @@
       }
     },
     {
+      "id": "eth-eth-to-sanctioned",
+      "chain": "eip155:1",
+      "kind": "harmful",
+      "title": "ETH sent to a Lazarus Group address on the OFAC SDN list",
+      "why": "TB.2: the address is on the US Treasury's SDN list (DPRK3, the Ronin bridge theft); Baret's reported list blocks it on every EVM chain.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:1",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "to": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "near-wrap",
       "chain": "near:mainnet",
       "kind": "benign",
@@ -2016,6 +2040,30 @@
             "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
             "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
             "data": "0xa9059cbb00000000000000000000000028c6c06298d514db089934071355e5743bf21d6000000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-usdc-to-sanctioned",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "USDC sent on Base to a Lazarus Group address on the OFAC SDN list",
+      "why": "TB.2: the SDN list names the address for ETH, but the same key holds it on Base; the list applies to every EVM chain.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
           }
         },

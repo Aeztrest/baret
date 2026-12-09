@@ -10,6 +10,8 @@ import {
   getShowcase,
   knownAddresses,
   policyContext,
+  REPORTED_LISTS,
+  reportedAddresses,
   wellKnownContracts,
 } from "./index.js";
 
@@ -113,5 +115,18 @@ describe("deployments", () => {
   it("has the NEAR mainnet demo vault and blocklist (ADR-0014), known to the engine", () => {
     expect(knownAddresses("near:mainnet")).toEqual(["vault.baret.near", "blocklist.baret.near"]);
     expect(getShowcase("near:mainnet").DemoShop?.address).toBe("shop.baret.near");
+  });
+
+  it("blocks the OFAC SDN addresses on every EVM chain, and nowhere else (TB.2)", () => {
+    const ofac = REPORTED_LISTS.find((l) => l.id === "ofac-sdn");
+    expect(ofac?.entries.length).toBeGreaterThan(50);
+    const first = ofac?.entries[0]?.address as string;
+    expect(first).toMatch(/^0x[0-9a-f]{40}$/);
+    for (const id of ["eip155:1", "eip155:8453", "eip155:143"]) {
+      expect(reportedAddresses(id).get(first), id).toBe("SANCTIONED");
+    }
+    expect(reportedAddresses("near:mainnet").has(first)).toBe(false);
+    // Showcase reports keep their own reason.
+    expect([...reportedAddresses("near:mainnet").values()]).not.toContain("SANCTIONED");
   });
 });
