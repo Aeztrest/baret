@@ -24,6 +24,7 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 | `docs/architecture/engine.md` | Analysis pipeline, effects model, detectors, policy, verdict |
 | `docs/architecture/chain-adapters.md` | The adapter interfaces and the checklist for adding a chain or family |
 | `docs/architecture/api.md` | HTTP routes, auth, limits, errors, MCP |
+| `docs/architecture/benchmark.md` | Baret Bench: cases, labelling rules, held-out set, scoring, limits |
 | `docs/architecture/frontend.md` | Extension, web app, shared UI and content |
 | `docs/architecture/sdk.md` | `@baret/guard`, `@baret/agent-kit`, publishing |
 | `docs/architecture/x402.md` | x402 buyer and seller sides, per family |
@@ -59,7 +60,7 @@ When you change a path on the left, update the docs on the right in the same com
 | `packages/providers/**` | `docs/architecture/providers.md`, `docs/operations/environments.md` |
 | `packages/guard/**`, `packages/agent-kit/**` | `docs/architecture/sdk.md`, the package README, `CHANGELOG` via changeset |
 | `packages/wallet-core/**`, `packages/ui/**`, `packages/web-ui/**`, `packages/routes/**`, `packages/content/**` | `docs/architecture/frontend.md` |
-| `apps/api/**` | `docs/architecture/api.md`; env → `docs/operations/environments.md` |
+| `apps/api/**` | `docs/architecture/api.md`; benchmark (`apps/api/benchmark/`, `apps/api/src/benchmark*.ts`) → `docs/architecture/benchmark.md`; env → `docs/operations/environments.md` |
 | `apps/extension/**`, `apps/web/**` | `docs/architecture/frontend.md` |
 | `contracts/**` | `docs/architecture/contracts.md`, `docs/chains/<family>.md` |
 | `.github/**`, `render.yaml`, `**/vercel.json` | `docs/operations/ci-cd.md`, `docs/operations/deployment.md` |

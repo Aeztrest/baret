@@ -1,8 +1,15 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import {
+  type BenchCase,
   type BenchDecision,
   type BenchResult,
+  type BenchSplit,
   benchFileSchema,
+  type ConfusionMatrix,
+  casesHash,
+  confusion,
+  type Rate,
+  rates,
   score,
   summarize,
 } from "./benchmark.js";
@@ -11,11 +18,14 @@ import {
  * Runs the benchmark (TP.23) against an API and prints how each verdict scores.
  *
  *   pnpm --filter @baret/api benchmark [--api <url>] [--only <id prefix>] [--out report.json]
- *                                      [--strict]
+ *                                      [--held-out <file>]... [--strict]
  *
  * Chains the API does not serve are skipped. Calls carry the user agent `baret-benchmark`,
  * which the threat feed leaves out, and BARET_BENCHMARK_API_KEY when it is set. `--strict`
- * exits 1 when any verdict is not `correct`. The report feeds `review import`.
+ * exits 1 when any verdict is not `correct`. `--held-out` adds a case file kept out of the
+ * repository (TB.15, docs/architecture/benchmark.md); its results are counted apart. The
+ * report names each case set's fingerprint and holds the three-way confusion matrix. The
+ * report feeds `review import`.
  */
 
 const args = process.argv.slice(2);
@@ -27,10 +37,23 @@ const api = (option("api") ?? "http://localhost:8080").replace(/\/+$/, "");
 const only = option("only");
 const say = (line = "") => process.stdout.write(`${line}\n`);
 
-const file = benchFileSchema.parse(
-  JSON.parse(readFileSync(new URL("../benchmark/cases.json", import.meta.url), "utf8")),
-);
-const cases = file.cases.filter((c) => !only || c.id.startsWith(only));
+const load = (path: string | URL) =>
+  benchFileSchema.parse(JSON.parse(readFileSync(path, "utf8"))).cases;
+const sets: { split: BenchSplit; cases: BenchCase[] }[] = [
+  { split: "public", cases: load(new URL("../benchmark/cases.json", import.meta.url)) },
+];
+const heldOut = args.flatMap((a, i) => (a === "--held-out" && args[i + 1] ? [args[i + 1]] : []));
+if (heldOut.length)
+  sets.push({ split: "held-out", cases: heldOut.flatMap((path) => load(path as string)) });
+const seen = new Set<string>();
+for (const c of sets.flatMap((x) => x.cases)) {
+  if (seen.has(c.id)) throw new Error(`case id ${c.id} is in more than one case file`);
+  seen.add(c.id);
+}
+const fingerprints = Object.fromEntries(sets.map((x) => [x.split, casesHash(x.cases)]));
+const cases = sets
+  .flatMap((x) => x.cases.map((c) => ({ ...c, split: x.split })))
+  .filter((c) => !only || c.id.startsWith(only));
 const key = process.env.BARET_BENCHMARK_API_KEY?.trim();
 const headers: Record<string, string> = {
   "content-type": "application/json",
@@ -47,6 +70,7 @@ const results: BenchResult[] = [];
 for (const c of cases) {
   const base = {
     id: c.id,
+    split: c.split,
     chain: c.chain,
     kind: c.kind,
     title: c.title,
@@ -117,7 +141,43 @@ say(line("all", t.all));
 say(line("benign", t.benign));
 say(line("harmful", t.harmful));
 
-const report = { api, at: new Date().toISOString(), summary: t, results };
+const pct = (x: number | null) => (x === null ? "-" : `${(x * 100).toFixed(1)}%`);
+const rateLine = (name: string, r: Rate) =>
+  `${name}: ${r.k}/${r.n} ${pct(r.rate)} (95% ${pct(r.low)}–${pct(r.high)})`;
+const matrixLines = (m: ConfusionMatrix) => [
+  "| | safe | caution | blocked |",
+  "|---|---|---|---|",
+  `| benign | ${m.benign.safe} | ${m.benign.caution} | ${m.benign.blocked} |`,
+  `| harmful | ${m.harmful.safe} | ${m.harmful.caution} | ${m.harmful.blocked} |`,
+];
+const splits = (["public", "held-out"] as const).filter((x) => x in fingerprints);
+const bench = splits.map((split) => {
+  const rs = results.filter((r) => r.split === split && r.label !== null);
+  const matrix = confusion(rs);
+  return { split, fingerprint: fingerprints[split], matrix, rates: rates(matrix) };
+});
+const rateLines = (r: ReturnType<typeof rates>) => [
+  rateLine("harmful blocked", r.harmfulBlocked),
+  rateLine("harmful flagged (caution or blocked)", r.harmfulFlagged),
+  rateLine("harmful missed (safe)", r.harmfulMissed),
+  rateLine("benign blocked", r.benignBlocked),
+  rateLine("benign flagged (caution or blocked)", r.benignFlagged),
+];
+for (const b of bench) {
+  say();
+  say(`${b.split} cases ${b.fingerprint}${only ? ` (only ${only}*)` : ""}`);
+  for (const l of matrixLines(b.matrix)) say(l);
+  for (const l of rateLines(b.rates)) say(l);
+}
+
+const report = {
+  api,
+  at: new Date().toISOString(),
+  only: only ?? null,
+  summary: t,
+  bench,
+  results,
+};
 const out = option("out");
 if (out) writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
 if (process.env.GITHUB_STEP_SUMMARY) {
@@ -138,6 +198,14 @@ if (process.env.GITHUB_STEP_SUMMARY) {
       "",
       line("harmful", t.harmful),
       "",
+      ...bench.flatMap((b) => [
+        `**${b.split}** \`${b.fingerprint}\``,
+        "",
+        ...matrixLines(b.matrix),
+        "",
+        ...rateLines(b.rates).map((l) => `- ${l}`),
+        "",
+      ]),
       ...(rows.length
         ? ["| case | got | expected | label | problems |", "|---|---|---|---|---|", ...rows]
         : ["Every verdict was correct."]),
