@@ -20,7 +20,22 @@
       "name": "Permit2",
       "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
       "source": "docs.monad.xyz/developer-essentials/network-information (canonical contracts)",
-      "checkedOnChain": "2026-12-07"
+      "checkedOnChain": "2026-12-07",
+      "role": "permit2"
+    },
+    {
+      "name": "x402 exact Permit2 proxy",
+      "address": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+      "source": "github.com/coinbase/x402 specs/schemes/exact/scheme_exact_evm.md; PERMIT2() and WITNESS_TYPE_STRING read on chain",
+      "checkedOnChain": "2026-12-09",
+      "role": "x402-exact-permit2-proxy"
+    },
+    {
+      "name": "x402 upto Permit2 proxy",
+      "address": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+      "source": "github.com/coinbase/x402 specs/schemes/upto/scheme_upto_evm.md; PERMIT2() and WITNESS_TYPE_STRING read on chain",
+      "checkedOnChain": "2026-12-09",
+      "role": "x402-upto-permit2-proxy"
     },
     {
       "name": "Multicall3",

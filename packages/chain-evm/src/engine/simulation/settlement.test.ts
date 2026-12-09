@@ -112,3 +112,53 @@ describe("whether an x402 authorization could settle", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("whether an x402 payment signed through Permit2 could settle (TB.3b)", () => {
+  const PERMIT2 = getAddress("0x000000000022D473030F116dDEE9F6B43aC78BA3");
+  const BITMAP = parseAbi([
+    "function nonceBitmap(address owner, uint256 wordPos) view returns (uint256)",
+  ]);
+  const nonce = 0x1_05n; // word 1, bit 5
+  const viaPermit2 = (deadline = BigInt(NOW + 600)): EvmEffects =>
+    ({
+      ...effects(),
+      x402Permit2: { scheme: "exact", deadline, validAfter: 0n, nonce, facilitator: null },
+    }) as EvmEffects;
+  const signed = {
+    signer: PAYER,
+    domain: { name: "Permit2", chainId: 8453, verifyingContract: PERMIT2 },
+    types: {},
+    primaryType: "PermitWitnessTransferFrom",
+    message: {},
+  } as TypedDataRequest;
+  const node = (bitmap: bigint) => {
+    const calls: CallParams[] = [];
+    const rpc = {
+      async call(p: CallParams): Promise<CallOutcome> {
+        calls.push(p);
+        if (p.to === PERMIT2)
+          return { ok: true, returnData: `0x${bitmap.toString(16).padStart(64, "0")}` };
+        return { ok: true, returnData: word(true) };
+      },
+    } as unknown as EvmRpc;
+    return { rpc, calls };
+  };
+
+  it("reads the nonce's bit in Permit2's bitmap", async () => {
+    const free = node(1n << 4n);
+    expect(await checkSettlement(signed, viaPermit2(), PAYER, free.rpc, 1n, NOW)).toBeNull();
+    const asked = free.calls.find((c) => c.to === PERMIT2);
+    expect(decodeFunctionData({ abi: BITMAP, data: asked?.data as Hex }).args).toEqual([PAYER, 1n]);
+    const used = node(1n << 5n);
+    expect((await checkSettlement(signed, viaPermit2(), PAYER, used.rpc, 1n, NOW))?.reason).toBe(
+      "nonce-used",
+    );
+  });
+
+  it("uses the permit's deadline", async () => {
+    const { rpc } = node(0n);
+    expect(
+      (await checkSettlement(signed, viaPermit2(BigInt(NOW)), PAYER, rpc, 1n, NOW))?.reason,
+    ).toBe("expired");
+  });
+});

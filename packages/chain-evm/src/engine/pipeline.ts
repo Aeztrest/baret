@@ -32,6 +32,7 @@ import {
   effectsFromTrace,
   effectsFromTypedData,
   namesAnotherChain,
+  x402Permit2Contracts,
 } from "./analysis/effects.js";
 import { tokenMeta, unknownToken } from "./analysis/format.js";
 import { messageText } from "./analysis/message.js";
@@ -265,7 +266,11 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
       };
     } else {
       user = getAddress(typedData.signer);
-      effects = effectsFromTypedData(typedData, network.chainId);
+      effects = effectsFromTypedData(
+        typedData,
+        network.chainId,
+        x402Permit2Contracts(network.chain),
+      );
       settlement = await checkSettlement(typedData, effects, user, rpc, block, input.now);
     }
   }

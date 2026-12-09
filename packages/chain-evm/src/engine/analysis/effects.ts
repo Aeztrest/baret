@@ -1,3 +1,4 @@
+import type { ChainConfig } from "@baret/core";
 import { type Address, getAddress, type Hex, isAddress, zeroAddress } from "viem";
 import type { TypedDataRequest } from "../request.js";
 import {
@@ -70,7 +71,47 @@ export interface EvmEffects {
   signature?: SignatureReading;
   /** Typed data only: a marketplace order the message places. */
   order?: OrderEffect;
+  /** Typed data only: an x402 payment signed through Permit2 (TB.3b). */
+  x402Permit2?: X402Permit2Payment;
 }
+
+/**
+ * An x402 payment signed as a Permit2 `PermitWitnessTransferFrom` whose spender is one of
+ * the x402 proxies: the proxy can only send `permitted.amount` (exact) or up to it (upto)
+ * to `witness.to`, so the signature is a payment, not an allowance.
+ */
+export interface X402Permit2Payment {
+  scheme: "exact" | "upto";
+  deadline: bigint;
+  validAfter: bigint;
+  nonce: bigint;
+  /** upto only: the one facilitator allowed to settle. */
+  facilitator: Address | null;
+}
+
+/** The chain's Permit2 and x402 proxies, from its `wellKnown` roles; null when it has none. */
+export interface X402Permit2Contracts {
+  permit2: Address;
+  proxies: ReadonlyMap<Address, X402Permit2Payment["scheme"]>;
+}
+
+export function x402Permit2Contracts(chain: ChainConfig): X402Permit2Contracts | null {
+  const permit2 = chain.wellKnown?.find((w) => w.role === "permit2");
+  if (!permit2 || !isAddress(permit2.address)) return null;
+  const proxies = new Map<Address, X402Permit2Payment["scheme"]>();
+  for (const w of chain.wellKnown ?? []) {
+    if (!isAddress(w.address)) continue;
+    if (w.role === "x402-exact-permit2-proxy") proxies.set(getAddress(w.address), "exact");
+    if (w.role === "x402-upto-permit2-proxy") proxies.set(getAddress(w.address), "upto");
+  }
+  return { permit2: getAddress(permit2.address), proxies };
+}
+
+/** The witness each proxy hashes (its WITNESS_TYPE_STRING, read on chain 2026-12-09). */
+const X402_WITNESS: Record<X402Permit2Payment["scheme"], string> = {
+  exact: "to:address,validAfter:uint256",
+  upto: "to:address,facilitator:address,validAfter:uint256",
+};
 
 const NATIVE_VALUE_CALLS = new Set(["CALL", "CREATE", "CREATE2", "SELFDESTRUCT"]);
 
@@ -425,7 +466,11 @@ function bearsValue(t: TypedDataRequest, user: Address): boolean {
  * token, an amount that is not a number), is `unread`. A signature Baret
  * cannot read is never reported as doing nothing.
  */
-export function effectsFromTypedData(t: TypedDataRequest, chainId?: number): EvmEffects {
+export function effectsFromTypedData(
+  t: TypedDataRequest,
+  chainId?: number,
+  x402: X402Permit2Contracts | null = null,
+): EvmEffects {
   const user = getAddress(t.signer);
   const token = asAddress(t.domain.verifyingContract);
   const m = t.message;
@@ -530,6 +575,36 @@ export function effectsFromTypedData(t: TypedDataRequest, chainId?: number): Evm
     return true;
   };
 
+  /**
+   * Records a payment through an x402 proxy; false when the witness is not the one the proxy
+   * hashes (the proxy would refuse the signature, and Baret does not guess what it is).
+   */
+  const x402Payment = (
+    scheme: X402Permit2Payment["scheme"],
+    asset: Address | null,
+    amount: unknown,
+  ): boolean => {
+    const fields = (name: string) =>
+      (t.types[name] ?? []).map((f) => `${f.name}:${f.type}`).join(",");
+    const witnessField = (t.types.PermitWitnessTransferFrom ?? []).find(
+      (f) => f.name === "witness",
+    );
+    if (!witnessField || fields(witnessField.type) !== X402_WITNESS[scheme]) return false;
+    const w = record(m.witness);
+    const to = asAddress(w.to);
+    const value = asBig(amount);
+    const deadline = asBig(m.deadline);
+    const validAfter = asBig(w.validAfter);
+    const nonce = asBig(m.nonce);
+    const facilitator = scheme === "upto" ? asAddress(w.facilitator) : null;
+    if (!asset || !to || value === null || deadline === null || validAfter === null) return false;
+    if (nonce === null || (scheme === "upto" && !facilitator)) return false;
+    out.transfers.push({ token: asset, from: user, to, amount: value, nft: false });
+    paid(to);
+    out.x402Permit2 = { scheme, deadline, validAfter, nonce, facilitator };
+    return true;
+  };
+
   let read = false;
   let known = true;
   switch (t.primaryType) {
@@ -562,6 +637,14 @@ export function effectsFromTypedData(t: TypedDataRequest, chainId?: number): Evm
     case "PermitTransferFrom":
     case "PermitWitnessTransferFrom": {
       const p = record(m.permitted);
+      const scheme =
+        x402 && token === x402.permit2
+          ? x402.proxies.get(asAddress(m.spender) as Address)
+          : undefined;
+      if (scheme && t.primaryType === "PermitWitnessTransferFrom") {
+        read = x402Payment(scheme, asAddress(p.token), p.amount);
+        break;
+      }
       read = permit(asAddress(p.token), m.spender, p.amount);
       break;
     }

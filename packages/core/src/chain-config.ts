@@ -46,6 +46,10 @@ export const chainConfigSchema = z
             address: z.string().min(1),
             source: z.string().min(1),
             checkedOnChain: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+            /** What the engine relies on the contract for, when it relies on more than it being known. */
+            role: z
+              .enum(["permit2", "x402-exact-permit2-proxy", "x402-upto-permit2-proxy"])
+              .optional(),
           })
           .strict(),
       )
