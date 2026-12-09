@@ -10,7 +10,12 @@ import {
   type EngineAdapter,
   type Family,
   type Finding,
+  type FindingDraft,
+  type GuardPolicy,
   InvalidRequestError,
+  type PaymentContext,
+  type PaymentLedger,
+  parseCaip10,
   type Suggestion,
   type Verdict,
   verdictSchema,
@@ -30,9 +35,18 @@ export interface EngineOptions {
   now?: () => number;
 }
 
+export interface AnalyzeContext {
+  requestId?: string;
+  ledger?: PaymentLedger;
+}
+
 export interface Engine {
-  /** `requestId`: the caller's id for this request (the API's `x-request-id`); else a new UUID. */
-  analyze(input: unknown, context?: { requestId?: string }): Promise<Verdict>;
+  /**
+   * `requestId`: the caller's id for this request (the API's `x-request-id`); else a new UUID.
+   * `ledger`: Baret's own x402 ledger for the caller's key (ADR-0023); when given, it
+   * replaces the request's `spendHistory` and a payee it never saw is `X402_NEW_PAYEE`.
+   */
+  analyze(input: unknown, context?: AnalyzeContext): Promise<Verdict>;
   /**
    * Live signals about one address from its family's adapter (TP.8a); null when the family
    * has none. Throws ChainUnsupportedError for a chain this engine does not serve.
@@ -52,7 +66,7 @@ export interface Engine {
 export function createEngine(options: EngineOptions): Engine {
   const served = new Map(options.chains.map((c) => [c.id, c]));
 
-  async function analyze(input: unknown, context?: { requestId?: string }): Promise<Verdict> {
+  async function analyze(input: unknown, context?: AnalyzeContext): Promise<Verdict> {
     const parsed = analyzeRequestSchema.safeParse(input);
     if (!parsed.success)
       throw new InvalidRequestError(parsed.error.issues[0]?.message ?? "invalid request");
@@ -77,16 +91,27 @@ export function createEngine(options: EngineOptions): Engine {
     const policy =
       req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
 
+    const ledger = req.payment ? context?.ledger : undefined;
+    const payment: PaymentContext | null = req.payment
+      ? ledger
+        ? withLedgerHistory(req.payment, ledger)
+        : req.payment
+      : null;
     const result = await adapter.analyze({
       chain,
       request: request.data,
       account: req.account ?? null,
       policy,
-      payment: req.payment ?? null,
+      payment,
       now,
     });
 
-    const decided = decide(policy, result.drafts);
+    const drafts =
+      payment && ledger ? [...result.drafts, ...newPayee(policy, payment, ledger)] : result.drafts;
+    const sources = ledger
+      ? [...result.sources, { name: "payment-ledger", status: ledger.status }]
+      : result.sources;
+    const decided = decide(policy, drafts);
     const verdict: Verdict = {
       decision: decided.decision,
       findings: decided.findings,
@@ -97,7 +122,7 @@ export function createEngine(options: EngineOptions): Engine {
         : result.confidence,
       estimatedChanges: result.estimatedChanges,
       allowances: result.allowances,
-      sources: result.sources,
+      sources,
       chain: chain.id,
       pinnedAt: result.pinnedAt,
       expiresAt: now + options.verdictTtlSeconds,
@@ -122,6 +147,32 @@ export function createEngine(options: EngineOptions): Engine {
   }
 
   return { analyze, signals, chains: options.chains };
+}
+
+/** The ledger's history replaces the caller's; an unreadable ledger leaves none (fail-closed). */
+function withLedgerHistory(payment: PaymentContext, ledger: PaymentLedger): PaymentContext {
+  const { spendHistory: _caller, ...rest } = payment;
+  return ledger.status === "ok" ? { ...rest, spendHistory: ledger.spendHistory } : rest;
+}
+
+/**
+ * ADR-0023: the key never paid this payee on this network (or the ledger cannot say), and
+ * the owner did not pin it for the site. Addresses compare lower-cased, as the ledger keeps them.
+ */
+function newPayee(
+  policy: GuardPolicy,
+  payment: PaymentContext,
+  ledger: PaymentLedger,
+): FindingDraft[] {
+  if (ledger.status === "ok" && ledger.paidBefore) return [];
+  const { network, payTo } = payment.requirements;
+  const origin = new URL(payment.origin).origin;
+  const pinned = policy.core.x402.merchants
+    .filter((m) => new URL(m.origin).origin === origin)
+    .flatMap((m) => m.payTo.map(parseCaip10))
+    .some((a) => a?.chain === network && a.address.toLowerCase() === payTo.toLowerCase());
+  if (pinned) return [];
+  return [{ code: "X402_NEW_PAYEE", values: { origin, recipient: payTo } }];
 }
 
 /** An unlimited approval the same request only needs part of: suggest the bounded amount. */

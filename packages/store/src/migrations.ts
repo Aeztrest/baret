@@ -179,4 +179,29 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 11,
+    name: "x402_ledger",
+    // The x402 payments Baret allowed for a managed key (ADR-0023): the caps and the
+    // first-payment warning read this, not the caller's history. A retry of one request
+    // (same payment_hash) is one row. The payee is lower-cased.
+    sql: `
+      CREATE TABLE x402_ledger (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        chain text NOT NULL,
+        asset text NOT NULL,
+        pay_to text NOT NULL,
+        amount numeric(78, 0) NOT NULL CHECK (amount >= 0),
+        origin text NOT NULL,
+        payment_hash text NOT NULL,
+        request_id text NOT NULL,
+        decision text NOT NULL CHECK (decision IN ('safe', 'caution')),
+        recorded_at timestamptz NOT NULL DEFAULT now(),
+        UNIQUE (key_id, payment_hash)
+      );
+      CREATE INDEX x402_ledger_window ON x402_ledger (key_id, recorded_at);
+      CREATE INDEX x402_ledger_payee ON x402_ledger (key_id, chain, pay_to);
+    `,
+  },
 ];

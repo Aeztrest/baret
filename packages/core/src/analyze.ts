@@ -64,6 +64,14 @@ export const analyzeRequestSchema = z
   });
 
 export type SpendRecord = z.infer<typeof spendRecordSchema>;
+
+/**
+ * What Baret's own ledger says before one x402 payment of a managed key is judged
+ * (ADR-0023). The API reads it from the store; it is never part of the request.
+ */
+export type PaymentLedger =
+  | { status: "ok"; spendHistory: SpendRecord[]; paidBefore: boolean }
+  | { status: "unavailable" };
 export type PaymentRequirements = z.infer<typeof paymentRequirementsSchema>;
 export type PaymentContext = z.infer<typeof paymentContextSchema>;
 export type AnalyzeRequest = z.infer<typeof analyzeRequestSchema>;

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { policyContext } from "@baret/chains";
 import {
   type ChainConfig,
@@ -8,7 +8,9 @@ import {
   caip2Schema,
   createPolicy,
   InvalidRequestError,
+  type PaymentLedger,
   POLICY_TEMPLATE_NAMES,
+  paymentContextSchema,
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
 import { ENGINE_VERSION } from "@baret/engine";
@@ -58,6 +60,8 @@ export interface ApiDeps {
     | "logCheck"
     | "monthUsage"
     | "reputationOf"
+    | "ledgerView"
+    | "recordPayment"
   > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
@@ -503,8 +507,60 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         });
       }
     }
+    // ADR-0023: a managed key's x402 payments are counted by Baret, not by the caller.
+    const body = req.body as { chain?: unknown; request?: unknown; payment?: unknown } | null;
+    const payment =
+      deps.store && caller?.kind === "managed"
+        ? paymentContextSchema.safeParse(body?.payment)
+        : null;
+    let ledger: PaymentLedger | undefined;
+    if (deps.store && caller?.kind === "managed" && payment?.success) {
+      try {
+        const v = await deps.store.ledgerView(caller.id, {
+          chain: payment.data.requirements.network,
+          payTo: payment.data.requirements.payTo,
+        });
+        ledger = { status: "ok", spendHistory: v.spent, paidBefore: v.paidBefore };
+      } catch (err) {
+        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "x402 ledger not read");
+        ledger = { status: "unavailable" };
+      }
+    }
     try {
-      return await engine.analyze(req.body, { requestId: req.id });
+      const verdict = await engine.analyze(req.body, {
+        requestId: req.id,
+        ...(ledger ? { ledger } : {}),
+      });
+      if (
+        deps.store &&
+        caller?.kind === "managed" &&
+        payment?.success &&
+        verdict.decision !== "blocked"
+      ) {
+        const r = payment.data.requirements;
+        try {
+          await deps.store.recordPayment({
+            keyId: caller.id,
+            chain: r.network,
+            asset: r.asset,
+            payTo: r.payTo,
+            amount: r.amount,
+            origin: new URL(payment.data.origin).origin,
+            paymentHash: createHash("sha256")
+              .update(JSON.stringify([body?.chain ?? null, body?.request ?? null]))
+              .digest("hex"),
+            requestId: req.id,
+            decision: verdict.decision,
+            at: new Date(),
+          });
+        } catch (err) {
+          // An allowed payment Baret cannot count is not allowed (fail-closed).
+          if (!(err instanceof StoreNotReadyError))
+            req.log.error({ err }, "x402 payment not recorded");
+          return sendError(reply, 503, "store_unavailable", "the payment could not be recorded");
+        }
+      }
+      return verdict;
     } catch (err) {
       if (err instanceof InvalidRequestError) {
         return sendError(reply, 400, "invalid_request", err.message);

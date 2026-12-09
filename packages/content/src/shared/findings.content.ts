@@ -531,6 +531,14 @@ export const findings = {
     why: "A site can raise its price in its own payment request at any time. Your pin caps what it can charge an agent, whatever the request says.",
     fix: "Raise the pinned price for {origin} if the new price is expected.",
   },
+  X402_NEW_PAYEE: {
+    emitter: "policy-engine",
+    values: ["origin", "recipient"],
+    title: "First payment to this account",
+    body: "{origin} asked to be paid at {recipient}. This agent key has never paid that account.",
+    why: "A hacked or fake site names an account of its own. A payee seen for the first time is where that shows, unless you pinned the site's accounts.",
+    fix: "If {origin} is a site you trust, pin its accounts so its payments are checked against them.",
+  },
   X402_PER_TX_CAP_EXCEEDED: {
     emitter: "policy-engine",
     values: ["origin", "actual", "cap", "asset"],

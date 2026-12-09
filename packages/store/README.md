@@ -1,6 +1,6 @@
 # @baret/store
 
-Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4), check log (TP.5), data report (TP.6), plans (TP.7), reputation (TP.8), accounts (TP.9)
+Status: **built** (2026-11-29): connection, migrations, managed API keys (TP.3), usage (TP.4), check log (TP.5), data report (TP.6), plans (TP.7), reputation (TP.8), accounts (TP.9), x402 ledger (TB.3a, 2026-12-09)
 
 The API's Postgres (ADR-0016): one Render Postgres per environment, reached only through this package. No chain code, no `@baret` dependency.
 
@@ -14,6 +14,7 @@ The API's Postgres (ADR-0016): one Render Postgres per environment, reached only
 | `src/plans.ts` | Plans (TP.7): `listPlans`; a key's plan is checked against the table (`unknown plan …`), `setKeyPlan` moves a key, `monthUsage` (in `src/usage.ts`) reads this UTC month's verdicts. |
 | `src/reputation.ts` | `reputationOf(chain, address)` (TP.8): how often findings named an address, by code, callers, first and last seen; shares the finding and value row fragments with `src/data-report.ts`. |
 | `src/accounts.ts` | Developer accounts and sessions (TP.9, ADR-0018, ADR-0019): `signIn(provider, subject, name)` (an identity per provider user, never joined by e-mail), `createSession` / `findSession` / `deleteSession` (SHA-256 of the token, 30 days), `listAccountKeys`, `createAccountKey` (Free, at most `MAX_ACCOUNT_KEYS` live, counted under a row lock), `revokeAccountKey` and `ownsKey` (own keys only). |
+| `src/x402-ledger.ts` | The x402 ledger (TB.3a, ADR-0023): `recordPayment` (one row per key and request hash; the payee lower-cased), `ledgerView(keyId, { chain, payTo })` (the last 24 hours, and whether the key paid this payee before). |
 | `src/check-log.ts` | The check log (TP.5): `logCheck` writes one `/v1/analyze` call (columns: `docs/architecture/api.md` §6). |
 | `src/data-report.ts` | `dataReport(days)` (TP.6): what the check log holds, as counts; the addresses findings named (`ADDRESS_VALUE_KEYS`) are the threat feed's seed. |
 | `src/testing/` | exported as `@baret/store/testing` for the API's tests. |

@@ -63,6 +63,7 @@ export const FINDING_CODES = [
   "X402_SPEND_HISTORY_UNAVAILABLE",
   "X402_PAYEE_NOT_PINNED",
   "X402_PRICE_ABOVE_PINNED",
+  "X402_NEW_PAYEE",
   // EVM only
   "NFT_OPERATOR_GRANTED",
   "PERMIT_SIGNATURE_DETECTED",
@@ -316,6 +317,8 @@ export const FINDING_SPECS = {
     rule: threshold("core.x402.merchants"),
     families: all,
   },
+  // ADR-0023: a payee this key never paid and the owner did not pin.
+  X402_NEW_PAYEE: { severity: "medium", rule: warning, families: all },
 
   NFT_OPERATOR_GRANTED: {
     severity: "high",
