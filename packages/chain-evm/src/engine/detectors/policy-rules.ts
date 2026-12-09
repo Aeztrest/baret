@@ -1,4 +1,5 @@
-import type { Address } from "viem";
+import { merchantPinFindings } from "@baret/core";
+import { type Address, isAddress, isAddressEqual } from "viem";
 import type { EvmContext, FindingDraft } from "../analysis/context.js";
 import { assetAddress, formatAmount, formatPercent, tokenMeta } from "../analysis/format.js";
 import { actualPayment } from "./x402.js";
@@ -132,14 +133,29 @@ function paymentRules(ctx: EvmContext): FindingDraft[] {
   const req = payment.requirements;
   const asset = assetAddress(ctx, req.asset);
   if (asset === undefined) return out; // X402_SHAPE_INVALID already says so
-  const cap = x.caps.find((c) => assetAddress(ctx, c.asset) === asset);
-  if (!cap) return out;
   const { symbol, decimals } = tokenMeta(ctx, asset);
   const fmt = (v: bigint) => formatAmount(v, decimals);
   const requested = BigInt(req.amount);
   const paid = actualPayment(ctx);
   // Judge the larger of what was asked and what actually leaves.
   const amount = paid && paid.amount > requested ? paid.amount : requested;
+  out.push(
+    ...merchantPinFindings(ctx.policy, {
+      origin,
+      sameOrigin: (pinned) => new URL(pinned).origin === origin,
+      network: ctx.network.chain.id,
+      // What actually leaves, not what the 402 says: the mismatch rules cover the gap.
+      payTo: paid?.to ?? req.payTo,
+      asset: req.asset,
+      amount,
+      symbol,
+      format: fmt,
+      samePayee: (p, q) => isAddress(p) && isAddress(q) && isAddressEqual(p, q),
+      sameAsset: (p, q) => assetAddress(ctx, p) === assetAddress(ctx, q),
+    }),
+  );
+  const cap = x.caps.find((c) => assetAddress(ctx, c.asset) === asset);
+  if (!cap) return out;
 
   if (cap.perTx !== null && amount > BigInt(cap.perTx)) {
     out.push({

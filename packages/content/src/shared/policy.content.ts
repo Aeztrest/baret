@@ -347,6 +347,16 @@ export const policy = {
         someOne: "{count} asset",
       },
     },
+    "core.x402.merchants": {
+      group: "x402",
+      label: "Pinned payees and prices",
+      hint: "Per site: the accounts it may be paid to and the most one payment may cost. A payment to any other account, or above the price, is blocked even when the site's own request asks for it.",
+      display: {
+        empty: "No pins",
+        some: "Pins for {count} sites",
+        someOne: "Pins for {count} site",
+      },
+    },
     "core.x402.allowedMerchantOrigins": {
       group: "x402",
       label: "Sites an agent may pay",

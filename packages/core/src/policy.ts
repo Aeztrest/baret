@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { caip19Schema } from "./ids.js";
+import { caip10Schema, caip19Schema } from "./ids.js";
 import { baseUnitsSchema } from "./units.js";
 
 /**
@@ -24,6 +24,21 @@ export const x402CapSchema = z
     perTx: baseUnitsSchema.nullable(),
     perHour: baseUnitsSchema.nullable(),
     perDay: baseUnitsSchema.nullable(),
+  })
+  .strict();
+
+/**
+ * The owner's pins for one merchant site (TB.3): the payees it may name and the most it may
+ * charge per asset. The 402 cannot overrule them.
+ */
+export const x402MerchantSchema = z
+  .object({
+    /** The site (https://api.example); matched by origin. */
+    origin: z.url(),
+    /** Payees, as CAIP-10 accounts. A network with none here has no allowed payee. */
+    payTo: z.array(caip10Schema),
+    /** Highest price per payment, per asset. An asset not listed has no price pin. */
+    maxPrice: z.array(z.object({ asset: caip19Schema, max: baseUnitsSchema }).strict()),
   })
   .strict();
 
@@ -71,6 +86,8 @@ export const corePolicySchema = z
         /** Origins (https://shop.example) an agent may pay. Empty: any site, within the caps. */
         allowedMerchantOrigins: z.array(z.url()),
         caps: z.array(x402CapSchema),
+        /** Pinned payees and prices per site. Policies saved before the field existed get none. */
+        merchants: z.array(x402MerchantSchema).default([]),
       })
       .strict(),
   })
@@ -131,6 +148,7 @@ export const guardPolicySchema = z
 
 export type GuardPolicy = z.infer<typeof guardPolicySchema>;
 export type X402Cap = z.infer<typeof x402CapSchema>;
+export type X402Merchant = z.infer<typeof x402MerchantSchema>;
 
 /**
  * Every rule a finding or a fired rule can name, as a dotted path into GuardPolicy.
@@ -156,6 +174,7 @@ export const POLICY_FIELDS = [
   "core.x402.allowedAssets",
   "core.x402.allowedMerchantOrigins",
   "core.x402.caps",
+  "core.x402.merchants",
   "evm.blockSetApprovalForAll",
   "evm.blockPermit",
   "evm.blockSelfdestruct",

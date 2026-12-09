@@ -10,3 +10,4 @@ export * from "./policy.js";
 export * from "./policy-templates.js";
 export * from "./threats.js";
 export * from "./units.js";
+export * from "./x402-merchants.js";

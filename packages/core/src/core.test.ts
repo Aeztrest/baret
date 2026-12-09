@@ -315,3 +315,18 @@ describe("chain config", () => {
     expect(chainConfigSchema.safeParse({ ...monad, family: "stellar" }).success).toBe(false);
   });
 });
+
+describe("x402 merchant pins", () => {
+  it("parses a policy saved before the field existed, with no pins", () => {
+    const p = createPolicy("balanced", CHAIN);
+    const { merchants: _, ...old } = p.core.x402;
+    const parsed = guardPolicySchema.parse({ ...p, core: { ...p.core, x402: old } });
+    expect(parsed.core.x402.merchants).toEqual([]);
+  });
+
+  it("rejects a payee that is not a CAIP-10 account", () => {
+    const p = createPolicy("balanced", CHAIN);
+    p.core.x402.merchants = [{ origin: "https://a.example", payTo: ["0xabc"], maxPrice: [] }];
+    expect(guardPolicySchema.safeParse(p).success).toBe(false);
+  });
+});

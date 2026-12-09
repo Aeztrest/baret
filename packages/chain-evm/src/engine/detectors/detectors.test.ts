@@ -106,6 +106,79 @@ describe("an empty request", () => {
   });
 });
 
+describe("x402 merchant pins (TB.3): the owner sets payee and price, not the 402", () => {
+  const pinned = (payTo: string[], max?: string): GuardPolicy => {
+    const p = createPolicy("balanced", policyContext(chain));
+    p.core.x402.merchants = [
+      {
+        origin: "https://shop.example/pricing",
+        payTo,
+        maxPrice: max ? [{ asset: USDC_ID, max }] : [],
+      },
+    ];
+    return p;
+  };
+  const run = (c: EvmContext) => codes([...x402(c), ...policyFindings(c)]);
+
+  it("passes a payment to a pinned payee at or under the pinned price", () => {
+    const c = ctx(
+      { effects: effectsWith([usdcOut(1_000_000n)]), payment: payment("1000000", []) },
+      pinned([`eip155:10143:${SHOP.toLowerCase()}`], "1000000"),
+    );
+    expect(run(c)).toEqual([]);
+  });
+
+  it("blocks a 402 that agrees with itself but names a payee the owner did not pin", () => {
+    // The hostile server: its 402 and the signed payment both name OTHER.
+    const c = ctx(
+      {
+        effects: effectsWith([usdcOut(1_000_000n, OTHER)]),
+        payment: {
+          ...payment("1000000", []),
+          requirements: { ...payment("1000000").requirements, payTo: OTHER },
+        },
+      },
+      pinned([`eip155:10143:${SHOP}`]),
+    );
+    const f = policyFindings(c).find((d) => d.code === "X402_PAYEE_NOT_PINNED");
+    expect(f?.values).toEqual({ origin: "https://shop.example", recipient: OTHER });
+    expect(run(c)).toEqual(["X402_PAYEE_NOT_PINNED"]);
+  });
+
+  it("blocks a price above the pin even inside the caps", () => {
+    const c = ctx(
+      { effects: effectsWith([usdcOut(3_000_000n)]), payment: payment("3000000", []) },
+      pinned([`eip155:10143:${SHOP}`], "1000000"),
+    );
+    const f = policyFindings(c).find((d) => d.code === "X402_PRICE_ABOVE_PINNED");
+    expect(f?.values).toEqual({
+      origin: "https://shop.example",
+      actual: "3",
+      limit: "1",
+      asset: "USDC",
+    });
+  });
+
+  it("allows no payee on a network the merchant has no pin for", () => {
+    const c = ctx(
+      { effects: effectsWith([usdcOut(1_000_000n)]), payment: payment("1000000", []) },
+      pinned([`eip155:8453:${SHOP}`]),
+    );
+    expect(run(c)).toContain("X402_PAYEE_NOT_PINNED");
+  });
+
+  it("leaves sites without pins to the other rules", () => {
+    const c = ctx(
+      {
+        effects: effectsWith([usdcOut(1_000_000n)]),
+        payment: { ...payment("1000000", []), origin: "https://other.example" },
+      },
+      pinned([`eip155:10143:${OTHER}`], "1"),
+    );
+    expect(run(c)).toEqual([]);
+  });
+});
+
 describe("x402 caps are per asset, in base units", () => {
   it("passes a payment inside the Balanced caps (5 / 25 / 100 USDC)", () => {
     const c = ctx({

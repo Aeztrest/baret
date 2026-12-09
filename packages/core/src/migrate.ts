@@ -119,6 +119,7 @@ export function migratePolicyV1(input: unknown, ctx: MigrationContext): GuardPol
         allowedAssets: v1.allowedAssets.map((a) => toCaip19(ctx.chain, "erc20", a)),
         allowedMerchantOrigins: [...v1.allowedMerchantOrigins],
         caps,
+        merchants: [],
       },
     },
     evm: {
