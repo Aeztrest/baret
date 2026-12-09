@@ -1,6 +1,6 @@
 # 0023 — Baret keeps the x402 ledger of a managed key
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-09
 Deciders: Ezgin (owner)
 
