@@ -5,7 +5,9 @@ import {
   type BalanceChange,
   InvalidRequestError,
   parseCaip10,
+  parseSignInMessage,
   type SourceStatus,
+  signInFindings,
   toCaip10,
   toCaip19,
 } from "@baret/core";
@@ -31,6 +33,7 @@ import {
   namesAnotherChain,
 } from "./analysis/effects.js";
 import { tokenMeta, unknownToken } from "./analysis/format.js";
+import { messageText } from "./analysis/message.js";
 import { runDetectors } from "./detectors/index.js";
 import { netDelta } from "./detectors/policy-rules.js";
 import type { EvmRequest } from "./request.js";
@@ -117,6 +120,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
   const block = await rpc.getBlockNumber();
 
   // 1. Simulate, or read the signed message.
+  const extra: FindingDraft[] = [];
   let tx: NormalizedTx | null = null;
   let user: Address;
   let effects: EvmEffects;
@@ -180,6 +184,37 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
       );
     }
     ({ trace, simulation, feeWei, effects } = await simulate(tx, user, true));
+  } else if (request.kind === "message") {
+    // personal_sign: nothing runs on chain. A sign-in message is checked against the site;
+    // bytes that are not text are blind signing (TB.4).
+    user = getAddress(request.message.signer);
+    if (user === zeroAddress)
+      throw new InvalidRequestError("the signer cannot be the zero address");
+    const text = messageText(request.message.data);
+    const signIn = text === null ? null : parseSignInMessage(text);
+    if (signIn) {
+      extra.push(
+        ...signInFindings(signIn, user, input.origin ?? null, (a, b) =>
+          isAddress(a, { strict: false }) ? getAddress(a) === getAddress(b) : false,
+        ),
+      );
+    }
+    effects = {
+      approvals: [],
+      transfers: [],
+      ownership: [],
+      paidAddresses: [],
+      operationCount: 1,
+      source: "message",
+      signature: {
+        kind: text === null ? "unread" : "read",
+        reason: text === null ? "fields" : null,
+        // Unreadable bytes may be a transaction or a permit hash: treated as moving value.
+        valueBearing: text === null,
+        wrongChain: false,
+        verifier: null,
+      },
+    };
   } else {
     const typedData = request.typedData;
     // A message that carries a call is not guessed at: its call is simulated, exactly as
@@ -406,7 +441,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
   };
 
   // 4. Detect. The engine decides.
-  const drafts = runDetectors(ctx);
+  const drafts = [...runDetectors(ctx), ...extra];
   return {
     drafts,
     estimatedChanges: balanceChanges(ctx, symbols),

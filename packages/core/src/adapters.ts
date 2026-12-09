@@ -40,6 +40,8 @@ export interface AdapterInput {
   account: Caip10 | null;
   policy: GuardPolicy;
   payment: PaymentContext | null;
+  /** The site the request comes from (the request's `origin`); null or absent: not given. */
+  origin?: string | null;
   /** Unix seconds. */
   now: number;
 }

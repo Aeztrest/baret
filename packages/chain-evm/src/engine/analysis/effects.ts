@@ -65,7 +65,7 @@ export interface EvmEffects {
   /** Calls bundled into one signature (multicall items, or trace frames). */
   operationCount: number;
   /** Where the effects came from: the trace, or the calldata alone. */
-  source: "trace" | "calldata" | "typedData";
+  source: "trace" | "calldata" | "typedData" | "message";
   /** Typed data only: what Baret made of the message (`effectsFromTypedData`). */
   signature?: SignatureReading;
   /** Typed data only: a marketplace order the message places. */

@@ -18,6 +18,9 @@ import {
   type PolicyChainContext,
   parseCaip10,
   parseCaip19,
+  parseSignInMessage,
+  type SignInMessage,
+  signInFindings,
   toBaseUnits,
   toCaip10,
   V1_FINDING_CODE_MAP,
@@ -328,5 +331,29 @@ describe("x402 merchant pins", () => {
     const p = createPolicy("balanced", CHAIN);
     p.core.x402.merchants = [{ origin: "https://a.example", payTo: ["0xabc"], maxPrice: [] }];
     expect(guardPolicySchema.safeParse(p).success).toBe(false);
+  });
+});
+
+describe("sign-in messages (TB.4)", () => {
+  const msg = (head: string) =>
+    `${head} wants you to sign in with your Ethereum account:\n0xAbC0000000000000000000000000000000000001\n\nURI: https://App.Example:8443/x\nVersion: 1`;
+
+  it("reads the domain with its port and scheme, and the URI's authority", () => {
+    expect(parseSignInMessage(msg("https://App.Example:8443"))).toEqual({
+      domain: "app.example:8443",
+      address: "0xAbC0000000000000000000000000000000000001",
+      uriHost: "app.example:8443",
+    });
+    expect(parseSignInMessage("Hello, sign in later")).toBeNull();
+  });
+
+  it("matches the site by authority, port included", () => {
+    const m = parseSignInMessage(msg("app.example:8443")) as SignInMessage;
+    const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    const signer = "0xabc0000000000000000000000000000000000001";
+    expect(signInFindings(m, signer, "https://app.example:8443/pay", same)).toEqual([]);
+    expect(signInFindings(m, signer, "https://app.example/pay", same).map((f) => f.code)).toEqual([
+      "SIGN_IN_DOMAIN_MISMATCH",
+    ]);
   });
 });
