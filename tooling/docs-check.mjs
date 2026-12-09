@@ -92,6 +92,8 @@ const adrIndex = existsSync(join(ROOT, "docs/decisions/README.md"))
 for (const f of docFiles.filter(isAdr)) {
   const name = f.slice("docs/decisions/".length);
   if (!adrIndex.includes(`(${name})`)) fail(f, "not listed in docs/decisions/README.md");
+  const rows = adrIndex.split("\n").filter((l) => l.startsWith("|") && l.includes(`(${name})`));
+  if (rows.length > 1) fail("docs/decisions/README.md", `${name} is listed ${rows.length} times`);
   if (!/^Status: /m.test(read(f))) fail(f, "ADR has no `Status:` line");
 }
 
@@ -111,6 +113,12 @@ const packagesDoc = existsSync(join(ROOT, "docs/architecture/packages.md"))
 const declared = new Set(
   [...packagesDoc.matchAll(/`((?:apps|packages|contracts)\/[A-Za-z0-9_-]+)\/?`/g)].map((m) => m[1]),
 );
+
+// Merge conflict markers left in a Markdown file (a rebase once committed them, 2026-12-09).
+for (const f of mdFiles) {
+  const text = stripFences(read(f));
+  if (/^(<{7}|>{7})( |$)|^={7}$/m.test(text)) fail(f, "has merge conflict markers");
+}
 
 // 3 + 4. Relative links and backticked repo paths.
 for (const f of mdFiles) {
