@@ -16,6 +16,7 @@ export {
 } from "./api-keys.js";
 export type { CheckLogEntry } from "./check-log.js";
 export { ADDRESS_VALUE_KEYS, type DataReport } from "./data-report.js";
+export type { KeyPolicyRow } from "./key-policy.js";
 export { type Migration, MigrationError, migrate } from "./migrate.js";
 export { MIGRATIONS } from "./migrations.js";
 export { type PlanRow, planRow } from "./plans.js";

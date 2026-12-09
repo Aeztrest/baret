@@ -85,6 +85,7 @@ const noKeys = {
   reputationOf: unused,
   ledgerView: unused,
   recordPayment: unused,
+  keyPolicy: async () => null,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {
@@ -499,5 +500,62 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
       expect.objectContaining({ name: "payment-ledger" }),
     );
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("the owner's policy bound to a managed key (TB.3c)", () => {
+  const body = { chain: "eip155:10143", request: { kind: "call" }, policyTemplate: "permissive" };
+  async function bound(stored: unknown) {
+    const { createPolicy } = await import("@baret/core");
+    const { policyContext } = await import("@baret/chains");
+    const strict = createPolicy("strict", policyContext(MONAD));
+    const policies: unknown[] = [];
+    const store = {
+      ...keyStore,
+      countCheck: async () => {},
+      keyPolicy: async () => (stored === "strict" ? strict : stored),
+    };
+    const a = await start(
+      async (input) => {
+        policies.push(input.policy);
+        return clean;
+      },
+      ["k1"],
+      store,
+    );
+    return { a, policies, strict };
+  }
+  const post = (a: FastifyInstance, key: string) =>
+    a.inject({ method: "POST", url: "/v1/analyze", payload: body, headers: { "x-api-key": key } });
+
+  it("judges a request with the key's policy, not the template it sends", async () => {
+    const { a, policies, strict } = await bound("strict");
+    const res = await post(a, MANAGED);
+    expect(res.statusCode).toBe(200);
+    expect(policies[0]).toEqual(strict);
+    expect(res.json().sources).toContainEqual({ name: "key-policy", status: "ok" });
+  });
+
+  it("leaves the request's policy when none is bound, and owner keys alone", async () => {
+    const { a, policies } = await bound(null);
+    await post(a, MANAGED);
+    await post(a, "k1");
+    expect((policies[0] as { core: { maxLossPercent: unknown } }).core.maxLossPercent).toBeNull();
+    expect((policies[1] as { core: { maxLossPercent: unknown } }).core.maxLossPercent).toBeNull();
+  });
+
+  it("gives no verdict when the bound policy cannot be read or is not a policy", async () => {
+    const { a } = await bound({ version: 1 });
+    expect((await post(a, MANAGED)).statusCode).toBe(503);
+    await a.close();
+    const down = await start(undefined, [], {
+      ...keyStore,
+      keyPolicy: async () => {
+        throw new Error("connection refused");
+      },
+    });
+    const res = await post(down, MANAGED);
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("store_unavailable");
   });
 });

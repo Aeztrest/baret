@@ -50,6 +50,7 @@ async function flakyStore(fails: number) {
     ledgerView: (id: string, payee: { chain: string; payTo: string }) =>
       store.ledgerView(id, payee),
     recordPayment: (e: Parameters<Store["recordPayment"]>[0]) => store.recordPayment(e),
+    keyPolicy: (id: string, chain: string) => store.keyPolicy(id, chain),
   };
   return { store, inner, migrate };
 }

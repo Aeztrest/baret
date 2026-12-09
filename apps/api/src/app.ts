@@ -7,6 +7,7 @@ import {
   ChainUnsupportedError,
   caip2Schema,
   createPolicy,
+  guardPolicySchema,
   InvalidRequestError,
   type PaymentLedger,
   POLICY_TEMPLATE_NAMES,
@@ -62,6 +63,7 @@ export interface ApiDeps {
     | "reputationOf"
     | "ledgerView"
     | "recordPayment"
+    | "keyPolicy"
   > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
@@ -507,8 +509,31 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         });
       }
     }
-    // ADR-0023: a managed key's x402 payments are counted by Baret, not by the caller.
     const body = req.body as { chain?: unknown; request?: unknown; payment?: unknown } | null;
+    // TB.3c, ADR-0024: the owner's policy bound to this key on this chain replaces whatever
+    // policy or template the request carries. One that cannot be read gives no verdict.
+    let input: unknown = req.body;
+    let bound = false;
+    if (deps.store && caller?.kind === "managed" && typeof body?.chain === "string") {
+      let stored: unknown;
+      try {
+        stored = await deps.store.keyPolicy(caller.id, body.chain);
+      } catch (err) {
+        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "key policy not read");
+        return sendError(reply, 503, "store_unavailable", "the key's policy could not be read");
+      }
+      if (stored !== null) {
+        const policy = guardPolicySchema.safeParse(stored);
+        if (!policy.success) {
+          req.log.error({ issues: policy.error.issues }, "stored key policy is invalid");
+          return sendError(reply, 503, "store_unavailable", "the key's policy could not be read");
+        }
+        const { policyTemplate: _t, policy: _p, ...rest } = body as Record<string, unknown>;
+        input = { ...rest, policy: policy.data };
+        bound = true;
+      }
+    }
+    // ADR-0023: a managed key's x402 payments are counted by Baret, not by the caller.
     const payment =
       deps.store && caller?.kind === "managed"
         ? paymentContextSchema.safeParse(body?.payment)
@@ -527,7 +552,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       }
     }
     try {
-      const verdict = await engine.analyze(req.body, {
+      const verdict = await engine.analyze(input, {
         requestId: req.id,
         ...(ledger ? { ledger } : {}),
       });
@@ -560,6 +585,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
           return sendError(reply, 503, "store_unavailable", "the payment could not be recorded");
         }
       }
+      if (bound) verdict.sources.push({ name: "key-policy", status: "ok" });
       return verdict;
     } catch (err) {
       if (err instanceof InvalidRequestError) {
