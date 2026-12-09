@@ -183,6 +183,10 @@ export const docs = {
         name: "Payment redirect",
         body: "A payment or swap goes to someone other than the one asked for: an x402 payee, a swap recipient or a forged quote.",
       },
+      "scam-token": {
+        name: "Scam token",
+        body: "A token whose name is a link or a call to act, the lure of a scam airdrop. The name itself is never shown.",
+      },
     } satisfies Record<ThreatClass, { name: string; body: string }>,
     detailsTitle: "Reading an entry",
     details: [

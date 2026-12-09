@@ -22,6 +22,7 @@ export const THREAT_CLASSES = [
   "drainer",
   "delegation-phishing",
   "payment-redirect",
+  "scam-token",
 ] as const;
 export type ThreatClass = (typeof THREAT_CLASSES)[number];
 
@@ -43,6 +44,7 @@ export const THREAT_INDICATORS = {
   X402_DESTINATION_MISMATCH: { class: "payment-redirect", keys: ["actual"], curated: false },
   INTENTS_RECIPIENT_MISMATCH: { class: "payment-redirect", keys: ["recipient"], curated: false },
   INTENTS_QUOTE_UNVERIFIED: { class: "payment-redirect", keys: ["address"], curated: false },
+  TOKEN_LABEL_INSTRUCTIONS: { class: "scam-token", keys: ["contract"], curated: false },
 } as const satisfies Partial<Record<FindingCode, ThreatIndicatorSpec>>;
 
 export type ThreatCode = keyof typeof THREAT_INDICATORS;

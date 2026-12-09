@@ -160,6 +160,7 @@ The data product (`docs/PRODUCT.md` §4, "Threat feed", "Threat reports"): what 
 | `drainer` | `VALUE_KEPT_BY_UNKNOWN_CONTRACT` → `contract` | no |
 | `delegation-phishing` | `ACCOUNT_CODE_DELEGATION` → `contract` (EIP-7702) | no |
 | `payment-redirect` | `X402_DESTINATION_MISMATCH` → `actual`; `INTENTS_RECIPIENT_MISMATCH` → `recipient`; `INTENTS_QUOTE_UNVERIFIED` → `address` | no |
+| `scam-token` | `TOKEN_LABEL_INSTRUCTIONS` → `contract` (a token whose symbol is a link or a call to act, TB.5) | no |
 
 **What counts.** Answered calls (200) whose indicator value looks like an address (`^[A-Za-z0-9._:-]{3,200}$`, so "no recipient" is not one). Left out: owner-key calls (Baret's own tests and checks) and calls whose `Origin` is one of Baret's sites (`BARET_CORS_ORIGINS` and `BARET_PUBLIC_URL`: the demo sites' staged attacks are not intelligence). An owner key may add `include=own` to see everything, to show the format with demo data. Addresses are grouped case-insensitively per chain; the first spelling seen is shown.
 

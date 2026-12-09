@@ -39,7 +39,7 @@ Family request payloads (inside `request`):
 
 | Family | Payload |
 |---|---|
-| EVM | `{ kind: "transaction", tx: { from, to, value, data, gas?, … } }` · `{ kind: "raw", raw }` · `{ kind: "typed-data", typedData }` · `{ kind: "message", message: { signer, data } }` (`personal_sign`, text or 0x hex; TB.4) |
+| EVM | `{ kind: "transaction", tx: { from, to, value, data, gas?, … } }` · `{ kind: "raw", raw }` · `{ kind: "typed-data", typedData }` · `{ kind: "message", message: { signer, data } }` (`personal_sign`, text or 0x hex; TB.4) · `{ kind: "authorization", authorization: { signer, address, chainId, nonce } }` (a stand-alone EIP-7702 authorization; TB.5) |
 | Stellar | `{ kind: "xdr", transactionXdr }` · `{ kind: "auth-entry", entryXdr }` |
 | Casper | `{ kind: "transaction", transactionJson }` (Transaction V1) · `{ kind: "deploy", deployJson }` (legacy) |
 

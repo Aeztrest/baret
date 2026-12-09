@@ -75,6 +75,7 @@ export const FINDING_CODES = [
   "DELEGATECALL_DETECTED",
   "SELFDESTRUCT_CALL",
   "ACCOUNT_CODE_DELEGATION",
+  "TOKEN_LABEL_INSTRUCTIONS",
   "CALL_TO_ADDRESS_WITHOUT_CODE",
   // Stellar only
   "ACCOUNT_MERGE_DETECTED",
@@ -356,6 +357,8 @@ export const FINDING_SPECS = {
     families: ["evm"],
   },
   CALL_TO_ADDRESS_WITHOUT_CODE: { severity: "medium", rule: warning, families: ["evm"] },
+  // TB.5: a token whose symbol is a message (a link, a call to act): a scam airdrop's lure.
+  TOKEN_LABEL_INSTRUCTIONS: { severity: "high", rule: warning, families: all },
 
   ACCOUNT_MERGE_DETECTED: {
     severity: "critical",

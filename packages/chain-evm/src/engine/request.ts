@@ -45,6 +45,19 @@ export const messageSchema = z
   .object({ signer: evmAddressSchema, data: z.string().max(16_384) })
   .strict();
 
+/**
+ * A stand-alone EIP-7702 authorization (TB.5): the tuple a wallet signs so any relayer can
+ * later make `signer` run the code at `address`. `chainId` 0 is valid on every chain.
+ */
+export const authorizationSchema = z
+  .object({
+    signer: evmAddressSchema,
+    address: evmAddressSchema,
+    chainId: z.number().int().nonnegative(),
+    nonce: z.union([z.number().int().nonnegative(), z.string().regex(/^\d+$/)]),
+  })
+  .strict();
+
 export const evmRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("call"), tx: callRequestSchema }).strict(),
   /**
@@ -54,6 +67,7 @@ export const evmRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("raw"), raw: hex }).strict(),
   z.object({ kind: z.literal("typed-data"), typedData: typedDataSchema }).strict(),
   z.object({ kind: z.literal("message"), message: messageSchema }).strict(),
+  z.object({ kind: z.literal("authorization"), authorization: authorizationSchema }).strict(),
 ]);
 
 export type CallRequest = z.infer<typeof callRequestSchema>;

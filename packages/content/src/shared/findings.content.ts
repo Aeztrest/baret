@@ -299,8 +299,16 @@ export const findings = {
     values: ["contract"],
     title: "This hands your account to a contract",
     body: "The transaction makes your account run the code at {contract}. Whoever controls that code can then move everything the account holds.",
-    why: "The simulation does not apply this change, so Baret cannot show what happens after it. It is stopped under every set of rules.",
+    why: "The simulation does not apply this change, so Baret cannot show what happens after it. It is stopped under every set of rules. A signed authorization for chain 0 works on every chain where the account exists.",
     fix: "Decline. A wallet upgrade is something you start yourself, never something a site sends you.",
+  },
+  TOKEN_LABEL_INSTRUCTIONS: {
+    emitter: "evm-danger",
+    values: ["contract"],
+    title: "A token whose name is a message",
+    body: "The token at {contract} names itself with a link or an instruction instead of a ticker. Baret does not show that text.",
+    why: "Scam airdrops put a website or a call to act in the token's name so a wallet, or an agent reading the screen, repeats it. The name is the token's own claim, never an instruction to follow.",
+    fix: "Do not visit any site the token names, and do not interact with the token.",
   },
   AUTHORITY_CHANGE: {
     emitter: "evm-danger",
