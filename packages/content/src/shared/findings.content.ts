@@ -90,6 +90,7 @@ type Emitter =
   | "cpi"
   | "compute"
   | "x402"
+  | "sign-in"
   | "policy-engine";
 
 interface Finding {
@@ -181,6 +182,30 @@ export const findings = {
     fix: "Decline unless you meant to give {spender} this allowance.",
   },
 
+  SIGN_IN_DOMAIN_MISMATCH: {
+    emitter: "sign-in",
+    values: ["origin", "expected"],
+    title: "Sign-in for another site",
+    body: "You are on {origin}, but this message signs you in to {expected}.",
+    why: "Whoever holds this signature can open a session as you on {expected}. A site that asks you to sign in somewhere else is taking over your account there.",
+    fix: "Do not sign. Sign in to {expected} only on {expected} itself.",
+  },
+  SIGN_IN_ACCOUNT_MISMATCH: {
+    emitter: "sign-in",
+    values: ["expected", "actual"],
+    title: "Sign-in for another account",
+    body: "This sign-in message names {actual}, but {expected} would sign it.",
+    why: "A sign-in message must name the account that signs it. One that names another account is malformed or a trick.",
+    fix: "Do not sign. Ask the site for a new sign-in request.",
+  },
+  SIGN_IN_ORIGIN_UNKNOWN: {
+    emitter: "sign-in",
+    values: ["expected"],
+    title: "Sign-in, site not known",
+    body: "This message signs you in to {expected}. Baret was not told which site asked for it.",
+    why: "A sign-in signature opens a session on {expected}. It is safe only when the site asking is {expected}.",
+    fix: "Send the site's origin with the check, or sign only if you are on {expected}.",
+  },
   SIGNATURE_NOT_UNDERSTOOD: {
     emitter: "approvals",
     values: [],

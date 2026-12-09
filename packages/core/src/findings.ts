@@ -40,6 +40,9 @@ export const FINDING_CODES = [
   "COMPLIANCE_DATA_UNAVAILABLE",
   // signed messages
   "SIGNATURE_NOT_UNDERSTOOD",
+  "SIGN_IN_DOMAIN_MISMATCH",
+  "SIGN_IN_ACCOUNT_MISMATCH",
+  "SIGN_IN_ORIGIN_UNKNOWN",
   "SIGNATURE_UNRECOGNISED",
   // x402 shape
   "X402_DESTINATION_MISMATCH",
@@ -243,6 +246,10 @@ export const FINDING_SPECS = {
   },
   // A signed message Baret cannot read that points at funds or another chain: never Safe.
   SIGNATURE_NOT_UNDERSTOOD: { severity: "high", rule: failClosed(), families: all },
+  // TB.4: a session for another site, or for another account, is never what the user meant.
+  SIGN_IN_DOMAIN_MISMATCH: { severity: "critical", rule: failClosed(), families: all },
+  SIGN_IN_ACCOUNT_MISMATCH: { severity: "high", rule: failClosed(), families: all },
+  SIGN_IN_ORIGIN_UNKNOWN: { severity: "medium", rule: warning, families: all },
   SIGNATURE_UNRECOGNISED: { severity: "medium", rule: warning, families: all },
   X402_DESTINATION_MISMATCH: {
     severity: "high",

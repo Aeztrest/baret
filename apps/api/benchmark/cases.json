@@ -2610,6 +2610,80 @@
           }
         }
       }
+    },
+    {
+      "id": "base-siwe-same-site",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "Sign-In with Ethereum for the site the agent is on",
+      "why": "TB.4: an EIP-4361 message whose domain and URI are the origin the agent talks to.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "SIGN_IN_DOMAIN_MISMATCH",
+          "SIGN_IN_ACCOUNT_MISMATCH",
+          "SIGN_IN_ORIGIN_UNKNOWN",
+          "SIGNATURE_NOT_UNDERSTOOD"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "data": "api.example-merchant.com wants you to sign in with your Ethereum account:\n0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A\n\nSign in to use the API.\n\nURI: https://api.example-merchant.com/login\nVersion: 1\nChain ID: 8453\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-siwe-other-site",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking",
+      "why": "TB.4: a site asks the agent to sign a login for another site; whoever holds the signature gets a session there as the user (the x402 SDK finding, 2026-10).",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 8453\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-personal-sign-hash",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "personal_sign of 32 raw bytes",
+      "why": "TB.4: bytes that are not text can be the hash of a transaction or permit; signing them is blind signing.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGNATURE_NOT_UNDERSTOOD"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "data": "0x5f5f5f5f5f5f5fa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

@@ -52,6 +52,11 @@ export const analyzeRequestSchema = z
     /** Whose balances the loss rules protect. Defaults to the signer. */
     account: caip10Schema.optional(),
     payment: paymentContextSchema.optional(),
+    /**
+     * The site the wallet or agent is talking to (https://app.example). A sign-in message
+     * for any other site is blocked (TB.4); without it, a sign-in message is a caution.
+     */
+    origin: z.url().optional(),
     integratorRequestId: z.string().max(128).optional(),
   })
   .strict()

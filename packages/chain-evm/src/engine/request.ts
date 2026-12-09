@@ -37,6 +37,14 @@ export const typedDataSchema = z
   })
   .strict();
 
+/**
+ * A message for `personal_sign` (EIP-191): `data` as the dApp passes it, either text or
+ * 0x hex of its bytes.
+ */
+export const messageSchema = z
+  .object({ signer: evmAddressSchema, data: z.string().max(16_384) })
+  .strict();
+
 export const evmRequestSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("call"), tx: callRequestSchema }).strict(),
   /**
@@ -45,8 +53,10 @@ export const evmRequestSchema = z.discriminatedUnion("kind", [
    */
   z.object({ kind: z.literal("raw"), raw: hex }).strict(),
   z.object({ kind: z.literal("typed-data"), typedData: typedDataSchema }).strict(),
+  z.object({ kind: z.literal("message"), message: messageSchema }).strict(),
 ]);
 
 export type CallRequest = z.infer<typeof callRequestSchema>;
 export type TypedDataRequest = z.infer<typeof typedDataSchema>;
+export type MessageRequest = z.infer<typeof messageSchema>;
 export type EvmRequest = z.infer<typeof evmRequestSchema>;
