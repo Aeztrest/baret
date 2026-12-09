@@ -21,6 +21,7 @@ import {
 } from "./api-keys.js";
 import { type CheckLogEntry, logCheck } from "./check-log.js";
 import { type DataReport, dataReport } from "./data-report.js";
+import { type KeyPolicyRow, keyPolicies, keyPolicy, setKeyPolicy } from "./key-policy.js";
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { listPlans, type PlanRow } from "./plans.js";
@@ -124,6 +125,20 @@ export class Store {
 
   lookupsOf(keyId: string, days: number, now: Date = new Date()): Promise<LookupRow[]> {
     return lookupsOf(this.sql, keyId, days, now);
+  }
+
+  /** The owner's policy bound to a key on a chain (TB.3c); null: the request's policy applies. */
+  keyPolicy(keyId: string, chain: string): Promise<unknown> {
+    return keyPolicy(this.sql, keyId, chain);
+  }
+
+  keyPolicies(keyId: string): Promise<KeyPolicyRow[]> {
+    return keyPolicies(this.sql, keyId);
+  }
+
+  /** Binds a policy the caller has validated; null unbinds it. */
+  setKeyPolicy(keyId: string, chain: string, policy: unknown): Promise<void> {
+    return setKeyPolicy(this.sql, keyId, chain, policy);
   }
 
   /** One x402 payment Baret allowed for a managed key (ADR-0023); a retry is recorded once. */

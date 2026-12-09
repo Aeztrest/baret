@@ -1,4 +1,11 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
+import { getChain, policyContext } from "@baret/chains";
+import {
+  type ChainConfig,
+  createPolicy,
+  guardPolicySchema,
+  POLICY_TEMPLATE_NAMES,
+} from "@baret/core";
 import {
   type AccountRow,
   type ApiKeyRow,
@@ -33,6 +40,8 @@ export type AccountStore = Pick<
   | "ownsKey"
   | "usageOf"
   | "monthUsage"
+  | "keyPolicies"
+  | "setKeyPolicy"
 >;
 
 export interface AuthDeps {
@@ -49,6 +58,17 @@ type SendError = (reply: FastifyReply, status: number, code: string, message: st
 
 const STATE_SECONDS = 600;
 const keyBody = z.object({ label: z.string().trim().min(1).max(60) }).strict();
+/** A policy to bind to a key on a chain (TB.3c): a template, a full policy, or null to unbind. */
+const policyBody = z
+  .object({
+    chain: z.string(),
+    template: z.enum(POLICY_TEMPLATE_NAMES).optional(),
+    policy: guardPolicySchema.nullable().optional(),
+  })
+  .strict()
+  .refine((b) => (b.template === undefined) !== (b.policy === undefined), {
+    message: "send `template` or `policy` (null to unbind), not both",
+  });
 const publicKey = (k: ApiKeyRow) => ({
   id: k.id,
   prefix: k.prefix,
@@ -236,4 +256,48 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
       };
     },
   );
+
+  // The owner's policy bound to one of their keys (TB.3c, ADR-0024): requests with the key
+  // on that chain are judged by it, whatever policy they carry. Only a signed-in owner can
+  // change it; the agent holding the key cannot.
+  app.get<{ Params: { id: string } }>(`${ACCOUNT_PREFIX}/keys/:id/policies`, async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account || !store) return;
+    if (!(await store.ownsKey(account.id, req.params.id))) {
+      return sendError(reply, 404, "not_found", "no key of yours has this id");
+    }
+    const rows = await store.keyPolicies(req.params.id);
+    return {
+      policies: rows.map((r) => ({
+        chain: r.chain,
+        policy: r.policy,
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+    };
+  });
+
+  app.put<{ Params: { id: string } }>(`${ACCOUNT_PREFIX}/keys/:id/policy`, async (req, reply) => {
+    if (!fromSite(req, reply)) return;
+    const account = await signedIn(req, reply);
+    if (!account || !store) return;
+    const body = policyBody.safeParse(req.body);
+    if (!body.success) {
+      return sendError(
+        reply,
+        400,
+        "invalid_request",
+        body.error.issues[0]?.message ?? "bad policy",
+      );
+    }
+    const chain = getChain(body.data.chain) as ChainConfig | undefined;
+    if (!chain) return sendError(reply, 400, "chain_unsupported", "not a chain Baret supports");
+    if (!(await store.ownsKey(account.id, req.params.id))) {
+      return sendError(reply, 404, "not_found", "no key of yours has this id");
+    }
+    const policy = body.data.template
+      ? createPolicy(body.data.template, policyContext(chain))
+      : (body.data.policy ?? null);
+    await store.setKeyPolicy(req.params.id, chain.id, policy);
+    return { chain: chain.id, policy };
+  });
 }

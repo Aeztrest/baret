@@ -30,6 +30,7 @@ type Inner = Pick<
   | "reputationOf"
   | "ledgerView"
   | "recordPayment"
+  | "keyPolicy"
 >;
 
 interface Log {
@@ -133,6 +134,10 @@ export class StoreGate {
 
   recordPayment(entry: LedgerEntry): Promise<void> {
     return Promise.resolve().then(() => this.inner().recordPayment(entry));
+  }
+
+  keyPolicy(keyId: string, chain: string): Promise<unknown> {
+    return Promise.resolve().then(() => this.inner().keyPolicy(keyId, chain));
   }
 
   /**

@@ -204,4 +204,20 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX x402_ledger_payee ON x402_ledger (key_id, chain, pay_to);
     `,
   },
+  {
+    id: 12,
+    name: "api_key_policies",
+    // The owner's policy bound to a managed key, per chain (TB.3c, ADR-0024): a request
+    // with that key on that chain is judged by it, whatever policy it carries. Stored as the
+    // API validated it; the store does not know the policy's shape.
+    sql: `
+      CREATE TABLE api_key_policies (
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        chain text NOT NULL,
+        policy jsonb NOT NULL,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (key_id, chain)
+      );
+    `,
+  },
 ];

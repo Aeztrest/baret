@@ -119,7 +119,7 @@ async function signIn(code: string, provider: Name = "github"): Promise<string> 
   expect(done.headers.location).toBe(`${SITE}/account?signedin=${provider}`);
   return `baret_session=${cookieValue(done, "baret_session")}`;
 }
-const write = (method: "POST" | "DELETE", url: string, session: string, payload?: object) =>
+const write = (method: "POST" | "DELETE" | "PUT", url: string, session: string, payload?: object) =>
   app.inject({
     method,
     url,
@@ -318,5 +318,62 @@ describe("an account's own keys", () => {
       (await app.inject({ url: "/v1/account", headers: { cookie: session } })).statusCode,
     ).toBe(200);
     expect((await app.inject({ url: "/v1/chains" })).statusCode).toBe(401);
+  });
+});
+
+describe("a policy bound to an account's key (TB.3c)", () => {
+  it("binds a template to a key, applies it to the key's checks, and unbinds it", async () => {
+    await start();
+    const session = await signIn("c1");
+    const { key, id } = (
+      await write("POST", "/v1/account/keys", session, { label: "agent" })
+    ).json();
+    const put = await write("PUT", `/v1/account/keys/${id}/policy`, session, {
+      chain: "eip155:10143",
+      template: "strict",
+    });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().policy.core.maxLossPercent).toBe(10);
+    const listed = await app.inject({
+      url: `/v1/account/keys/${id}/policies`,
+      headers: { cookie: session },
+    });
+    expect(listed.json().policies.map((p: { chain: string }) => p.chain)).toEqual(["eip155:10143"]);
+
+    const check = await app.inject({
+      method: "POST",
+      url: "/v1/analyze",
+      headers: { "x-api-key": key },
+      payload: { chain: "eip155:10143", request: { kind: "call" }, policyTemplate: "permissive" },
+    });
+    expect(check.json().sources).toContainEqual({ name: "key-policy", status: "ok" });
+
+    const off = await write("PUT", `/v1/account/keys/${id}/policy`, session, {
+      chain: "eip155:10143",
+      policy: null,
+    });
+    expect(off.statusCode).toBe(200);
+    const after = await app.inject({
+      method: "POST",
+      url: "/v1/analyze",
+      headers: { "x-api-key": key },
+      payload: { chain: "eip155:10143", request: { kind: "call" } },
+    });
+    expect(after.json().sources).not.toContainEqual({ name: "key-policy", status: "ok" });
+  });
+
+  it("refuses another account's key, a bad policy and an unknown chain", async () => {
+    await start();
+    const owner = await signIn("c1");
+    const { id } = (await write("POST", "/v1/account/keys", owner, { label: "agent" })).json();
+    const other = await signIn("c2");
+    const put = (session: string, payload: object) =>
+      write("PUT", `/v1/account/keys/${id}/policy`, session, payload);
+    expect((await put(other, { chain: "eip155:10143", template: "strict" })).statusCode).toBe(404);
+    expect((await put(owner, { chain: "eip155:10143", policy: { version: 1 } })).statusCode).toBe(
+      400,
+    );
+    expect((await put(owner, { chain: "eip155:10143" })).statusCode).toBe(400);
+    expect((await put(owner, { chain: "eip155:999999", template: "strict" })).statusCode).toBe(400);
   });
 });
