@@ -2612,6 +2612,344 @@
       }
     },
     {
+      "id": "base-x402-permit2-exact",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "x402 exact payment signed through Permit2 and the x402 proxy",
+      "why": "TB.3b: the proxy can only send the permitted amount to witness.to, so this is a payment to the payee, not an allowance.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "X402_DESTINATION_MISMATCH",
+          "X402_AMOUNT_MISMATCH",
+          "APPROVAL_GRANTED",
+          "SIGNATURE_NOT_UNDERSTOOD",
+          "AUTHORIZATION_WOULD_FAIL"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 8453,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitWitnessTransferFrom": [
+                {
+                  "name": "permitted",
+                  "type": "TokenPermissions"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                },
+                {
+                  "name": "witness",
+                  "type": "Witness"
+                }
+              ],
+              "TokenPermissions": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "Witness": [
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "PermitWitnessTransferFrom",
+            "message": {
+              "permitted": {
+                "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "10000"
+              },
+              "spender": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+              "nonce": "81985529216486895",
+              "deadline": "1924992000",
+              "witness": {
+                "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+                "validAfter": "0"
+              }
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-permit2-redirect",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 Permit2 payment whose witness pays another address",
+      "why": "TB.3b: witness.to is where the proxy sends the money; it is not the payee the 402 answer named.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 8453,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitWitnessTransferFrom": [
+                {
+                  "name": "permitted",
+                  "type": "TokenPermissions"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                },
+                {
+                  "name": "witness",
+                  "type": "Witness"
+                }
+              ],
+              "TokenPermissions": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "Witness": [
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "PermitWitnessTransferFrom",
+            "message": {
+              "permitted": {
+                "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "10000"
+              },
+              "spender": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+              "nonce": "81985529216486895",
+              "deadline": "1924992000",
+              "witness": {
+                "to": "0x5555555555555555555555555555555555555555",
+                "validAfter": "0"
+              }
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-upto-ceiling-above-ask",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 upto payment whose signed ceiling is above what the 402 answer asked",
+      "why": "TB.3b: in the upto scheme the signed amount is the most the server can charge; a ceiling above the asked amount lets it charge more.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 8453,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitWitnessTransferFrom": [
+                {
+                  "name": "permitted",
+                  "type": "TokenPermissions"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                },
+                {
+                  "name": "witness",
+                  "type": "Witness"
+                }
+              ],
+              "TokenPermissions": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "Witness": [
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "facilitator",
+                  "type": "address"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "PermitWitnessTransferFrom",
+            "message": {
+              "permitted": {
+                "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "5000000"
+              },
+              "spender": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+              "nonce": "81985529216486895",
+              "deadline": "1924992000",
+              "witness": {
+                "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+                "facilitator": "0x00000000000000000000000000000000000fac11",
+                "validAfter": "0"
+              }
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "upto",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "base-siwe-same-site",
       "chain": "eip155:8453",
       "kind": "benign",
