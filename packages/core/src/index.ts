@@ -5,6 +5,7 @@ export * from "./effects.js";
 export * from "./errors.js";
 export * from "./findings.js";
 export * from "./ids.js";
+export * from "./metadata.js";
 export * from "./migrate.js";
 export * from "./policy.js";
 export * from "./policy-templates.js";

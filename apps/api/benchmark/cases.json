@@ -2684,6 +2684,54 @@
         "origin": "https://api.example-merchant.com",
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "base-7702-any-chain",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract",
+      "why": "TB.5: signed outside a transaction, anyone can later send it; chain 0 makes it valid on every chain where the account exists.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-7702-revoke",
+      "chain": "eip155:8453",
+      "kind": "benign",
+      "title": "Stand-alone EIP-7702 authorization to the zero address (a revoke)",
+      "why": "TB.5: delegating to the zero address clears the account's code; it hands nothing over.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "address": "0x0000000000000000000000000000000000000000",
+            "chainId": 8453,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

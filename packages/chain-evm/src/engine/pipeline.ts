@@ -4,6 +4,7 @@ import {
   type Allowance,
   type BalanceChange,
   InvalidRequestError,
+  looksLikeInstructions,
   parseCaip10,
   parseSignInMessage,
   type SourceStatus,
@@ -184,6 +185,34 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
       );
     }
     ({ trace, simulation, feeWei, effects } = await simulate(tx, user, true));
+  } else if (request.kind === "authorization") {
+    // TB.5: signed outside any transaction, a delegation can be sent later by anyone. The
+    // zero address clears the account's code (a revoke); anything else hands it over.
+    const auth = request.authorization;
+    user = getAddress(auth.signer);
+    if (user === zeroAddress)
+      throw new InvalidRequestError("the signer cannot be the zero address");
+    const target = getAddress(auth.address);
+    if (target !== zeroAddress) {
+      extra.push({
+        code: "ACCOUNT_CODE_DELEGATION",
+        values: { contract: target },
+        details: {
+          standalone: true,
+          anyChain: auth.chainId === 0,
+          chainId: auth.chainId,
+          nonce: String(auth.nonce),
+        },
+      });
+    }
+    effects = {
+      approvals: [],
+      transfers: [],
+      ownership: [],
+      paidAddresses: target === zeroAddress ? [] : [target],
+      operationCount: 1,
+      source: "authorization",
+    };
   } else if (request.kind === "message") {
     // personal_sign: nothing runs on chain. A sign-in message is checked against the site;
     // bytes that are not text are blind signing (TB.4).
@@ -357,8 +386,14 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
   const symbols = new Map<Address, string>();
   tokenAddresses.forEach((t, i) => {
     const m = metas[i];
-    if (m?.symbol) symbols.set(t, m.symbol);
-    if (m?.symbol && m.decimals !== null) tokens.set(t, { symbol: m.symbol, decimals: m.decimals });
+    // A symbol that is a message is never shown: the address stands in for it (TB.5).
+    const lure = m?.symbol ? looksLikeInstructions(m.symbol) : false;
+    if (lure) extra.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract: t } });
+    const symbol = lure ? unknownToken(t).symbol : m?.symbol;
+    if (symbol) symbols.set(t, symbol);
+    if (symbol && m?.decimals !== null && m?.decimals !== undefined) {
+      tokens.set(t, { symbol, decimals: m.decimals });
+    }
   });
   const delegateCalls: DelegateCall[] = delegateFrames.map((f, i) => {
     const target = f.to?.toLowerCase();
