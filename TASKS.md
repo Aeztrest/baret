@@ -28,7 +28,22 @@ Decided on 2026-12-08: D14 (chain waves as in `docs/STRATEGY.md` §5), D15 (Bare
 | D7 | x402 settlement chain for Baret's own paid API | Base / Arc / Stellar | decide in Phase 6 with fee data |
 | D13 | Monthly checks of the paid plans (Builder $99, Growth $499, Scale $1,500+; `docs/PRODUCT.md` §4) | numbers per tier | decide before the first paid customer; each becomes one row in `plans` (a migration) |
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | decide before TP.10; needs a company to invoice from (Q1 2027 milestone, `docs/PRODUCT.md` §4) |
+| D18 | Stellar Instaward 2 (TS.1–TS.9): the 30-day sprint from 2026-11-10 ends about 2026-12-10 and its code deliverables are open | ask the chapter lead for an extension and deliver on the legacy `Baret-Stellar` code / deliver on this repo after porting Stellar (Phase 3) / report partial delivery | decide now; the legacy code is the shorter path for TS.1–TS.6 |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
+
+## Stellar Instaward 2 (SOW sent 2026-11-05, sprint from 2026-11-10, 30 days)
+
+The second Stellar Türkiye Instaward. The SOW and the Customer Development Plan are kept by the owner (local folder `stellar-SOW2/`, gitignored: they hold personal details). Scope is **Stellar only**, on the legacy `Baret-Stellar` code (`@stellar-thorn/agent-guard`, the browser wallet, the hosted analysis server); out of scope: a contract audit, mainnet caps in the extension, new detectors, other chains. Checked 2026-12-09: no commit in `Baret-Stellar` since 2026-11-04 and `@stellar-thorn/agent-guard` is still 0.1.0, so the code deliverables below are open; whether sessions were recorded is not known in this repo. Evidence is reviewed by the chapter lead per deliverable (links a non-technical reader can open).
+
+- [ ] **TS.1 Protocol 30** (Deliverable 1) — upgrade the Stellar SDK in the wallet extension, the showcase, the analysis server and the agent SDK so they read protocol 30 ledger headers; restore the two demo flows that broke on testnet on 2026-11-05. Evidence: release notes linking a test run on protocol 30.
+- [ ] **TS.2 Browser store submissions** (Deliverable 1) — submit the extension, labelled testnet, to the Chrome Web Store and Firefox AMO: privacy policy, permission justifications, listing assets, the Chrome developer registration. Evidence: listing links or submission confirmations. Note: ADR-0015 moved this repo's extension to Later; this commitment is for the legacy Stellar extension.
+- [ ] **TS.3 Docs site, install guide, analytics** (Deliverable 1) — the API documentation site, a one-page install guide, privacy-friendly analytics on the showcase. Evidence: docs URL, an analytics screenshot.
+- [ ] **TS.4 Hosted Stellar mainnet analysis** (Deliverable 2) — a second analysis server bound to Stellar mainnet on an always-on host, so `agent-guard` gets fail-closed pre-sign checks without self-hosting; a public `/health`. Evidence: the `/health` URL, a screen recording of an agent getting a mainnet verdict.
+- [ ] **TS.5 Persistent keys and per-key counts** (Deliverable 2) — developer API keys and per-key request counts in persistent storage (they reset on every restart in the legacy server); one key per pilot developer. This repo already has both (TP.3, TP.4) but no Stellar adapter yet (Phase 3). Evidence: a screenshot of per-key usage.
+- [ ] **TS.6 `agent-guard` 0.2.0** (Deliverable 2) — protocol 30 ready, pointing at the mainnet endpoint, on npm. Evidence: the npm page with version and date.
+- [ ] **TS.7 Ten recorded sessions** (Deliverable 3, owner) — 5 developers and 5 end users (the first recorded 2026-11-05), with consent and English subtitles, a one-page note each; developer sessions ask H1, H3, H7, H8 and end with a timed integration from the README (H2).
+- [ ] **TS.8 Two pilot integrations** (Deliverable 3) — at least 2 developers running a Baret check or an on-chain cap in their own project, each with a commit or transaction to link; follow-up after a week of use.
+- [ ] **TS.9 Read-out and final report** (Deliverable 3) — pilot read-out (which hypotheses held), 30-day usage report (per-key counts, site analytics, npm), the final Instaward report with every claim linked.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
 
