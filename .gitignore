@@ -38,3 +38,6 @@ Başlıksız.md
 .idea/
 .vscode/
 *.log
+
+# Grant paperwork (owner-only, holds personal details)
+stellar-SOW2/
