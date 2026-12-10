@@ -20,7 +20,7 @@ External data and model services, all **optional** and behind interfaces in `pac
 | Provider | Interface | Chains | Legacy | v1? |
 |---|---|---|---|---|
 | Baret `ReputationRegistry` (on chain) | Reputation | EVM | Metropolis | yes (EVM) |
-| Public threat feeds (e.g. ScamSniffer list) | Reputation | EVM | Metropolis (via CRE) | yes, read directly by the API; CRE oracle in backlog |
+| Public threat feeds (e.g. ScamSniffer list) | Reputation | EVM | Metropolis (via CRE) | yes: lists whose licence allows it are committed in `packages/chains/reported` (OFAC SDN); others are fetched by the API into its store and served from memory (`apps/api/src/reported-feed.ts`, ADR-0025; ScamSniffer, GPL-3.0, since 2026-12-11); CRE oracle in backlog |
 | Nansen | Reputation | EVM (Nansen-covered chains) | Metropolis | yes, optional, daily budget |
 | Stellar expert / community lists | Reputation | Stellar | Baret-Stellar | research |
 | Cleanverse | Compliance | EVM (Monad) | Metropolis | optional |

@@ -46,23 +46,34 @@ const REPORTED_SEVERITY = 4;
 
 /**
  * Baret's reported addresses for a chain where no ReputationRegistry is deployed (ADR-0021):
- * a list kept as data in packages/chains. It answers from memory, so it never fails; an
- * address that is not on it is reported as not flagged, and the verdict names this source
- * (`reported-list`), so a reader sees which list was checked.
+ * a list kept as data in packages/chains, and the lists the API fetches into its store
+ * (ADR-0025). It answers from memory; an address that is not on it is reported as not
+ * flagged, and the verdict names this source (`reported-list`), so a reader sees which list
+ * was checked.
+ *
+ * `reported` is the list, address → reason code, or a function that returns the current one.
+ * A function must return lower-case addresses; when it throws (a fetched list that is too
+ * old or was never loaded), the lookup fails and the verdict reports the source unavailable,
+ * which fails closed.
  */
 export class ReportedListSource {
   readonly name = "reported-list";
-  private readonly reported: ReadonlyMap<string, string>;
+  private readonly current: () => ReadonlyMap<string, string>;
 
-  /** `reported`: address → reason code. */
-  constructor(reported: ReadonlyMap<string, string>) {
-    this.reported = new Map([...reported].map(([a, why]) => [a.toLowerCase(), why]));
+  constructor(reported: ReadonlyMap<string, string> | (() => ReadonlyMap<string, string>)) {
+    if (typeof reported === "function") {
+      this.current = reported;
+    } else {
+      const fixed = new Map([...reported].map(([a, why]) => [a.toLowerCase(), why]));
+      this.current = () => fixed;
+    }
   }
 
   async lookup(addresses: readonly Address[]): Promise<Map<Address, RegistryEntry>> {
+    const reported = this.current();
     return new Map(
       addresses.map((a) => {
-        const why = this.reported.get(a.toLowerCase());
+        const why = reported.get(a.toLowerCase());
         return [
           a,
           why

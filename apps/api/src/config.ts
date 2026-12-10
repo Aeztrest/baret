@@ -1,6 +1,7 @@
 import { chainEnvName, enabledChains } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { z } from "zod";
+import { FEED_SOURCES } from "./reported-feed.js";
 
 /**
  * Every variable the API reads, validated at start-up: a bad value stops the boot instead
@@ -40,6 +41,8 @@ const envSchema = z.object({
   BARET_RATE_LIMIT_PER_MINUTE: int(120),
   BARET_REQUEST_TIMEOUT_MS: int(8000),
   BARET_VERDICT_TTL_SECONDS: int(30),
+  /** Public lists the API fetches into its store (TB.19, ADR-0025), e.g. `scamsniffer`. */
+  BARET_REPORTED_FEEDS: list,
   /** X-Forwarded-For entries the host's proxy adds on a direct request (Render: 1). */
   BARET_PROXY_DIRECT_HOPS: optionalInt(0),
   /** Entries on a request through a site's rewrite (Vercel → Render). */
@@ -124,6 +127,8 @@ export interface ApiConfig {
   market: { token: string; webhookSecret: string; apiUrl: string } | null;
   /** Postgres URL (ADR-0016); null: no store. */
   databaseUrl: string | null;
+  /** Fetched reported lists (ADR-0025), by id in FEED_SOURCES. Needs the store. */
+  reportedFeeds: string[];
   /** Sign-in (ADR-0018, ADR-0019): the site's URL and each configured provider's client. */
   signIn: {
     publicUrl: string | null;
@@ -162,6 +167,17 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       throw new Error(`BARET_PUBLIC_URL must be set for ${p} sign-in (the callback goes there)`);
     }
   }
+  for (const f of e.BARET_REPORTED_FEEDS) {
+    if (!Object.hasOwn(FEED_SOURCES, f))
+      throw new Error(
+        `BARET_REPORTED_FEEDS: unknown list ${f} (known: ${Object.keys(FEED_SOURCES).join(", ")})`,
+      );
+  }
+  // A fetched list lives in the store; without one it could never load, and every verdict
+  // on its family would fail closed.
+  if (e.BARET_REPORTED_FEEDS.length > 0 && !e.DATABASE_URL) {
+    throw new Error("BARET_REPORTED_FEEDS needs DATABASE_URL (the lists are kept in the store)");
+  }
   const client = (id: string | null, secret: string | null): OAuthClient | null =>
     id && secret ? { clientId: id, clientSecret: secret } : null;
   return {
@@ -193,6 +209,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           }
         : null,
     databaseUrl: e.DATABASE_URL,
+    reportedFeeds: e.BARET_REPORTED_FEEDS,
     signIn: {
       publicUrl: e.BARET_PUBLIC_URL,
       github: client(e.GITHUB_CLIENT_ID, e.GITHUB_CLIENT_SECRET),

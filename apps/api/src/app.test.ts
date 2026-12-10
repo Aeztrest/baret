@@ -355,6 +355,18 @@ describe("loadConfig", () => {
     expect(loadConfig({ DATABASE_URL: url }).databaseUrl).toBe(url);
     expect(() => loadConfig({ DATABASE_URL: "mysql://x" })).toThrow(/DATABASE_URL/);
   });
+
+  it("turns on known fetched lists only, and only with a store (ADR-0025)", () => {
+    const db = "postgresql://baret:pw@db.internal:5432/baret";
+    expect(loadConfig({}).reportedFeeds).toEqual([]);
+    expect(
+      loadConfig({ BARET_REPORTED_FEEDS: "scamsniffer", DATABASE_URL: db }).reportedFeeds,
+    ).toEqual(["scamsniffer"]);
+    expect(() => loadConfig({ BARET_REPORTED_FEEDS: "scamsniffer" })).toThrow(/DATABASE_URL/);
+    expect(() => loadConfig({ BARET_REPORTED_FEEDS: "nope", DATABASE_URL: db })).toThrow(
+      /unknown list nope/,
+    );
+  });
 });
 
 describe("x402 ledger of a managed key (ADR-0023)", () => {

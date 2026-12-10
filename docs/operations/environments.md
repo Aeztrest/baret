@@ -38,6 +38,7 @@ Last verified: 2026-11-07
 | `BARET_RATE_LIMIT_PER_MINUTE` | no | per IP, default 120 |
 | `BARET_REQUEST_TIMEOUT_MS` | no | default 8000 |
 | `BARET_VERDICT_TTL_SECONDS` | no | default 30 |
+| `BARET_REPORTED_FEEDS` | no (staging: `scamsniffer`) | public lists of reported addresses the API fetches into its store (TB.19, ADR-0025), comma-separated ids from `FEED_SOURCES` in `apps/api/src/reported-feed.ts` (`scamsniffer`). Needs `DATABASE_URL`: the API refuses to start without it. Empty: only the lists in `packages/chains`. While a configured list is not loaded, or its last good fetch is older than 72 hours, EVM verdicts on chains without a registry fail closed |
 | `BARET_PROXY_DIRECT_HOPS` | staging, production | X-Forwarded-For entries the host's proxy adds on a direct request; unset: Fastify's `req.ip` (`apps/api/src/client.ts`) |
 | `BARET_PROXY_EDGE_HOPS` | with the web app | entries on a request through the web app's rewrite |
 | `BARET_EDGE_SECRET` | with the web app | shared secret the web app's edge sends in `x-baret-edge`; same value on the Vercel project |

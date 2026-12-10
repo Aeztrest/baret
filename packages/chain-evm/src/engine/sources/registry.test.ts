@@ -13,4 +13,16 @@ describe("the reported list (ADR-0021)", () => {
     expect(answers.get(OTHER)).toEqual({ flagged: false, severity: 0, reasonCode: "" });
     expect(list.name).toBe("reported-list");
   });
+
+  it("reads a list that changes, and fails when the list cannot be given (ADR-0025)", async () => {
+    let current = new Map<string, string>();
+    const list = new ReportedListSource(() => current);
+    expect((await list.lookup([DRAINER])).get(DRAINER)?.flagged).toBe(false);
+    current = new Map([[DRAINER.toLowerCase(), "SCAMSNIFFER_BLACKLIST"]]);
+    expect((await list.lookup([DRAINER])).get(DRAINER)?.reasonCode).toBe("SCAMSNIFFER_BLACKLIST");
+    const stale = new ReportedListSource(() => {
+      throw new Error("too old");
+    });
+    await expect(stale.lookup([DRAINER])).rejects.toThrow("too old");
+  });
 });
