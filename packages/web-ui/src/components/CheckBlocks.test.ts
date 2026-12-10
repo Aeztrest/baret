@@ -63,16 +63,24 @@ describe("bodyOf", () => {
 
   const WITH_REASON = {
     body: "{address} is on the blocklist.",
-    bodyReason: "{address} is on ScamSniffer's public blacklist.",
+    bodyReasons: {
+      SCAMSNIFFER_BLACKLIST: "{address} is on ScamSniffer's public blacklist.",
+      SANCTIONED: "{address} is on the sanctions list.",
+    },
   };
 
-  it("picks bodyReason when the registry's reasonCode is a known source", () => {
+  it("picks the bodyReasons sentence when the registry's reasonCode is a known source", () => {
     const { template, values } = bodyOf(WITH_REASON, {
       values: { address: "0xabc" },
       details: { registry: { reasonCode: "SCAMSNIFFER_BLACKLIST" } },
     });
-    expect(template).toBe(WITH_REASON.bodyReason);
+    expect(template).toBe(WITH_REASON.bodyReasons.SCAMSNIFFER_BLACKLIST);
     expect(values).toEqual({ address: "0xabc" });
+    const sanctioned = bodyOf(WITH_REASON, {
+      values: { address: "0xabc" },
+      details: { registry: { reasonCode: "SANCTIONED" } },
+    });
+    expect(sanctioned.template).toBe(WITH_REASON.bodyReasons.SANCTIONED);
   });
 
   it("falls back to body when the reasonCode is not a known source", () => {
@@ -81,6 +89,11 @@ describe("bodyOf", () => {
       details: { registry: { reasonCode: "SOME_FUTURE_CODE" } },
     });
     expect(template).toBe(WITH_REASON.body);
+    const inherited = bodyOf(WITH_REASON, {
+      values: { address: "0xabc" },
+      details: { registry: { reasonCode: "toString" } },
+    });
+    expect(inherited.template).toBe(WITH_REASON.body);
   });
 
   it("falls back to body when details.registry is null (a Nansen-only flag)", () => {
@@ -91,7 +104,7 @@ describe("bodyOf", () => {
     expect(template).toBe(WITH_REASON.body);
   });
 
-  it("falls back to body when there is no bodyReason variant at all", () => {
+  it("falls back to body when there is no bodyReasons at all", () => {
     const { template } = bodyOf(BASE, {
       values: { recipient: "0xabc" },
       details: { registry: { reasonCode: "SCAMSNIFFER_BLACKLIST" } },

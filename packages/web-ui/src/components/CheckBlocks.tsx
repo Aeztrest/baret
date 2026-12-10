@@ -111,11 +111,8 @@ type BodyCopy = {
   bodySelf?: string;
   bodyAsset?: string;
   bodySelfAsset?: string;
-  bodyReason?: string;
+  bodyReasons?: Readonly<Record<string, string>>;
 };
-
-/** Registry reasonCodes `bodyOf()` names instead of the generic body. */
-const KNOWN_REGISTRY_REASONS: ReadonlySet<string> = new Set(["SCAMSNIFFER_BLACKLIST"]);
 
 /**
  * The finding's sentence and the values to fill it: `details.side === "self"`
@@ -123,9 +120,8 @@ const KNOWN_REGISTRY_REASONS: ReadonlySet<string> = new Set(["SCAMSNIFFER_BLACKL
  * policy, not the user's rule) picks the `*Asset` variant. The server sends
  * the asset's address there, so those sentences say "this asset" and the
  * values stay exactly as the server sent them. `details.registry.reasonCode`
- * naming a known source (`KNOWN_REGISTRY_REASONS`) picks `bodyReason`, a
- * complete sentence with nothing interpolated, so an unrecognised code falls
- * back to `body` instead of guessing. A finding with none of these just
+ * with a sentence in `bodyReasons` picks that sentence, so the reader sees
+ * which list named the address; an unrecognised code falls back to `body`. A finding with none of these just
  * reads `body`. Shared by every finding list: the web app's `FindingList`,
  * the playground's `Result`, the wallet's `Findings` and the extension's
  * activity log.
@@ -141,7 +137,12 @@ export function bodyOf(
     registry && typeof registry === "object" && "reasonCode" in registry
       ? (registry as { reasonCode: unknown }).reasonCode
       : undefined;
-  const hasKnownReason = typeof reasonCode === "string" && KNOWN_REGISTRY_REASONS.has(reasonCode);
+  const reasonBody =
+    typeof reasonCode === "string" &&
+    copy.bodyReasons &&
+    Object.hasOwn(copy.bodyReasons, reasonCode)
+      ? copy.bodyReasons[reasonCode]
+      : undefined;
   const template =
     self && hasAsset && copy.bodySelfAsset
       ? copy.bodySelfAsset
@@ -149,9 +150,7 @@ export function bodyOf(
         ? copy.bodyAsset
         : self && copy.bodySelf
           ? copy.bodySelf
-          : hasKnownReason && copy.bodyReason
-            ? copy.bodyReason
-            : copy.body;
+          : (reasonBody ?? copy.body);
   return { template, values: item.values };
 }
 

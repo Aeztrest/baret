@@ -18,7 +18,12 @@ import {
   ONECLICK_API,
   OneClickClient,
 } from "@baret/chain-near/engine";
-import { getDeployment, getShowcase, knownAddresses, wellKnownContracts } from "@baret/chains";
+import {
+  getDeployment,
+  knownAddresses,
+  reportedAddresses,
+  wellKnownContracts,
+} from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { openStore } from "@baret/store";
@@ -40,15 +45,6 @@ const addr = (a: string) => a as `0x${string}`;
 const config = loadConfig();
 const endpoints = new Map(config.chains.map((c) => [c.chain.id, c]));
 const evmDeps = new Map<string, EvmDeps>();
-
-/** A chain's reported addresses (showcase entries marked `reported`): address → reason code. */
-function reportedAddresses(chain: string): Map<string, string> {
-  return new Map(
-    Object.values(getShowcase(chain))
-      .filter((e) => e.reported)
-      .map((e) => [e.address, e.reportedAs ?? "REPORTED"]),
-  );
-}
 
 function evmDepsFor(chain: ChainConfig): EvmDeps {
   const cached = evmDeps.get(chain.id);

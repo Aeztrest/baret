@@ -236,3 +236,44 @@ describe("import-rules", () => {
     expect(r.out).toContain("packages/mystery: no import rule");
   });
 });
+
+describe("reported-refresh", () => {
+  const sdn = (entries: string) => `<?xml version="1.0"?><sdnList>
+  <publshInformation><Publish_Date>12/08/2026</Publish_Date></publshInformation>${entries}</sdnList>`;
+  const entry = (uid: number, name: string, ids: [string, string][]) => `<sdnEntry><uid>${uid}</uid>
+    <lastName>${name}</lastName><programList><program>CYBER2</program></programList><idList>${ids
+      .map(([t, n]) => `<id><uid>1</uid><idType>${t}</idType><idNumber>${n}</idNumber></id>`)
+      .join("")}</idList></sdnEntry>`;
+
+  it("takes every 0x address, once, whatever coin the entry names", async () => {
+    const { parseSdn } = await import("./reported-refresh.mjs");
+    const A = `0x${"Ab".repeat(20)}`;
+    const B = `0x${"cd".repeat(20)}`;
+    const list = parseSdn(
+      sdn(
+        entry(7, "GROUP &amp; CO", [
+          ["Digital Currency Address - ETH", A],
+          ["Digital Currency Address - USDT", A],
+          ["Digital Currency Address - XBT", "bc1qexample"],
+          ["Passport", B],
+        ]) + entry(8, "OTHER", [["Digital Currency Address - ARB", B]]),
+      ),
+    );
+    expect(list.published).toBe("2026-12-08");
+    expect(list.entries).toEqual([
+      {
+        address: A.toLowerCase(),
+        sdnUid: 7,
+        name: "GROUP & CO",
+        programs: ["CYBER2"],
+        coins: ["ETH", "USDT"],
+      },
+      { address: B, sdnUid: 8, name: "OTHER", programs: ["CYBER2"], coins: ["ARB"] },
+    ]);
+  });
+
+  it("refuses a file without a publication date", async () => {
+    const { parseSdn } = await import("./reported-refresh.mjs");
+    expect(() => parseSdn("<sdnList></sdnList>")).toThrow(/Publish_Date/);
+  });
+});

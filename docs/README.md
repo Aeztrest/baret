@@ -87,7 +87,7 @@ When you change a path on the left, update the docs on the right in the same com
 - every variable in any `.env.example` appears in `docs/operations/environments.md`;
 - every ADR file is listed in `docs/decisions/README.md`.
 
-The checks themselves are tested: `tooling/tooling.test.ts` runs `docs-check`, `secrets-check` and the doc-guard hook against scratch trees (part of `pnpm test`).
+The checks themselves are tested: `tooling/tooling.test.ts` runs `docs-check`, `secrets-check` and the doc-guard hook against scratch trees (part of `pnpm test`), and the SDN parser of `tooling/reported-refresh.mjs` (the refresh of Baret's public reported lists, `docs/chains/evm.md`).
 
 It cannot tell whether a sentence is still true. That is what the protocol in `CLAUDE.md` and the review of each PR are for.
 
