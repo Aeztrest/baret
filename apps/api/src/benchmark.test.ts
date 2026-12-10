@@ -5,8 +5,12 @@ import {
   type BenchCase,
   type BenchResult,
   benchFileSchema,
+  casesHash,
+  confusion,
+  rates,
   score,
   summarize,
+  wilson,
 } from "./benchmark.js";
 
 const file = benchFileSchema.parse(
@@ -63,6 +67,7 @@ describe("score", () => {
 
   it("counts per kind, and results without a verdict apart", () => {
     const base = {
+      split: "public" as const,
       chain: "c",
       title: "t",
       requestId: null,
@@ -78,5 +83,57 @@ describe("score", () => {
     ]);
     expect(t.all).toMatchObject({ cases: 3, verdicts: 2, correct: 1, falseNegative: 1 });
     expect(t.harmful).toMatchObject({ cases: 2, verdicts: 1 });
+  });
+});
+
+describe("Baret Bench (TB.15)", () => {
+  it("fingerprints a case set by content, not by order or key order", () => {
+    const a = one({ decision: ["safe"] });
+    const b = { ...one({ decision: ["blocked"] }), id: "y" };
+    const reordered = JSON.parse(
+      `{"body":{"chain":"near:testnet"},"why":"w","title":"t","kind":"harmful","expect":{"decision":["safe"]},"chain":"near:testnet","id":"x"}`,
+    ) as BenchCase;
+    expect(casesHash([a, b])).toBe(casesHash([b, reordered]));
+    expect(casesHash([a, b])).not.toBe(casesHash([a]));
+    expect(casesHash(file.cases)).toMatch(/^sha256:[0-9a-f]{64}$/);
+  });
+
+  it("keeps caution in its own column", () => {
+    const r = (kind: "benign" | "harmful", decision: "safe" | "caution" | "blocked") =>
+      ({ kind, decision }) as BenchResult;
+    const m = confusion([
+      r("benign", "safe"),
+      r("benign", "caution"),
+      r("harmful", "caution"),
+      r("harmful", "blocked"),
+      r("harmful", "blocked"),
+    ]);
+    expect(m).toEqual({
+      benign: { safe: 1, caution: 1, blocked: 0 },
+      harmful: { safe: 0, caution: 1, blocked: 2 },
+    });
+    const x = rates(m);
+    expect(x.harmfulBlocked).toMatchObject({ k: 2, n: 3 });
+    expect(x.harmfulFlagged).toMatchObject({ k: 3, n: 3, rate: 1 });
+    expect(x.benignFlagged).toMatchObject({ k: 1, n: 2, rate: 0.5 });
+  });
+
+  it("bounds a rate with the Wilson interval", () => {
+    expect(wilson(0, 0)).toEqual({ k: 0, n: 0, rate: null, low: null, high: null });
+    const all = wilson(47, 47);
+    expect(all.rate).toBe(1);
+    expect(all.high).toBe(1);
+    // 47 of 47 still leaves room for a miss rate of several percent.
+    expect(all.low).toBeCloseTo(0.9244, 3);
+    const half = wilson(5, 10);
+    expect(half.low).toBeCloseTo(0.2366, 3);
+    expect(half.high).toBeCloseTo(0.7634, 3);
+  });
+
+  it("checks a case's source", () => {
+    const c = { ...one({ decision: ["blocked"] }), source: { block: "123", txHash: "0xab" } };
+    expect(benchFileSchema.safeParse({ cases: [c] }).success).toBe(true);
+    const bad = { ...c, source: { block: "latest" } };
+    expect(benchFileSchema.safeParse({ cases: [bad] }).success).toBe(false);
   });
 });

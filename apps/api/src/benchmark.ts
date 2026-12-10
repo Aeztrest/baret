@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -26,6 +27,18 @@ export const benchCaseSchema = z
         notCodes: z.array(z.string()).optional(),
       })
       .strict(),
+    /**
+     * Where the case comes from (TB.15): the transaction it replays, the block it was
+     * labelled at, a public write-up of the incident. Optional for the hand-built cases.
+     */
+    source: z
+      .object({
+        txHash: z.string().min(1).optional(),
+        block: z.string().regex(/^\d+$/).optional(),
+        incident: z.url().optional(),
+      })
+      .strict()
+      .optional(),
     /** A POST /v1/analyze body, on `chain`. */
     body: z.object({ chain: z.string() }).loose(),
   })
@@ -41,8 +54,12 @@ export const benchFileSchema = z.object({
 /** The review labels a benchmark result maps to (packages/store REVIEW_LABELS). */
 export type BenchLabel = "correct" | "false_positive" | "false_negative" | "wrong_reason";
 
+/** `public`: in this repository. `held-out`: kept out of it, so no one can tune to it. */
+export type BenchSplit = "public" | "held-out";
+
 export interface BenchResult {
   id: string;
+  split: BenchSplit;
   chain: string;
   kind: "benign" | "harmful";
   title: string;
@@ -98,5 +115,78 @@ export function summarize(results: readonly BenchResult[]) {
     all: count(results),
     benign: count(results.filter((r) => r.kind === "benign")),
     harmful: count(results.filter((r) => r.kind === "harmful")),
+  };
+}
+
+/** Keys sorted at every level, so the same cases give the same text whatever their order. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.keys(v)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(v);
+}
+
+/**
+ * The fingerprint of a case set (TB.15): sha256 of the cases, sorted by id, in canonical
+ * JSON. A published result names it, so anyone can check which cases it was measured on.
+ */
+export function casesHash(cases: readonly BenchCase[]): string {
+  const sorted = [...cases].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return `sha256:${createHash("sha256").update(canonical(sorted)).digest("hex")}`;
+}
+
+export type DecisionCounts = Record<BenchDecision, number>;
+/** Rows: what the case is. Columns: what Baret answered. Only results with a verdict. */
+export type ConfusionMatrix = Record<"benign" | "harmful", DecisionCounts>;
+
+/** Three-way: `caution` is its own column, never folded into either side (TB.15). */
+export function confusion(results: readonly BenchResult[]): ConfusionMatrix {
+  const row = (kind: "benign" | "harmful"): DecisionCounts => {
+    const rs = results.filter((r) => r.kind === kind);
+    return {
+      safe: rs.filter((r) => r.decision === "safe").length,
+      caution: rs.filter((r) => r.decision === "caution").length,
+      blocked: rs.filter((r) => r.decision === "blocked").length,
+    };
+  };
+  return { benign: row("benign"), harmful: row("harmful") };
+}
+
+export interface Rate {
+  k: number;
+  n: number;
+  /** k / n; null when n is 0. */
+  rate: number | null;
+  /** 95% Wilson score interval: honest at small n, where k / n alone claims too much. */
+  low: number | null;
+  high: number | null;
+}
+
+export function wilson(k: number, n: number): Rate {
+  if (n === 0) return { k, n, rate: null, low: null, high: null };
+  const z = 1.959964;
+  const p = k / n;
+  const d = 1 + (z * z) / n;
+  const centre = (p + (z * z) / (2 * n)) / d;
+  const half = (z * Math.sqrt((p * (1 - p)) / n + (z * z) / (4 * n * n))) / d;
+  return { k, n, rate: p, low: Math.max(0, centre - half), high: Math.min(1, centre + half) };
+}
+
+/**
+ * The rates Baret Bench publishes. Harmful: blocked, flagged (caution or blocked), missed
+ * (safe). Benign: blocked (the costly false positive), flagged (any warning).
+ */
+export function rates(m: ConfusionMatrix) {
+  const h = m.harmful.safe + m.harmful.caution + m.harmful.blocked;
+  const b = m.benign.safe + m.benign.caution + m.benign.blocked;
+  return {
+    harmfulBlocked: wilson(m.harmful.blocked, h),
+    harmfulFlagged: wilson(m.harmful.caution + m.harmful.blocked, h),
+    harmfulMissed: wilson(m.harmful.safe, h),
+    benignBlocked: wilson(m.benign.blocked, b),
+    benignFlagged: wilson(m.benign.caution + m.benign.blocked, b),
   };
 }

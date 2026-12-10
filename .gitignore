@@ -41,3 +41,6 @@ Başlıksız.md
 
 # Grant paperwork (owner-only, holds personal details)
 stellar-SOW2/
+
+# Baret Bench held-out cases: never public (docs/architecture/benchmark.md)
+apps/api/benchmark/held-out*.json
