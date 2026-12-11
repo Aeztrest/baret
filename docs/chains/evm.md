@@ -42,6 +42,7 @@ Rules carried over from Metropolis decisions: "unlimited" starts at the largest 
 | Monad | 400 ms blocks; 30M gas limit per tx. Staging uses QuickNode for testnet and mainnet, whose endpoint also answers `debug_traceCall`; a provider without it needs a separate trace RPC (`CHAIN_<SLUG>_TRACE_RPC_URL`; the public `https://testnet-rpc.monad.xyz` answers it on testnet). Contracts deployed on testnet by Metropolis (`Baret-Metropolis/docs/CONTRACTS.md`). |
 | Arc | Circle's chain; USDC is the gas token (fees in USDC, affects loss and floor maths). Needs a trace-capable RPC provider (open task). Chain ids to confirm. |
 | Base | Mature RPC market with trace support; canonical USDC. |
+| Arbitrum One, OP Mainnet | TB.12 wave 1 (2026-12-11): registry files only, the engine is unchanged. Arbitrum's blocks are about 0.25 s, so the payment history's 10,000-block window (TP.19) covers about 42 minutes there against about 33 hours on Ethereum (TB.12a). Arbitrum's block gas limit is not a per-transaction cap, so no `MAX_TX_GAS` entry. The public `arbitrum-one-rpc.publicnode.com` refuses wide `eth_getLogs` (HTTP 403); `arb1.arbitrum.io/rpc` answers. |
 | GOAT | Lesson from Baret-GOAT: some RPCs reject `debug_traceCall` inside a JSON-RPC batch → batching must be configurable per chain (`features.rpcBatch`). |
 
 Per-chain RPC variables: `docs/operations/environments.md`.
