@@ -1,0 +1,79 @@
+{
+  "id": "eip155:10",
+  "family": "evm",
+  "name": "OP Mainnet",
+  "network": "mainnet",
+  "envSlug": "OPTIMISM",
+  "nativeAsset": {
+    "id": "eip155:10/slip44:60",
+    "symbol": "ETH",
+    "decimals": 18
+  },
+  "usdc": {
+    "id": "eip155:10/erc20:0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+    "symbol": "USDC",
+    "decimals": 6
+  },
+  "wrappedNative": {
+    "id": "eip155:10/erc20:0x4200000000000000000000000000000000000006",
+    "symbol": "WETH",
+    "decimals": 18
+  },
+  "wellKnown": [
+    {
+      "name": "Permit2",
+      "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "source": "github.com/Uniswap/permit2 (same address on every chain)",
+      "checkedOnChain": "2026-12-11",
+      "role": "permit2"
+    },
+    {
+      "name": "x402 exact Permit2 proxy",
+      "address": "0x402085c248EeA27D92E8b30b2C58ed07f9E20001",
+      "source": "github.com/coinbase/x402 specs/schemes/exact/scheme_exact_evm.md; PERMIT2() and WITNESS_TYPE_STRING read on chain",
+      "checkedOnChain": "2026-12-11",
+      "role": "x402-exact-permit2-proxy"
+    },
+    {
+      "name": "x402 upto Permit2 proxy",
+      "address": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+      "source": "github.com/coinbase/x402 specs/schemes/upto/scheme_upto_evm.md; PERMIT2() and WITNESS_TYPE_STRING read on chain",
+      "checkedOnChain": "2026-12-11",
+      "role": "x402-upto-permit2-proxy"
+    },
+    {
+      "name": "Multicall3",
+      "address": "0xcA11bde05977b3631167028862bE2a173976CA11",
+      "source": "github.com/mds1/multicall3 (same address on every chain)",
+      "checkedOnChain": "2026-12-11"
+    },
+    {
+      "name": "Uniswap v4 UniversalRouter",
+      "address": "0x851116D9223fabED8E56C0E6b8Ad0c31d98B3507",
+      "source": "developers.uniswap.org/contracts/v4/deployments; github.com/Uniswap/universal-router deploy-addresses/optimism.json (UniversalRouterV2)",
+      "checkedOnChain": "2026-12-11"
+    },
+    {
+      "name": "Uniswap UniversalRouter 2.1.2",
+      "address": "0xC09255D86DB563cBc11C2fCf4a0C512e160111B4",
+      "source": "github.com/Uniswap/universal-router deploy-addresses/optimism.json (UniversalRouterV2_1_2)",
+      "checkedOnChain": "2026-12-11"
+    }
+  ],
+  "explorer": {
+    "tx": "https://optimistic.etherscan.io/tx/{hash}",
+    "address": "https://optimistic.etherscan.io/address/{address}"
+  },
+  "features": {
+    "simulation": "trace",
+    "x402": false,
+    "spendLimit": null,
+    "audit": false,
+    "rpcBatch": true
+  },
+  "policyFloors": {
+    "strict": "0.005",
+    "balanced": "0.001"
+  },
+  "faucetUrl": null
+}

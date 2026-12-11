@@ -6,12 +6,14 @@ import {
   type PolicyChainContext,
 } from "@baret/core";
 import { z } from "zod";
+import arbitrum from "../chains/arbitrum.json" with { type: "json" };
 import base from "../chains/base.json" with { type: "json" };
 import ethereum from "../chains/ethereum.json" with { type: "json" };
 import monad from "../chains/monad.json" with { type: "json" };
 import monadTestnet from "../chains/monad-testnet.json" with { type: "json" };
 import near from "../chains/near.json" with { type: "json" };
 import nearTestnet from "../chains/near-testnet.json" with { type: "json" };
+import optimism from "../chains/optimism.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
@@ -111,7 +113,16 @@ export type DeployedContract = z.infer<typeof deployedContractSchema>;
 export type ShowcaseEntry = z.infer<typeof showcaseEntrySchema>;
 export type Deployments = z.infer<typeof deploymentsSchema>;
 
-const RAW_CHAINS: unknown[] = [monadTestnet, monad, ethereum, base, nearTestnet, near];
+const RAW_CHAINS: unknown[] = [
+  monadTestnet,
+  monad,
+  ethereum,
+  base,
+  arbitrum,
+  optimism,
+  nearTestnet,
+  near,
+];
 const RAW_DEPLOYMENTS: unknown[] = [
   monadTestnetDeployments,
   nearTestnetDeployments,
