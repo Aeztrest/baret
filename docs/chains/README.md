@@ -1,6 +1,6 @@
 # Supported chains
 
-Status: **in progress** (registry in `packages/chains`; the staging API serves Monad testnet, Monad, Ethereum and Base through the EVM adapter (QuickNode RPCs since 2026-12-07) and NEAR testnet and NEAR mainnet (Intents quotes) through the NEAR adapter)
+Status: **in progress** (registry in `packages/chains`; the staging API serves Monad testnet, Monad, Ethereum and Base through the EVM adapter (Arbitrum One and OP Mainnet have registry entries and wait for their endpoints) (QuickNode RPCs since 2026-12-07) and NEAR testnet and NEAR mainnet (Intents quotes) through the NEAR adapter)
 Last verified: 2026-11-09
 
 The support matrix. Every chain that has a file in `packages/chains/chains/` must have a row here (`pnpm docs:check`). Status values: `planned`, `in progress`, `live (testnet)`, `live (mainnet)`.
@@ -14,6 +14,8 @@ The support matrix. Every chain that has a file in `packages/chains/chains/` mus
 | Arc | `eip155:5042` (from hub README; confirm) | EVM | mainnet | trace (RPC provider to choose) | PaymentGuard | yes | planned | 6 |
 | Base Sepolia | `eip155:84532` | EVM | testnet | trace | PaymentGuard | yes | planned | 5 |
 | Base | `eip155:8453` | EVM | mainnet | trace | PaymentGuard | yes | registry entry (2026-12-03; USDC `0x8335…2913`, WETH `0x4200…0006`); served on staging since 2026-12-07 (QuickNode, trace on the same endpoint); well-known contracts checked on chain 2026-12-05; no registry, reported list = OFAC SDN addresses (ADR-0021, TB.2); no deployment; 10 benchmark cases (TP.23, 8 of them x402): 7/10 on mainnet 2026-12-05, 10/10 on 2026-12-07 after ADR-0022 | 6 |
+| Arbitrum One | `eip155:42161` | EVM | mainnet | trace | — | — | registry entry (TB.12, 2026-12-11; USDC `0xaf88…5831` (Circle's address page), WETH `0x82aF…Bab1`); Permit2, Multicall3, the x402 Permit2 proxies (`PERMIT2()` read) and Uniswap's v4 and 2.1.2 UniversalRouters (Uniswap deployments) checked on chain 2026-12-11; not served on staging until its QuickNode endpoint is set; no registry, reported list = OFAC SDN addresses (+ fetched lists, ADR-0025); 5 benchmark cases: 5/5 on mainnet 2026-12-11 through keyless RPCs | 6 |
+| OP Mainnet | `eip155:10` | EVM | mainnet | trace | — | — | registry entry (TB.12, 2026-12-11; USDC `0x0b2C…Ff85` (Circle's address page), WETH `0x4200…0006`); the same well-known contracts as Arbitrum, checked on chain 2026-12-11; not served on staging until its QuickNode endpoint is set; no registry, reported list = OFAC SDN addresses (+ fetched lists, ADR-0025); 5 benchmark cases: 5/5 on mainnet 2026-12-11 through keyless RPCs | 6 |
 | Stellar testnet | `stellar:testnet` | Stellar | testnet | preflight | MerchantSpendPolicy | yes | planned (live in legacy repo) | 3 |
 | Stellar | `stellar:pubnet` | Stellar | mainnet | preflight | MerchantSpendPolicy | yes | planned (deployed by legacy repo) | 3/6 |
 | Casper testnet | `casper:casper-test` | Casper | testnet | to research | PaymentGuard | yes | planned (live in legacy repo) | 4 |

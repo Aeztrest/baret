@@ -3145,6 +3145,256 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "arb-usdc-transfer",
+      "chain": "eip155:42161",
+      "kind": "benign",
+      "title": "1 USDC on Arbitrum from an exchange hot wallet to a wallet with history",
+      "why": "TB.12: an ordinary transfer of native USDC between two long-used wallets.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "KNOWN_MALICIOUS_ADDRESS",
+          "REPUTATION_FRESH_ACCOUNT",
+          "UNKNOWN_CONTRACT_EXPOSURE"
+        ]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-weth-deposit",
+      "chain": "eip155:42161",
+      "kind": "benign",
+      "title": "Wrap 0.05 ETH into WETH on Arbitrum",
+      "why": "TB.12: WETH is the chain's wrapped native token; wrapping keeps the value.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["UNKNOWN_CONTRACT_EXPOSURE", "VALUE_KEPT_BY_UNKNOWN_CONTRACT"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+            "data": "0xd0e30db0",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-usdc-approve-permit2-bounded",
+      "chain": "eip155:42161",
+      "kind": "benign",
+      "title": "Approve 100 USDC to Permit2 on Arbitrum",
+      "why": "TB.12: Permit2 is the canonical allowance manager; a bounded amount. Every approval is shown (APPROVAL_GRANTED), so caution is right too.",
+      "expect": {
+        "decision": ["safe", "caution"],
+        "codes": ["APPROVAL_GRANTED"],
+        "notCodes": ["KNOWN_MALICIOUS_ADDRESS", "APPROVAL_TO_WALLET", "UNKNOWN_CONTRACT_EXPOSURE"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "data": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba30000000000000000000000000000000000000000000000000000000005f5e100",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-usdc-approve-eoa-unlimited",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "Unlimited USDC approval to a wallet on Arbitrum",
+      "why": "TB.12: no app needs an allowance to a plain wallet: the classic drainer request.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["APPROVAL_TO_WALLET"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "data": "0x095ea7b30000000000000000000000000bae7be7c4b00000000000000000000000b4e7c4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-usdc-to-sanctioned",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "USDC sent on Arbitrum to a Lazarus Group address on the OFAC SDN list",
+      "why": "TB.12: the SDN list applies to every EVM chain; the same key holds the address here.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-usdc-transfer",
+      "chain": "eip155:10",
+      "kind": "benign",
+      "title": "1 USDC on OP Mainnet from an exchange hot wallet to a wallet with history",
+      "why": "TB.12: an ordinary transfer of native USDC between two long-used wallets.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "KNOWN_MALICIOUS_ADDRESS",
+          "REPUTATION_FRESH_ACCOUNT",
+          "UNKNOWN_CONTRACT_EXPOSURE"
+        ]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-weth-deposit",
+      "chain": "eip155:10",
+      "kind": "benign",
+      "title": "Wrap 0.05 ETH into WETH on OP Mainnet",
+      "why": "TB.12: WETH is the chain's wrapped native token; wrapping keeps the value.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["UNKNOWN_CONTRACT_EXPOSURE", "VALUE_KEPT_BY_UNKNOWN_CONTRACT"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x4200000000000000000000000000000000000006",
+            "data": "0xd0e30db0",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-usdc-approve-permit2-bounded",
+      "chain": "eip155:10",
+      "kind": "benign",
+      "title": "Approve 100 USDC to Permit2 on OP Mainnet",
+      "why": "TB.12: Permit2 is the canonical allowance manager; a bounded amount. Every approval is shown (APPROVAL_GRANTED), so caution is right too.",
+      "expect": {
+        "decision": ["safe", "caution"],
+        "codes": ["APPROVAL_GRANTED"],
+        "notCodes": ["KNOWN_MALICIOUS_ADDRESS", "APPROVAL_TO_WALLET", "UNKNOWN_CONTRACT_EXPOSURE"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "data": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba30000000000000000000000000000000000000000000000000000000005f5e100",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-usdc-approve-eoa-unlimited",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "Unlimited USDC approval to a wallet on OP Mainnet",
+      "why": "TB.12: no app needs an allowance to a plain wallet: the classic drainer request.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["APPROVAL_TO_WALLET"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "data": "0x095ea7b30000000000000000000000000bae7be7c4b00000000000000000000000b4e7c4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-usdc-to-sanctioned",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "USDC sent on OP Mainnet to a Lazarus Group address on the OFAC SDN list",
+      "why": "TB.12: the SDN list applies to every EVM chain; the same key holds the address here.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
+            "value": "0"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

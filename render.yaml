@@ -45,6 +45,11 @@ services:
         sync: false
       - key: CHAIN_BASE_RPC_URL
         sync: false
+      # TB.12 wave 1: served once the owner sets a QuickNode endpoint for each.
+      - key: CHAIN_ARBITRUM_RPC_URL
+        sync: false
+      - key: CHAIN_OPTIMISM_RPC_URL
+        sync: false
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false
