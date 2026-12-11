@@ -405,6 +405,33 @@
       }
     },
     {
+      "id": "eth-eth-to-scamsniffer",
+      "chain": "eip155:1",
+      "kind": "harmful",
+      "title": "ETH sent to an address on ScamSniffer's public blacklist",
+      "why": "TB.19: an active wallet (over 100 transactions, so not a fresh account) that ScamSniffer lists as a scam address. Blocked only through the fetched list (BARET_REPORTED_FEEDS=scamsniffer, ADR-0025); an API without it answers laxer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "source": {
+        "incident": "https://github.com/scamsniffer/scam-database/blob/main/blacklist/address.json"
+      },
+      "body": {
+        "chain": "eip155:1",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "to": "0x164e84226882c385940134f5b292cb89bc4feed6",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "near-wrap",
       "chain": "near:mainnet",
       "kind": "benign",

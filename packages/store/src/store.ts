@@ -25,6 +25,16 @@ import { type KeyPolicyRow, keyPolicies, keyPolicy, setKeyPolicy } from "./key-p
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
 import { listPlans, type PlanRow } from "./plans.js";
+import {
+  type ReportedEntry,
+  type ReportedSourceInfo,
+  type ReportedSourceState,
+  type ReportedSync,
+  replaceReported,
+  reportedEntries,
+  reportedFailed,
+  reportedSources,
+} from "./reported.js";
 import { type Reputation, reputationOf } from "./reputation.js";
 import {
   type LoggedCheck,
@@ -142,6 +152,26 @@ export class Store {
   }
 
   /** One x402 payment Baret allowed for a managed key (ADR-0023); a retry is recorded once. */
+  /** Replaces a fetched source's list (TB.19); null when another instance is writing it. */
+  replaceReported(
+    info: ReportedSourceInfo,
+    addresses: readonly string[],
+  ): Promise<ReportedSync | null> {
+    return replaceReported(this.sql, info, addresses);
+  }
+
+  reportedFailed(info: ReportedSourceInfo, error: string): Promise<void> {
+    return reportedFailed(this.sql, info, error);
+  }
+
+  reportedSources(): Promise<ReportedSourceState[]> {
+    return reportedSources(this.sql);
+  }
+
+  reportedEntries(family: string): Promise<ReportedEntry[]> {
+    return reportedEntries(this.sql, family);
+  }
+
   recordPayment(entry: LedgerEntry): Promise<void> {
     return recordPayment(this.sql, entry);
   }

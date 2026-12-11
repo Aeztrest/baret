@@ -220,4 +220,33 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 13,
+    name: "reported_sources",
+    // Public lists of reported addresses fetched by the API (TB.19, ADR-0025), kept here
+    // because their licence may not allow the repository. A dropped address keeps its row
+    // with removed_at; addresses are lower case.
+    sql: `
+      CREATE TABLE reported_sources (
+        source text PRIMARY KEY,
+        licence text NOT NULL,
+        url text NOT NULL,
+        family text NOT NULL,
+        reason_code text NOT NULL,
+        confidence text NOT NULL CHECK (confidence IN ('high', 'medium', 'low')),
+        fetched_at timestamptz,
+        ok_at timestamptz,
+        entries integer NOT NULL DEFAULT 0,
+        error text
+      );
+      CREATE TABLE reported_entries (
+        source text NOT NULL REFERENCES reported_sources (source),
+        address text NOT NULL CHECK (address = lower(address)),
+        first_seen timestamptz NOT NULL DEFAULT now(),
+        last_seen timestamptz NOT NULL DEFAULT now(),
+        removed_at timestamptz,
+        PRIMARY KEY (source, address)
+      );
+    `,
+  },
 ];

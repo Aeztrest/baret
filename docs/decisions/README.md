@@ -33,6 +33,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0022](0022-x402-mismatch-blocks-and-settlement-check.md) | An x402 payment that differs from its 402 blocks; an authorization is tried before it is signed | Accepted |
 | [0023](0023-x402-ledger-kept-by-baret.md) | Baret keeps the x402 ledger of a managed key | Accepted |
 | [0024](0024-policy-bound-to-a-key.md) | The owner's policy can be bound to a managed key | Accepted |
+| [0025](0025-fetched-reported-lists.md) | Public lists the API fetches into its store | Proposed |
 
 ## Template
 

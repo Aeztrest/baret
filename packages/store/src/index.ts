@@ -20,6 +20,12 @@ export type { KeyPolicyRow } from "./key-policy.js";
 export { type Migration, MigrationError, migrate } from "./migrate.js";
 export { MIGRATIONS } from "./migrations.js";
 export { type PlanRow, planRow } from "./plans.js";
+export type {
+  ReportedEntry,
+  ReportedSourceInfo,
+  ReportedSourceState,
+  ReportedSync,
+} from "./reported.js";
 export type { Reputation } from "./reputation.js";
 export {
   DECISIONS,

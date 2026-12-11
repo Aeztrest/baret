@@ -64,6 +64,9 @@ services:
       # owner creates by hand (a paid service, so it is not declared in this blueprint).
       - key: DATABASE_URL
         sync: false
+      # Public lists fetched into the store (TB.19, ADR-0025); needs DATABASE_URL.
+      - key: BARET_REPORTED_FEEDS
+        value: scamsniffer
       # GitHub sign-in (ADR-0018): the OAuth App's id and secret, from the owner's GitHub
       # account; its callback is https://usebaret.com/api/v1/auth/github/callback.
       - key: GITHUB_CLIENT_ID

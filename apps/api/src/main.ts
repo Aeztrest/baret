@@ -32,6 +32,7 @@ import { buildApp } from "./app.js";
 import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
+import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
 import type { ThreatStore } from "./threats.js";
 
@@ -43,6 +44,23 @@ const addr = (a: string) => a as `0x${string}`;
  * → HTTP. The only place that knows which families exist.
  */
 const config = loadConfig();
+
+// The store (ADR-0016). The API starts with or without it (ADR-0017): until its migrations
+// have run, managed keys get 503 and usage and the check log are skipped.
+const store = config.databaseUrl
+  ? openStore({ url: config.databaseUrl, timeoutMs: config.requestTimeoutMs })
+  : null;
+const gate = store ? new StoreGate(store) : null;
+
+// Public lists fetched into the store (TB.19, ADR-0025); config ensures a store exists.
+const feed =
+  gate && config.reportedFeeds.length > 0
+    ? new ReportedFeed(
+        gate.guarded<FeedStore>(),
+        config.reportedFeeds.map((f) => FEED_SOURCES[f] as (typeof FEED_SOURCES)[string]),
+      )
+    : null;
+
 const endpoints = new Map(config.chains.map((c) => [c.chain.id, c]));
 const evmDeps = new Map<string, EvmDeps>();
 
@@ -74,16 +92,25 @@ function evmDepsFor(chain: ChainConfig): EvmDeps {
     sources: {
       reputation: null, // reputation provider (Nansen): TASKS.md T1.7
       // The on-chain registry where it is deployed; elsewhere the reported list kept as data
-      // (ADR-0021), so a chain without a registry is not blocked for a missing source.
+      // (ADR-0021), so a chain without a registry is not blocked for a missing source, joined
+      // by the fetched lists when they are on (ADR-0025).
       registry: registry
         ? new OnchainRegistrySource(ep.rpcUrl, addr(registry.address), config.requestTimeoutMs)
-        : new ReportedListSource(reportedAddresses(chain.id)),
+        : new ReportedListSource(reportedListOf(chain)),
       compliance: null, // TASKS.md T1.7
     },
     maxTxGas: MAX_TX_GAS[chain.id] ?? null,
   };
   evmDeps.set(chain.id, deps);
   return deps;
+}
+
+/** A chain's reported list: fixed, or fixed plus the fetched lists of its family. */
+function reportedListOf(
+  chain: ChainConfig,
+): ReadonlyMap<string, string> | (() => ReadonlyMap<string, string>) {
+  const fixed = reportedAddresses(chain.id);
+  return feed?.covers(chain.family) ? () => feed.list(chain.family, fixed) : fixed;
 }
 
 const nearDeps = new Map<string, NearDeps>();
@@ -122,13 +149,6 @@ const engine = createEngine({
   chains: config.chains.map((c) => c.chain).filter((c) => c.family in adapters),
   verdictTtlSeconds: config.verdictTtlSeconds,
 });
-
-// The store (ADR-0016). The API starts with or without it (ADR-0017): until its migrations
-// have run, managed keys get 503 and usage and the check log are skipped.
-const store = config.databaseUrl
-  ? openStore({ url: config.databaseUrl, timeoutMs: config.requestTimeoutMs })
-  : null;
-const gate = store ? new StoreGate(store) : null;
 
 const app = await buildApp({
   config,
@@ -197,6 +217,11 @@ if (store && gate) {
   });
   app.log.info({ checkLog: config.env !== "production" }, "store configured");
   await gate.start(app.log);
+  if (feed) {
+    app.addHook("onClose", async () => feed.stop());
+    app.log.info({ lists: config.reportedFeeds }, "fetched reported lists on");
+    await feed.start(app.log);
+  }
 } else {
   app.log.info("DATABASE_URL is empty: no store");
 }
