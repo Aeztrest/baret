@@ -7,9 +7,11 @@ import {
 } from "@baret/core";
 import { z } from "zod";
 import arbitrum from "../chains/arbitrum.json" with { type: "json" };
+import avalanche from "../chains/avalanche.json" with { type: "json" };
 import base from "../chains/base.json" with { type: "json" };
 import bnb from "../chains/bnb.json" with { type: "json" };
 import ethereum from "../chains/ethereum.json" with { type: "json" };
+import hyperevm from "../chains/hyperevm.json" with { type: "json" };
 import monad from "../chains/monad.json" with { type: "json" };
 import monadTestnet from "../chains/monad-testnet.json" with { type: "json" };
 import near from "../chains/near.json" with { type: "json" };
@@ -124,6 +126,8 @@ const RAW_CHAINS: unknown[] = [
   optimism,
   polygon,
   bnb,
+  avalanche,
+  hyperevm,
   nearTestnet,
   near,
 ];
