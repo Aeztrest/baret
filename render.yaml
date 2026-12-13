@@ -58,6 +58,9 @@ services:
         sync: false
       - key: CHAIN_HYPEREVM_RPC_URL
         sync: false
+      # HyperEVM's plain node has no debug_traceCall; trace through the archive (nanoreth) URL.
+      - key: CHAIN_HYPEREVM_TRACE_RPC_URL
+        sync: false
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false
