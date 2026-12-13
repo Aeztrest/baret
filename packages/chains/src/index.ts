@@ -8,12 +8,14 @@ import {
 import { z } from "zod";
 import arbitrum from "../chains/arbitrum.json" with { type: "json" };
 import base from "../chains/base.json" with { type: "json" };
+import bnb from "../chains/bnb.json" with { type: "json" };
 import ethereum from "../chains/ethereum.json" with { type: "json" };
 import monad from "../chains/monad.json" with { type: "json" };
 import monadTestnet from "../chains/monad-testnet.json" with { type: "json" };
 import near from "../chains/near.json" with { type: "json" };
 import nearTestnet from "../chains/near-testnet.json" with { type: "json" };
 import optimism from "../chains/optimism.json" with { type: "json" };
+import polygon from "../chains/polygon.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
@@ -120,6 +122,8 @@ const RAW_CHAINS: unknown[] = [
   base,
   arbitrum,
   optimism,
+  polygon,
+  bnb,
   nearTestnet,
   near,
 ];
