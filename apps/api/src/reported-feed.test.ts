@@ -55,8 +55,8 @@ describe("fetched reported lists (TB.19, ADR-0025)", () => {
     await f.tick();
     expect(f.list("evm", FIXED).size).toBe(4);
     expect((await store.reportedSources())[0]?.error).toMatch(/too few/);
-    // ...until it is older than 72 hours.
-    now += 61 * HOUR;
+    // ...until its last good fetch (6 hours in) is more than 72 hours old.
+    now += 67 * HOUR;
     await f.tick();
     expect(() => f.list("evm", FIXED)).toThrow("older than 72 hours");
   });

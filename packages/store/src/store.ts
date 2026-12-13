@@ -156,12 +156,13 @@ export class Store {
   replaceReported(
     info: ReportedSourceInfo,
     addresses: readonly string[],
+    at?: Date,
   ): Promise<ReportedSync | null> {
-    return replaceReported(this.sql, info, addresses);
+    return replaceReported(this.sql, info, addresses, at);
   }
 
-  reportedFailed(info: ReportedSourceInfo, error: string): Promise<void> {
-    return reportedFailed(this.sql, info, error);
+  reportedFailed(info: ReportedSourceInfo, error: string, at?: Date): Promise<void> {
+    return reportedFailed(this.sql, info, error, at);
   }
 
   reportedSources(): Promise<ReportedSourceState[]> {

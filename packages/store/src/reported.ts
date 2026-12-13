@@ -73,7 +73,8 @@ async function upsertSource(q: Queryable, s: ReportedSourceInfo): Promise<void> 
 }
 
 /**
- * Replaces one source's list with what it publishes now: new addresses are added, ones still
+ * Replaces one source's list with what it publishes at `at`, the caller's clock (so the
+ * caller's "is it due" and "is it too old" read the same clock as what is stored): new addresses are added, ones still
  * listed are kept (`last_seen`), ones it dropped get `removed_at`; one listed again is
  * restored. Returns null, writing nothing, when another instance holds the lock.
  */
@@ -81,6 +82,7 @@ export async function replaceReported(
   sql: Sql,
   info: ReportedSourceInfo,
   addresses: readonly string[],
+  at: Date = new Date(),
 ): Promise<ReportedSync | null> {
   const list = [...new Set(addresses.map((a) => a.toLowerCase()))];
   return sql.transaction(async (tx) => {
@@ -94,11 +96,11 @@ export async function replaceReported(
       (
         await tx.query(
           `WITH gone AS (
-             UPDATE reported_entries SET removed_at = now()
+             UPDATE reported_entries SET removed_at = $3
              WHERE source = $1 AND removed_at IS NULL AND NOT (address = ANY($2::text[]))
              RETURNING 1)
            SELECT count(*) AS n FROM gone`,
-          [info.source, list],
+          [info.source, list, at],
         )
       ).rows,
     );
@@ -106,25 +108,25 @@ export async function replaceReported(
       (
         await tx.query(
           `WITH fresh AS (
-             INSERT INTO reported_entries (source, address)
-             SELECT $1, a FROM unnest($2::text[]) AS a
+             INSERT INTO reported_entries (source, address, first_seen, last_seen)
+             SELECT $1, a, $3, $3 FROM unnest($2::text[]) AS a
              ON CONFLICT (source, address) DO NOTHING
              RETURNING 1)
            SELECT count(*) AS n FROM fresh`,
-          [info.source, list],
+          [info.source, list, at],
         )
       ).rows,
     );
     // Still listed, or listed again: seen now, and blocking again if it had been dropped.
     await tx.query(
-      `UPDATE reported_entries SET last_seen = now(), removed_at = NULL
+      `UPDATE reported_entries SET last_seen = $3, removed_at = NULL
        WHERE source = $1 AND address = ANY($2::text[])`,
-      [info.source, list],
+      [info.source, list, at],
     );
     await tx.query(
-      `UPDATE reported_sources SET fetched_at = now(), ok_at = now(), entries = $2, error = NULL
+      `UPDATE reported_sources SET fetched_at = $3, ok_at = $3, entries = $2, error = NULL
        WHERE source = $1`,
-      [info.source, list.length],
+      [info.source, list.length, at],
     );
     return { added, removed, kept: list.length - added };
   });
@@ -135,11 +137,13 @@ export async function reportedFailed(
   sql: Sql,
   info: ReportedSourceInfo,
   error: string,
+  at: Date = new Date(),
 ): Promise<void> {
   await upsertSource(sql, info);
-  await sql.query("UPDATE reported_sources SET fetched_at = now(), error = $2 WHERE source = $1", [
+  await sql.query("UPDATE reported_sources SET fetched_at = $3, error = $2 WHERE source = $1", [
     info.source,
     error.slice(0, 500),
+    at,
   ]);
 }
 

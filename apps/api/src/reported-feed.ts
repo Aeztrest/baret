@@ -45,8 +45,9 @@ export interface FeedStore {
   replaceReported(
     info: ReportedSourceInfo,
     addresses: readonly string[],
+    at?: Date,
   ): Promise<ReportedSync | null>;
-  reportedFailed(info: ReportedSourceInfo, error: string): Promise<void>;
+  reportedFailed(info: ReportedSourceInfo, error: string, at?: Date): Promise<void>;
   reportedSources(): Promise<ReportedSourceState[]>;
   reportedEntries(family: string): Promise<ReportedEntry[]>;
 }
@@ -158,10 +159,10 @@ export class ReportedFeed {
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);
       this.log.warn({ source: s.source, error }, "reported list fetch refused");
-      await this.store.reportedFailed(s, error);
+      await this.store.reportedFailed(s, error, new Date(this.now()));
       return;
     }
-    const sync = await this.store.replaceReported(s, addresses);
+    const sync = await this.store.replaceReported(s, addresses, new Date(this.now()));
     if (sync) this.log.info({ source: s.source, ...sync }, "reported list replaced");
   }
 
