@@ -122,7 +122,7 @@ describe("deployments", () => {
     expect(ofac?.entries.length).toBeGreaterThan(50);
     const first = ofac?.entries[0]?.address as string;
     expect(first).toMatch(/^0x[0-9a-f]{40}$/);
-    for (const id of ["eip155:1", "eip155:8453", "eip155:143"]) {
+    for (const id of ["eip155:1", "eip155:8453", "eip155:143", "eip155:42161", "eip155:10"]) {
       expect(reportedAddresses(id).get(first), id).toBe("SANCTIONED");
     }
     expect(reportedAddresses("near:mainnet").has(first)).toBe(false);
