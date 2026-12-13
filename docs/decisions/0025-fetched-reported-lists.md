@@ -1,6 +1,6 @@
 # 0025 — Public lists the API fetches into its store
 
-Status: Proposed (the owner decided on 2026-12-09 that the list is kept in the store; the refresh times and the 72-hour fail-closed line wait for the owner's review)
+Status: Accepted (the owner decided on 2026-12-09 that the list is kept in the store, and on 2026-12-14 accepted the refresh times and the 72-hour fail-closed line)
 Date: 2026-12-11
 Deciders: Ezgin (owner)
 
