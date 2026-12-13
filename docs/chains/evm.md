@@ -43,6 +43,7 @@ Rules carried over from Metropolis decisions: "unlimited" starts at the largest 
 | Arc | Circle's chain; USDC is the gas token (fees in USDC, affects loss and floor maths). Needs a trace-capable RPC provider (open task). Chain ids to confirm. |
 | Base | Mature RPC market with trace support; canonical USDC. |
 | Arbitrum One, OP Mainnet | TB.12 wave 1 (2026-12-11): registry files only, the engine is unchanged. Arbitrum's blocks are about 0.25 s, so the payment history's 10,000-block window (TP.19) covers about 42 minutes there against about 33 hours on Ethereum (TB.12a). Arbitrum's block gas limit is not a per-transaction cap, so no `MAX_TX_GAS` entry. The public `arbitrum-one-rpc.publicnode.com` refuses wide `eth_getLogs` (HTTP 403); `arb1.arbitrum.io/rpc` answers. |
+| Polygon PoS, BNB Smart Chain | TB.12 (2026-12-13). Native POL and BNB carry their own SLIP-44 ids (966, 714) and floors in their own units (POL 5 / 1, BNB 0.01 / 0.002; ETH chains 0.005 / 0.001): a judgement of a few dollars of gas reserve, to revisit with prices. BNB Smart Chain has no Circle-issued USDC, so its `usdc` is null: x402 and the templates' payment caps have no default asset there, and the Binance-Peg stablecoins (18 decimals) are listed as well-known contracts so a transfer of them is not an unknown-contract exposure. |
 | GOAT | Lesson from Baret-GOAT: some RPCs reject `debug_traceCall` inside a JSON-RPC batch → batching must be configurable per chain (`features.rpcBatch`). |
 
 Per-chain RPC variables: `docs/operations/environments.md`.

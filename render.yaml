@@ -50,6 +50,10 @@ services:
         sync: false
       - key: CHAIN_OPTIMISM_RPC_URL
         sync: false
+      - key: CHAIN_POLYGON_RPC_URL
+        sync: false
+      - key: CHAIN_BNB_RPC_URL
+        sync: false
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false
