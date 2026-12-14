@@ -1,0 +1,74 @@
+name: Contracts (Stellar)
+
+on:
+  pull_request:
+    paths: ["contracts/stellar/**", ".github/workflows/contracts-stellar.yml"]
+  push:
+    branches: [main]
+    paths: ["contracts/stellar/**", ".github/workflows/contracts-stellar.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  policy:
+    name: fmt, clippy, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts/stellar
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32v1-none
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts/stellar
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked -p merchant-spend-policy --all-targets -- -D warnings
+      - run: cargo test --locked
+      # Tests run natively; this catches anything that only breaks for the on-chain target.
+      - run: cargo build --locked --release --target wasm32v1-none -p merchant-spend-policy
+
+  # The deployed contracts (packages/chains/deployments/stellar-*.json) run wasm
+  # cda12f8a…6e8611, built on 2026-10-03 with stellar-cli 26.0.0 and `--optimize`. This job
+  # builds the same source the same way (Rust 1.99.0, the stable release of that week),
+  # with no cache, and fails unless the hash is the same.
+  wasm:
+    name: wasm hash against the deployment
+    needs: policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: contracts/stellar
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@1.99.0
+        with:
+          targets: wasm32v1-none
+      - name: Install stellar-cli 26.0.0
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL -o stellar.tar.gz https://github.com/stellar/stellar-cli/releases/download/v26.0.0/stellar-cli-26.0.0-x86_64-unknown-linux-gnu.tar.gz
+          tar xzf stellar.tar.gz
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: stellar --version
+      - run: stellar contract build --package merchant-spend-policy --optimize
+      - name: Compare with the deployed wasm
+        run: |
+          want=cda12f8a2ac1a8fbe59174b287184fca9298f0b2a4250771f4a35cf5e66e8611
+          got=$(sha256sum target/wasm32v1-none/release/merchant_spend_policy.wasm | cut -d' ' -f1)
+          echo "built    $got"
+          echo "deployed $want"
+          echo "MerchantSpendPolicy wasm: built \`$got\`, deployed \`$want\`" >> "$GITHUB_STEP_SUMMARY"
+          test "$got" = "$want"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: merchant-spend-policy-wasm
+          path: contracts/stellar/target/wasm32v1-none/release/merchant_spend_policy.wasm

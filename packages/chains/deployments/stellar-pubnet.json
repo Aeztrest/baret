@@ -1,0 +1,13 @@
+{
+  "chain": "stellar:pubnet",
+  "contracts": {
+    "MerchantSpendPolicy": {
+      "address": "CCFFBHBKOD3NBIUMLTS5LUJ5KSPA6HCVBEO5IRFAGCLZO7HXVMDKDNOS",
+      "block": null,
+      "txHash": "15ff871d0bac609a5d768d6e6dd376f5c4b52c4ef1cdc8088a72a705dc56e6d1",
+      "source": "contracts/stellar/merchant-spend-policy",
+      "sourceVerified": false,
+      "checkedOnChain": "2026-12-14"
+    }
+  }
+}

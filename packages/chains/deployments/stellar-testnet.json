@@ -1,0 +1,13 @@
+{
+  "chain": "stellar:testnet",
+  "contracts": {
+    "MerchantSpendPolicy": {
+      "address": "CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH",
+      "block": null,
+      "txHash": null,
+      "source": "contracts/stellar/merchant-spend-policy",
+      "sourceVerified": false,
+      "checkedOnChain": "2026-12-14"
+    }
+  }
+}
