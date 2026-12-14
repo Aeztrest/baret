@@ -3988,6 +3988,116 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "stellar-sac-usdc-transfer",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "0.01 USDC through Circle's Stellar Asset Contract",
+      "why": "T3.1a: a Soroban transfer on the USDC SAC, simulated; the SAC is verified on the ledger, so it reads as USDC.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["UNKNOWN_CONTRACT_EXPOSURE", "SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-x402-usdc",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "An x402 payment of 0.01 USDC, as a facilitator submits it",
+      "why": "T3.1a: x402 on Stellar: the facilitator is the source, the agent authorises the USDC transfer with an unsigned auth entry; the payment matches the 402.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "X402_DESTINATION_MISMATCH",
+          "X402_ASSET_MISMATCH",
+          "X402_AMOUNT_MISMATCH",
+          "X402_NETWORK_MISMATCH",
+          "X402_ASSET_NOT_ALLOWED",
+          "X402_SHAPE_INVALID",
+          "X402_SPEND_HISTORY_UNAVAILABLE",
+          "UNSIGNED_AUTH_ENTRY",
+          "UNKNOWN_CONTRACT_EXPOSURE"
+        ]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAQAAAAEAAAAAAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAAAAAAACoD7wCdAAAAAQAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:GDZYJIZ6YN7E4STK3NOHWBHCU35LY5VAUTVYDX25FZGYJ2QAZVTWULGX",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:pubnet",
+            "payTo": "GDZZR6UBK5TWJ5AXFX74N442RLEAEERYUSP7JHMXAHUAMGEGZSC3ZAVT",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "100000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "stellar-x402-wrong-payee",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "An x402 payment that pays someone the 402 did not name",
+      "why": "T3.1a: the auth entry the agent would sign pays another account than the merchant's payTo.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAQAAAAEAAAAAAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAAAAAAACoD7wCdAAAAAQAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:GDZYJIZ6YN7E4STK3NOHWBHCU35LY5VAUTVYDX25FZGYJ2QAZVTWULGX",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:pubnet",
+            "payTo": "GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "100000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "stellar-sac-unlimited-approve",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "An unlimited USDC allowance to a plain account",
+      "why": "T3.1a: approval phishing on Soroban: a SAC approve for i128 max to an account. The allowance expires at ledger 68994809; after it (about mid-2027) the simulation fails instead: renew the case.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["APPROVAL_TO_WALLET"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAHYXBwcm92ZQAAAAAEAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAp/////////////////////AAAAAwQcxvkAAAAAAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

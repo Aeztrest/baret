@@ -8,16 +8,23 @@ import {
 } from "@baret/core";
 import {
   Account,
+  Address,
   Asset,
   Keypair,
   Networks,
+  nativeToScVal,
   Operation,
+  StrKey,
   TransactionBuilder,
+  xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
 import {
   BASE_RESERVE,
+  type ContractEvent,
+  type ContractKind,
   createStellarAdapter,
+  type Simulation,
   type StellarAccount,
   type StellarRpc,
   type StellarTrustline,
@@ -61,8 +68,11 @@ const line = (balance: bigint, limit = 1_000_000n * XLM): StellarTrustline => ({
 function fakeRpc(
   accounts: StellarAccount[],
   lines: Record<string, StellarTrustline> = {},
+  soroban: { kinds?: Record<string, ContractKind>; sim?: Simulation } = {},
 ): StellarRpc {
   return {
+    contracts: async (ids) => new Map(ids.map((id) => [id, soroban.kinds?.[id] ?? null])),
+    simulate: async () => soroban.sim ?? { error: null, events: [] },
     passphrase: async () => Networks.TESTNET,
     latestLedger: async () => 123_456,
     accounts: async (ids) =>
@@ -86,15 +96,20 @@ const balanced = createPolicy("balanced", policyContext(chain));
 async function analyze(
   xdr: string,
   rpc: StellarRpc,
-  opts: { policy?: GuardPolicy; flagged?: Map<string, string> } = {},
+  opts: {
+    policy?: GuardPolicy;
+    flagged?: Map<string, string>;
+    account?: string;
+    payment?: AdapterInput["payment"];
+  } = {},
 ) {
   const adapter = createStellarAdapter(() => ({ rpc, flagged: opts.flagged ?? new Map() }));
   const input: AdapterInput = {
     chain,
     request: adapter.requestSchema.parse({ kind: "transaction", xdr }),
-    account: null,
+    account: opts.account ? `${chain.id}:${opts.account}` : null,
     policy: opts.policy ?? balanced,
-    payment: null,
+    payment: opts.payment ?? null,
     now: 1_800_000_000,
   };
   const r = await adapter.analyze(input);
@@ -283,5 +298,254 @@ describe("Stellar adapter", () => {
     expect(await adapter.health(chain)).toMatchObject({ reachable: true, rightChain: true });
     const pubnet = getChain("stellar:pubnet") as ChainConfig;
     expect(await adapter.health(pubnet)).toMatchObject({ reachable: true, rightChain: false });
+  });
+});
+
+// ------------------------------------------------------------------ Soroban (T3.1a)
+
+const SAC = USDC.contractId(Networks.TESTNET);
+const contractId = () => StrKey.encodeContract(Keypair.random().rawPublicKey());
+const FAKE = contractId();
+const VAULT = contractId();
+const FACILITATOR = Keypair.random().publicKey();
+const sym = (s: string) => xdr.ScVal.scvSymbol(s);
+const addr = (a: string) => new Address(a).toScVal();
+const i128 = (v: bigint) => nativeToScVal(v, { type: "i128" });
+
+function transferEvent(
+  contract: string,
+  from: string,
+  to: string,
+  amount: bigint,
+  sep11?: string,
+): ContractEvent {
+  const topics = [sym("transfer"), addr(from), addr(to)];
+  if (sep11) topics.push(xdr.ScVal.scvString(sep11));
+  return { contract, topics, data: i128(amount) };
+}
+
+function invoke(
+  contract: string,
+  fn: string,
+  args: xdr.ScVal[],
+  opts: { source?: string; auth?: xdr.SorobanAuthorizationEntry[] } = {},
+): string {
+  return new TransactionBuilder(new Account(opts.source ?? ALICE, "1"), {
+    fee: "100000",
+    networkPassphrase: Networks.TESTNET,
+  })
+    .addOperation(
+      Operation.invokeContractFunction({ contract, function: fn, args, auth: opts.auth ?? [] }),
+    )
+    .setTimeout(300)
+    .build()
+    .toXDR();
+}
+
+/** An address-credential authorisation by `who` for `contract.fn(args)`, unsigned. */
+function authBy(who: string, contract: string, fn: string, args: xdr.ScVal[]) {
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(
+      new xdr.SorobanAddressCredentials({
+        address: new Address(who).toScAddress(),
+        nonce: xdr.Int64.fromString("7"),
+        signatureExpirationLedger: 200_000,
+        signature: xdr.ScVal.scvVoid(),
+      }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({
+          contractAddress: new Address(contract).toScAddress(),
+          functionName: fn,
+          args,
+        }),
+      ),
+      subInvocations: [],
+    }),
+  });
+}
+
+const usdcHolders = (
+  sim: Simulation,
+  kinds: Record<string, ContractKind> = { [SAC]: "stellar-asset" },
+) =>
+  fakeRpc(
+    [account(ALICE, 100n), account(SHOP, 5n), account(FACILITATOR, 50n)],
+    {
+      [`${ALICE} USDC:${USDC_ISSUER}`]: line(100n * XLM),
+      [`${SHOP} USDC:${USDC_ISSUER}`]: line(0n),
+    },
+    { kinds, sim },
+  );
+
+describe("Stellar adapter: Soroban", () => {
+  const pay5 = [addr(ALICE), addr(SHOP), i128(5n * XLM)];
+  const paid5 = {
+    error: null,
+    events: [transferEvent(SAC, ALICE, SHOP, 5n * XLM, `USDC:${USDC_ISSUER}`)],
+  };
+
+  it("a USDC transfer through its Stellar Asset Contract reads as USDC", async () => {
+    const r = await analyze(invoke(SAC, "transfer", pay5), usdcHolders(paid5));
+    expect(r.codes).toEqual([]);
+    const usdc = r.estimatedChanges.find((c) => c.asset.symbol === "USDC");
+    expect(usdc).toMatchObject({
+      asset: { id: `stellar:testnet/asset:USDC-${USDC_ISSUER}`, decimals: 7 },
+      before: (100n * XLM).toString(),
+      delta: (-5n * XLM).toString(),
+    });
+  });
+
+  it("a contract that is not the SAC but says USDC in its event is its own token", async () => {
+    const sim = {
+      error: null,
+      events: [transferEvent(FAKE, ALICE, SHOP, 5n * XLM, `USDC:${USDC_ISSUER}`)],
+    };
+    const r = await analyze(invoke(FAKE, "transfer", pay5), usdcHolders(sim, { [FAKE]: "wasm" }));
+    expect(r.codes).toContain("UNKNOWN_CONTRACT_EXPOSURE");
+    expect(r.codes).toContain("LOSS_PERCENT_UNAVAILABLE");
+    expect(r.estimatedChanges.find((c) => c.asset.id.includes("sep41"))).toMatchObject({
+      asset: { id: `stellar:testnet/sep41:${FAKE}`, symbol: null, decimals: null },
+      before: null,
+    });
+  });
+
+  it("a call the host rejects fails, and moves nothing", async () => {
+    const sim = { error: "HostError: Error(Contract, #10)", events: [] };
+    const r = await analyze(invoke(SAC, "transfer", pay5), usdcHolders(sim));
+    expect(r.codes).toEqual(["SIMULATION_FAILED"]);
+    expect(r.drafts[0]?.details).toEqual({ reason: "Error(Contract, #10)" });
+    expect(r.estimatedChanges).toEqual([]);
+  });
+
+  it("an unlimited approve to a plain account: the allowance, unlimited, to a wallet", async () => {
+    const args = [
+      addr(ALICE),
+      addr(DRAINER),
+      i128(2n ** 127n - 1n),
+      nativeToScVal(123_456 + 720, { type: "u32" }),
+    ];
+    const r = await analyze(invoke(SAC, "approve", args), usdcHolders({ error: null, events: [] }));
+    expect(r.codes).toEqual(["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"]);
+    expect(r.drafts[0]?.values).toEqual({ spender: DRAINER, asset: "USDC", amount: "" });
+    expect(r.allowances).toEqual([
+      {
+        owner: `stellar:testnet:${ALICE}`,
+        spender: `stellar:testnet:${DRAINER}`,
+        asset: {
+          id: `stellar:testnet/asset:USDC-${USDC_ISSUER}`,
+          kind: "fungible",
+          symbol: "USDC",
+          decimals: 7,
+        },
+        amount: (2n ** 127n - 1n).toString(),
+        unlimited: true,
+        scope: "token",
+        via: "transaction",
+        expiresAt: 1_800_000_000 + 720 * 5,
+      },
+    ]);
+  });
+
+  it("value sent to an unknown contract that gives nothing back", async () => {
+    const sim = {
+      error: null,
+      events: [transferEvent(SAC, ALICE, VAULT, 5n * XLM, `USDC:${USDC_ISSUER}`)],
+    };
+    const r = await analyze(
+      invoke(VAULT, "deposit", [addr(ALICE), i128(5n * XLM)]),
+      usdcHolders(sim, { [SAC]: "stellar-asset", [VAULT]: "wasm" }),
+    );
+    expect(r.codes).toContain("UNKNOWN_CONTRACT_EXPOSURE");
+    expect(r.drafts.find((d) => d.code === "VALUE_KEPT_BY_UNKNOWN_CONTRACT")?.values).toEqual({
+      contract: VAULT,
+      amount: "5",
+      asset: "USDC",
+    });
+  });
+
+  it("an authorisation someone else still has to sign", async () => {
+    const xdr = invoke(SAC, "transfer", [addr(SHOP), addr(ALICE), i128(1n)], {
+      auth: [authBy(SHOP, SAC, "transfer", [addr(SHOP), addr(ALICE), i128(1n)])],
+    });
+    const sim = {
+      error: null,
+      events: [transferEvent(SAC, SHOP, ALICE, 1n, `USDC:${USDC_ISSUER}`)],
+    };
+    const r = await analyze(xdr, usdcHolders(sim));
+    expect(r.codes).toEqual(["UNSIGNED_AUTH_ENTRY"]);
+    expect(r.drafts[0]?.values).toEqual({ address: SHOP });
+  });
+
+  it("deploying a contract is not read yet (fail-closed)", async () => {
+    const xdr = new TransactionBuilder(new Account(ALICE, "1"), {
+      fee: "100000",
+      networkPassphrase: Networks.TESTNET,
+    })
+      .addOperation(Operation.uploadContractWasm({ wasm: Buffer.from([0, 97, 115, 109]) }))
+      .setTimeout(300)
+      .build()
+      .toXDR();
+    const r = await analyze(xdr, people());
+    expect(r.codes).toEqual(["OPERATION_NOT_ANALYSED"]);
+    expect(r.drafts[0]?.values).toEqual({ operation: "uploadContractWasm" });
+  });
+});
+
+describe("Stellar adapter: x402", () => {
+  // x402 on Stellar: the facilitator is the transaction's source; the agent (ALICE) signs
+  // an authorisation for the USDC transfer.
+  const args = [addr(ALICE), addr(SHOP), i128(5n * XLM)];
+  const xdr = invoke(SAC, "transfer", args, {
+    source: FACILITATOR,
+    auth: [authBy(ALICE, SAC, "transfer", args)],
+  });
+  const sim = {
+    error: null,
+    events: [transferEvent(SAC, ALICE, SHOP, 5n * XLM, `USDC:${USDC_ISSUER}`)],
+  };
+  const requirements = (over: Record<string, string> = {}) => ({
+    origin: "https://shop.example",
+    spendHistory: [],
+    requirements: {
+      scheme: "exact",
+      network: "stellar:testnet",
+      payTo: SHOP,
+      asset: `stellar:testnet/asset:USDC-${USDC_ISSUER}`,
+      amount: (5n * XLM).toString(),
+      ...over,
+    },
+  });
+
+  it("pays what the 402 asked: no x402 finding, the agent's own authorisation is not 'someone else's'", async () => {
+    const r = await analyze(xdr, usdcHolders(sim), { account: ALICE, payment: requirements() });
+    expect(r.codes.filter((c) => c.startsWith("X402_") || c === "UNSIGNED_AUTH_ENTRY")).toEqual([]);
+  });
+
+  it("the 402 may name USDC by its contract id", async () => {
+    const r = await analyze(xdr, usdcHolders(sim), {
+      account: ALICE,
+      payment: requirements({ asset: `stellar:testnet/sep41:${SAC}` }),
+    });
+    expect(r.codes).not.toContain("X402_ASSET_MISMATCH");
+  });
+
+  it("another payee, another amount", async () => {
+    const r = await analyze(xdr, usdcHolders(sim), {
+      account: ALICE,
+      payment: requirements({ payTo: DRAINER, amount: "1" }),
+    });
+    expect(r.codes).toEqual(
+      expect.arrayContaining(["X402_DESTINATION_MISMATCH", "X402_AMOUNT_MISMATCH"]),
+    );
+  });
+
+  it("a payment request with no transfer from the payer", async () => {
+    const r = await analyze(xdr, usdcHolders({ error: null, events: [] }), {
+      account: ALICE,
+      payment: requirements(),
+    });
+    expect(r.codes).toContain("X402_SHAPE_INVALID");
   });
 });

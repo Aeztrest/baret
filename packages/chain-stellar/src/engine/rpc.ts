@@ -1,5 +1,15 @@
 import { ChainUnavailableError } from "@baret/core";
-import { Asset, Keypair, rpc, SignerKey, xdr } from "@stellar/stellar-sdk";
+import {
+  Address,
+  Asset,
+  Keypair,
+  rpc,
+  SignerKey,
+  StrKey,
+  type Transaction,
+  xdr,
+} from "@stellar/stellar-sdk";
+import type { ContractEvent } from "./soroban.js";
 
 /**
  * The reads a Stellar check needs, over Stellar RPC only (no Horizon): one endpoint per
@@ -20,6 +30,19 @@ export interface StellarRpc {
   trustlines(
     lines: readonly { account: string; asset: string }[],
   ): Promise<Map<string, StellarTrustline | null>>;
+  /** What each contract runs: the Stellar Asset Contract, Wasm, or null (no such contract). */
+  contracts(ids: readonly string[]): Promise<Map<string, ContractKind | null>>;
+  /** A simulation of a Soroban transaction. */
+  simulate(tx: Transaction): Promise<Simulation>;
+}
+
+export type ContractKind = "stellar-asset" | "wasm";
+
+export interface Simulation {
+  /** The host error, first line (`HostError: Error(Contract, #10)`); null: it ran. */
+  error: string | null;
+  /** Contract events of calls that succeeded, in order. */
+  events: ContractEvent[];
 }
 
 export interface StellarAccount {
@@ -133,6 +156,56 @@ export class JsonStellarRpc implements StellarRpc {
       });
     }
     return out;
+  }
+
+  async contracts(ids: readonly string[]): Promise<Map<string, ContractKind | null>> {
+    const out = new Map<string, ContractKind | null>();
+    const byKey = new Map<string, string>();
+    for (const id of new Set(ids)) {
+      out.set(id, null);
+      const key = xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: new Address(id).toScAddress(),
+          key: xdr.ScVal.scvLedgerKeyContractInstance(),
+          durability: xdr.ContractDataDurability.persistent,
+        }),
+      );
+      byKey.set(key.toXdr("base64"), id);
+    }
+    for (const entry of await this.entries([...byKey.keys()])) {
+      const id = byKey.get(entry.key.toXdr("base64"));
+      const val = entry.val;
+      if (id === undefined || val.type !== "contractData") throw unexpected();
+      const inst = val.contractData.val;
+      if (inst.type !== "scvContractInstance") throw unexpected();
+      out.set(
+        id,
+        inst.instance.executable.type === "contractExecutableStellarAsset"
+          ? "stellar-asset"
+          : "wasm",
+      );
+    }
+    return out;
+  }
+
+  async simulate(tx: Transaction): Promise<Simulation> {
+    const res = await this.read("simulateTransaction", () => this.server._simulateTransaction(tx));
+    const events: ContractEvent[] = [];
+    for (const raw of res.events ?? []) {
+      const d = xdr.DiagnosticEvent.fromXdr(raw, "base64");
+      const ev = d.event;
+      if (!d.inSuccessfulContractCall || ev.type.name !== "contract" || !ev.contractId) continue;
+      if (ev.body.type !== "v0") continue;
+      events.push({
+        contract: StrKey.encodeContract(Buffer.from(ev.contractId.value)),
+        topics: [...ev.body.v0.topics],
+        data: ev.body.v0.data,
+      });
+    }
+    if (res.error) return { error: res.error.split("\n")[0]?.slice(0, 200) ?? "error", events };
+    // The call touches archived state: it would fail until a restore runs first.
+    if (res.restorePreamble) return { error: "archived_entries", events: [] };
+    return { error: null, events };
   }
 
   private async entries(keys: string[]): Promise<rpc.Api.LedgerEntryResult[]> {
