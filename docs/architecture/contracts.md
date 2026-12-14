@@ -1,14 +1,14 @@
 # Contracts and deployments
 
-Status: **in progress** — EVM ported (`contracts/evm`: PaymentGuard, PaymentGuardFactory, ReputationRegistry, 29 tests, own CI job); Stellar and Casper not yet; NEAR vault built (ADR-0011)
-Last verified: 2026-11-07
+Status: **in progress** — EVM ported (`contracts/evm`: PaymentGuard, PaymentGuardFactory, ReputationRegistry, 29 tests, own CI job); Stellar `merchant-spend-policy` ported unchanged with its deployments recorded (T3.2, own CI job); Casper not yet; NEAR vault built (ADR-0011)
+Last verified: 2026-12-14
 
 ## 1. Per family
 
 | Family | Path | Toolchain | Contracts | Model | Source |
 |---|---|---|---|---|---|
 | EVM | `contracts/evm` | Foundry | `PaymentGuard` (one token, per-merchant per-tx cap, rolling 24 h cap, pause, payment reference), `PaymentGuardFactory`, `ReputationRegistry`; later `ReputationOracleReceiver`, `CompliantPaymentGuard` | Vault owned by the user's account; the agent key can only `pay()` within caps | `Baret-Metropolis/contracts` |
-| Stellar | `contracts/stellar` | Soroban SDK (Rust) | `merchant-spend-policy` | **Non-custodial**: a policy signer on the user's passkey-kit smart wallet; funds never leave the wallet; multi-tenant, one deployment for all wallets | `Baret-Stellar/contracts/contracts/merchant-spend-policy` |
+| Stellar | `contracts/stellar` | Soroban SDK 27 (Rust), stellar-cli 26 | `merchant-spend-policy` (ported unchanged, T3.2; deployed on testnet and mainnet, not audited, see `contracts/stellar/README.md`) | **Non-custodial**: a policy signer on the user's passkey-kit smart wallet; funds never leave the wallet; multi-tenant, one deployment for all wallets | `Baret-Stellar/contracts/contracts/merchant-spend-policy` |
 | Casper | `contracts/casper` | Odra (Rust) | `PaymentGuard`, `Cep18x402` | Vault + CEP-18 token with `transfer_with_authorization` | `CasperBaret/contracts` |
 | NEAR | `contracts/near` | near-sdk 5.30 (Rust), cargo-near | `vault` 0.2.1 (deployed on NEAR testnet, `baret-vault.aeztrest-baret.testnet`; reproducible build, NEP-330) | Vault owned by the user; per asset: limits per transfer and per rolling day and its own receiver list; pause; two-step owner rotation; the agent's function call key reaches only `execute_transfer` and `request_evm_signature` (Chain Signatures); the vault account holds no key, code changes only through the owner's `update_contract` | new (ADR-0011) |
 
@@ -39,11 +39,12 @@ A testnet file may also carry a `showcase` section: the contracts and wallets th
 
 - Written by the deploy script output, reviewed in a PR, never typed by hand into an app.
 - Mainnet deployments require: audit report linked here, deployer key from a hardware wallet, owner = multisig.
+- Exception, recorded as it is: the Stellar `MerchantSpendPolicy` on mainnet (2026-10-07, legacy repo) is not audited. It has no owner and holds no funds (each wallet's own grants are its only state), and the amounts in its proof run were 0.1 USDC.
 
 ## 3. CI
 
-Each family has its own job (path-filtered): EVM `forge fmt --check`, `forge build --sizes`, `forge test` (`.github/workflows/contracts-evm.yml`, built); Stellar `cargo fmt --check`, `clippy -D warnings`, `cargo test`, wasm build; Casper `cargo odra test` (toolchain pinned in `rust-toolchain`); NEAR `cargo fmt --check`, `cargo test`, `cargo near build` on Rust 1.95 (`.github/workflows/contracts-near.yml`, built).
+Each family has its own job (path-filtered): EVM `forge fmt --check`, `forge build --sizes`, `forge test` (`.github/workflows/contracts-evm.yml`, built); Stellar `cargo fmt --check`, `clippy -D warnings`, `cargo test`, wasm build, then a clean `stellar contract build --optimize` compared with the deployed code hash (`.github/workflows/contracts-stellar.yml`, built); Casper `cargo odra test` (toolchain pinned in `rust-toolchain`); NEAR `cargo fmt --check`, `cargo test`, `cargo near build` on Rust 1.95 (`.github/workflows/contracts-near.yml`, built).
 
 ## 4. Current legacy deployments (reference only, not ours until re-verified)
 
-Kept in the legacy repos' docs: `Baret-Metropolis/docs/CONTRACTS.md` (Monad testnet), `Baret-Stellar/contracts/DEPLOYMENT.md` (Stellar testnet + mainnet), `CasperBaret/README.md` (Casper testnet). Phase 1–4 tasks decide per contract whether to reuse a deployment (record it in the registry) or redeploy.
+Kept in the legacy repos' docs: `Baret-Metropolis/docs/CONTRACTS.md` (Monad testnet), `CasperBaret/README.md` (Casper testnet). Phase 1–4 tasks decide per contract whether to reuse a deployment (record it in the registry) or redeploy.

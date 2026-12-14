@@ -83,8 +83,18 @@ describe("deployments", () => {
     for (const c of CHAINS) {
       for (const [name, d] of Object.entries(getDeployments(c.id))) {
         if (c.family === "evm") expect(d.address, name).toMatch(EVM_ADDRESS);
+        if (c.family === "stellar") expect(d.address, name).toMatch(/^C[A-Z2-7]{55}$/);
       }
     }
+  });
+
+  it("has the Stellar MerchantSpendPolicy on testnet and mainnet (T3.2)", () => {
+    expect(getDeployment("stellar:testnet", "MerchantSpendPolicy")?.address).toBe(
+      "CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH",
+    );
+    expect(getDeployment("stellar:pubnet", "MerchantSpendPolicy")?.address).toBe(
+      "CCFFBHBKOD3NBIUMLTS5LUJ5KSPA6HCVBEO5IRFAGCLZO7HXVMDKDNOS",
+    );
   });
 
   it("keeps demo addresses in the family's format and never lists an attack address", () => {

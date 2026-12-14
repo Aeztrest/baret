@@ -54,9 +54,8 @@ When you change a path on the left, update the docs on the right in the same com
 | `packages/engine/**` | `docs/architecture/engine.md`; new finding code → its table there and `packages/content` |
 | `packages/chains/**` | `docs/chains/README.md`, `docs/chains/<family>.md`; new deployment → `docs/architecture/contracts.md` |
 | `packages/chain-evm/**` | `docs/chains/evm.md` |
-| `packages/chain-stellar/**` | `docs/chains/stellar.md` |
 | `packages/chain-casper/**` | `docs/chains/casper.md` |
-| `packages/chain-stellar/**` | `docs/chains/stellar.md` |
+| `packages/chain-stellar/**`, `contracts/stellar/**` | `docs/chains/stellar.md`, `docs/architecture/contracts.md` |
 | `packages/chain-near/**`, `contracts/near/**`, `packages/agent-market/**` | `docs/chains/near.md` (Agent Market: §2c, ADR-0013); a change to the demo's accounts, runs or limits → `docs/chains/near-demo.md` |
 | `packages/providers/**` | `docs/architecture/providers.md`, `docs/operations/environments.md` |
 | `packages/guard/**`, `packages/agent-kit/**` | `docs/architecture/sdk.md`, the package README, `CHANGELOG` via changeset |

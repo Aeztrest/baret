@@ -1,0 +1,18 @@
+[package]
+name = "merchant-spend-policy"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+# soroban-sdk 27: the contract plugs into passkey-kit's smart wallet as a Signer::Policy,
+# and passkey-kit's v1 contract line (smart-wallet-interface, sample-policy) is built
+# against it (see src/smart_wallet_interface.rs).
+soroban-sdk = "27"
+
+[dev-dependencies]
+soroban-sdk = { version = "27", features = ["testutils"] }

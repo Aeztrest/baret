@@ -23,6 +23,8 @@ import stellarTestnet from "../chains/stellar-testnet.json" with { type: "json" 
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
+import stellarPubnetDeployments from "../deployments/stellar-pubnet.json" with { type: "json" };
+import stellarTestnetDeployments from "../deployments/stellar-testnet.json" with { type: "json" };
 import ofacSdn from "../reported/ofac-sdn.json" with { type: "json" };
 
 /**
@@ -139,6 +141,8 @@ const RAW_DEPLOYMENTS: unknown[] = [
   monadTestnetDeployments,
   nearTestnetDeployments,
   nearMainnetDeployments,
+  stellarTestnetDeployments,
+  stellarPubnetDeployments,
 ];
 
 export const CHAINS: readonly ChainConfig[] = RAW_CHAINS.map((c) => chainConfigSchema.parse(c));

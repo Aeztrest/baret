@@ -27,7 +27,9 @@ Ported from `Baret-Stellar/apps/server/src` (`StellarSimulator`, `extractEstimat
 
 ## 2. Spend limit: `MerchantSpendPolicy`
 
-Policy signer for passkey-kit smart wallets: per merchant, a per-tx cap, a rolling 24 h cap and a mandate lifetime, bound to one Ed25519 sub-key; deny by default; multi-tenant. Full description: `Baret-Stellar/contracts/README.md` (ported to `contracts/stellar/README.md`). Testnet contract id in the legacy README: `CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH`; mainnet deployment recorded in the hub repo's technical proof brief. Both are to be re-verified and written to `packages/chains/deployments/` in Phase 3.
+Policy signer for passkey-kit smart wallets: per merchant, a per-tx cap, a rolling 24 h cap and a mandate lifetime, bound to one Ed25519 sub-key; deny by default; multi-tenant; not audited. Source: `contracts/stellar/merchant-spend-policy`, ported unchanged from the legacy repo (T3.2, 2026-12-14); interface, errors and build: `contracts/stellar/README.md`.
+
+Deployments (`packages/chains/deployments/stellar-*.json`), read on chain 2026-12-14, both running wasm `cda12f8a…6e8611`: testnet `CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH`, mainnet `CCFFBHBKOD3NBIUMLTS5LUJ5KSPA6HCVBEO5IRFAGCLZO7HXVMDKDNOS` (2026-10-07; its entries live until ledger 66,895,981, about early February 2027: extend before then, T3.2a). CI rebuilds the wasm and its hash matches the deployed one (`contracts-stellar.yml`, job `wasm`; `sourceVerified: true`): the contracts on chain run this source. Wallets, sub-keys and the setup tooling (`agent-guard`'s `spend-policy`) are still in the legacy repo (T3.3).
 
 ## 3. Wallet side
 
