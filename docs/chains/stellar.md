@@ -1,21 +1,27 @@
 # Stellar family
 
-Status: **planned** (source: `Baret-Stellar`, which runs on testnet and has a mainnet `MerchantSpendPolicy` with real agent payments)
-Last verified: 2026-11-07
+Status: **in progress** — engine side (T3.1) in `packages/chain-stellar`, classic operations only; the spend limit (T3.2), the wallet side and Soroban are still in the legacy `Baret-Stellar` repo, which runs on testnet and has a mainnet `MerchantSpendPolicy` with real agent payments
+Last verified: 2026-12-14
 
-Package: `packages/chain-stellar` (`@stellar/stellar-sdk`). Chains: `stellar:testnet`, `stellar:pubnet`.
+Package: `packages/chain-stellar` (`@stellar/stellar-sdk` 17.5.0, the only package that may import it). Chains: `stellar:testnet`, `stellar:pubnet` (registry: `packages/chains/chains/stellar-*.json`).
 
 ## 1. Engine side
 
-| Step | How | Legacy file (in `Baret-Stellar/apps/server/src`) |
-|---|---|---|
-| pin | latest ledger sequence | — |
-| decode | transaction XDR (fee-bump unwrapped); network passphrase checked; operations decoded to a readable summary | `decodeStellarTransactionXdr`, `decodeTransactionOperations` |
-| simulate | Horizon / RPC account state for every account touched + Soroban `simulateTransaction` for invoke operations (auth entries stripped first so unsigned address auth runs in recording mode) | `StellarSimulator` |
-| effects | native / asset / trustline / allowance deltas; Soroban auth tree → counterparties and depth | `extractEstimatedChanges`, `parseSorobanAuthTree` |
-| family detectors | SetOptions (signers, thresholds, master weight), account merge, trustline changes, unsigned auth entries, contract age | 8 detectors (`account`, `simulation`, `programs`, `cpi`, `reputation`, `compute`, `deltas`, `x402`) |
+Request: `{ chain: "stellar:pubnet", request: { kind: "transaction", xdr } }`, the base64 `TransactionEnvelope`, signed or unsigned. The network passphrase comes from `chain`, never from the envelope. A fee bump is unwrapped to the transaction it pays for.
 
-Legacy behaviour to change: an empty policy `{}` blocked only a few things, and a finding blocked only when its flag was on. In the unified engine the Stellar adapter uses the same policy templates and registry kinds as every family.
+| Step | How (`packages/chain-stellar/src/engine`) |
+|---|---|
+| read | Stellar RPC only, no Horizon (`rpc.ts`): `getNetwork` (health compares the passphrase), `getLatestLedger` (the pin), `getLedgerEntries` for every account and trustline the transaction touches (balance, reserve from subentries and sponsorships, selling liabilities, signers, thresholds, trustline limit and authorisation). Stellar RPC serves the latest ledger only, so the pin is the ledger read first. A failed read is 503 `rpc_unavailable`. |
+| decode | `decode.ts`: `TransactionBuilder.fromXDR` with the chain's passphrase; bytes that are not an envelope are 400. |
+| preflight | `pipeline.ts` replays the operations in order against that state and names the result code Stellar would give the first one that fails (`op_no_destination`, `op_underfunded` with the reserve and fee kept, `op_no_trust`, `op_line_full`, `op_has_sub_entries`, `op_already_exists`, `op_low_reserve`, …) as `SIMULATION_FAILED` with `details.reason`. |
+| effects | Native and classic-asset deltas of the user's account (the fee included; a merge moves the whole balance; a path payment counts `sendMax` / `sendAmount` out and the minimum in). Assets: `slip44:148` for XLM and `asset:CODE-ISSUER` for classic assets (7 decimals). |
+| detectors | `ACCOUNT_MERGE_DETECTED`; `AUTHORITY_CHANGE` for a new signer on the user's account; `MASTER_KEY_REMOVED` when the user's own key can no longer approve a payment (weight 0, or a medium threshold above its weight); `TRUSTLINE_CHANGE_DETECTED`, `UNLIMITED_TRUSTLINE`, `TRUSTLINE_REMOVED` (an asset that is not the chain's USDC is named `CODE:ISSUER`, so a fake USDC shows its issuer); `KNOWN_MALICIOUS_ADDRESS` for a payee or merge target on the reported list. |
+| rules | `core.maxLossPercent` per asset (a path payment back to the payer is an exchange: `LOSS_PERCENT_UNAVAILABLE`), `core.minPostBalances` on XLM. |
+| not yet | `invokeHostFunction` and the footprint operations (Soroban), offers, liquidity pools, claimable balances, sponsorship, clawback and issuer operations, and `setOptions` flags: each is `OPERATION_NOT_ANALYSED` (fail-closed, blocks under every template). An x402 `payment` context is `X402_SHAPE_INVALID` (Stellar x402 pays through a Soroban auth entry). These come with T3.1a (Soroban) and T3.3. |
+
+Verdicts say `simulation: "preflight"`, `confidence: "medium"`, `pinnedAt: { kind: "ledger" }`. Benchmark: 5 `stellar-*` cases on pubnet (two payments, a trustline, a merge, a signer takeover), 5/5 on 2026-12-14 against a local API on the public RPCs.
+
+Legacy reading, kept for T3.1a: `Baret-Stellar/apps/server/src` (`StellarSimulator` with auth entries stripped for recording-mode preflight, `extractEstimatedChanges`, `parseSorobanAuthTree`, the 8 detector files). The legacy behaviour not carried over: an empty policy `{}` blocked only a few things, and a finding blocked only when its flag was on; here the Stellar adapter uses the same policy templates and registry kinds as every family.
 
 ## 2. Spend limit: `MerchantSpendPolicy`
 

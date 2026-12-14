@@ -1,0 +1,33 @@
+{
+  "id": "stellar:pubnet",
+  "family": "stellar",
+  "name": "Stellar",
+  "network": "mainnet",
+  "envSlug": "STELLAR_PUBNET",
+  "nativeAsset": {
+    "id": "stellar:pubnet/slip44:148",
+    "symbol": "XLM",
+    "decimals": 7
+  },
+  "usdc": {
+    "id": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+    "symbol": "USDC",
+    "decimals": 7
+  },
+  "explorer": {
+    "tx": "https://stellar.expert/explorer/public/tx/{hash}",
+    "address": "https://stellar.expert/explorer/public/account/{address}"
+  },
+  "features": {
+    "simulation": "preflight",
+    "x402": false,
+    "spendLimit": null,
+    "audit": false,
+    "rpcBatch": false
+  },
+  "policyFloors": {
+    "strict": "5",
+    "balanced": "2"
+  },
+  "faucetUrl": null
+}

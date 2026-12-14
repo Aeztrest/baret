@@ -52,6 +52,7 @@
  *   {tier}       the verification level on a verified identity
  *   {count}      a number of things
  *   {path}       a Chain Signatures derivation path (which derived key signs)
+ *   {operation}  the name of a chain operation, as the chain names it (Stellar: `manageSellOffer`)
  * Findings that compare numbers always quote both sides.
  *
  * Which rule decides each code is not repeated here: it is FINDING_SPECS in @baret/core.
@@ -73,7 +74,8 @@ type Placeholder =
   | "country"
   | "tier"
   | "count"
-  | "path";
+  | "path"
+  | "operation";
 
 type Emitter =
   | "stellar"
@@ -686,6 +688,14 @@ export const findings = {
     body: "Part of this request needs a signature from {address}, which this signature does not cover.",
     why: "A contract call can carry approvals from several accounts. Until all of them sign, Baret cannot be sure what finally runs.",
     fix: "Sign only if you know who adds the other signature and why.",
+  },
+  OPERATION_NOT_ANALYSED: {
+    emitter: "stellar",
+    values: ["operation"],
+    title: "Baret cannot read part of this transaction",
+    body: "It contains a {operation} operation, which Baret does not check yet.",
+    why: "Baret clears a transaction only when it can say what every part of it does. It cannot for this part, so the transaction is stopped under every set of rules.",
+    fix: "Decline, or sign it with a wallet you trust to show this operation. Baret will read it in a later release.",
   },
 
   // Casper only (adapter not ported yet: TASKS.md T4.2) -----------------------

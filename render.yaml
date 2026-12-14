@@ -58,6 +58,11 @@ services:
         sync: false
       - key: CHAIN_HYPEREVM_RPC_URL
         sync: false
+      # Stellar (T3.1): keyless public Stellar RPC, no token, so the value lives here.
+      - key: CHAIN_STELLAR_TESTNET_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: CHAIN_STELLAR_PUBNET_RPC_URL
+        value: https://mainnet.sorobanrpc.com
       # HyperEVM's plain node has no debug_traceCall; trace through the archive (nanoreth) URL.
       - key: CHAIN_HYPEREVM_TRACE_RPC_URL
         sync: false

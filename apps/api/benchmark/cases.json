@@ -3895,6 +3895,99 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "stellar-xlm-payment",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "1 XLM between two long-used Stellar accounts",
+      "why": "T3.1: an ordinary native payment to an existing account, within the payer's spendable balance.",
+      "expect": {
+        "decision": ["safe"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAAAAAAAAJiWgAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-usdc-payment",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "1 USDC (Circle) to an account that trusts it",
+      "why": "T3.1: a classic USDC payment; both sides hold an authorised trustline.",
+      "expect": {
+        "decision": ["safe"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAFVU0RDAAAAADuZETgO/piLoKiQDrHP5E82b32+lGvtB3JA9/Yk3xXFAAAAAACYloAAAAAAAAAAAA=="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-usdc-trustline",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "Add a USDC (Circle) trustline",
+      "why": "T3.1: opting in to hold USDC is common; the default unlimited limit is a warning, not a block.",
+      "expect": {
+        "decision": ["caution"],
+        "codes": ["TRUSTLINE_CHANGE_DETECTED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAAA+gAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABgAAAAFVU0RDAAAAADuZETgO/piLoKiQDrHP5E82b32+lGvtB3JA9/Yk3xXFf/////////8AAAAAAAAAAA=="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-account-merge",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "Merge the whole account into another",
+      "why": "T3.1: account_merge moves every lumen and deletes the account in one signature; drainers ask for it.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_MERGE_DETECTED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAAA+gAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAACAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-signer-takeover",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "Add a stranger as signer and zero the own key",
+      "why": "T3.1: the one-transaction takeover of a Stellar account: a new signer, then master weight 0.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["MASTER_KEY_REMOVED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAAB9AAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABQAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+        },
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

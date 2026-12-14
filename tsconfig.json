@@ -32,6 +32,9 @@
       "path": "./packages/chain-near"
     },
     {
+      "path": "./packages/chain-stellar"
+    },
+    {
       "path": "./packages/demo-evm"
     },
     {
