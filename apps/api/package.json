@@ -19,6 +19,7 @@
     "@baret/agent-market": "workspace:*",
     "@baret/chain-evm": "workspace:*",
     "@baret/chain-near": "workspace:*",
+    "@baret/chain-stellar": "workspace:*",
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
     "@baret/engine": "workspace:*",

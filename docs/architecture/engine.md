@@ -1,6 +1,6 @@
 # Engine: pipeline, effects, detectors, policy, verdict
 
-Status: **in progress** — EVM done in code, not deployed: `packages/core` types, `packages/engine` (`createEngine`, `decide`) and the EVM adapter pass Metropolis's 87 end-to-end scenarios (parity). Stellar and Casper adapters not built.
+Status: **in progress** — EVM done in code, not deployed: `packages/core` types, `packages/engine` (`createEngine`, `decide`) and the EVM adapter pass Metropolis's 87 end-to-end scenarios (parity). The Stellar adapter reads classic operations (T3.1, 2026-12-14, `docs/chains/stellar.md`); the Casper adapter is not built.
 Last verified: 2026-11-07
 
 Owns: `packages/core` (the types) and `packages/engine` (the pipeline). The adapter side of each step is in `docs/architecture/chain-adapters.md`.
@@ -30,7 +30,7 @@ Detectors are **pure functions** of the context: no I/O inside a detector. All r
 - Asset: CAIP-19 — `eip155:143/erc20:0x…`, `eip155:143/slip44:…` (native), `stellar:pubnet/sep41:C…` / classic `stellar:pubnet/asset:USDC-G…`, `casper:casper/cep18:<package-hash>`, `near:testnet/nep141:<token-contract>`.
 - Address comparison is family-aware (EVM checksum-insensitive; Stellar/Casper exact) and lives in the adapter (`adapter.normaliseAddress`).
 
-**Asset namespaces (decided 2026-11-07, T1.11).** Native assets use `slip44:<coin type>` with the coin type of the family's derivation path: `slip44:60` on every EVM chain (as wallets derive EVM keys), `slip44:148` for XLM, `slip44:506` for CSPR, `slip44:397` for NEAR. Tokens: `erc20:<address>` / `erc721:<address>` (EVM), `sep41:<C… contract>` and `asset:<CODE>-<ISSUER>` for classic assets (Stellar), `cep18:<package hash>` (Casper). The Stellar and Casper forms are checked against the CAIP namespace registry when their adapters are ported (T3.1, T4.2).
+**Asset namespaces (decided 2026-11-07, T1.11).** Native assets use `slip44:<coin type>` with the coin type of the family's derivation path: `slip44:60` on every EVM chain (as wallets derive EVM keys), `slip44:148` for XLM, `slip44:506` for CSPR, `slip44:397` for NEAR. Tokens: `erc20:<address>` / `erc721:<address>` (EVM), `sep41:<C… contract>` and `asset:<CODE>-<ISSUER>` for classic assets (Stellar), `cep18:<package hash>` (Casper). The Stellar forms are what the Stellar adapter emits (T3.1); whether they match the ChainAgnostic Stellar namespace is not verified yet (T3.1a). The Casper forms are checked when that adapter is ported (T4.2).
 
 ## 3. Effects model — built (`packages/core/src/effects.ts`)
 
@@ -84,7 +84,7 @@ Ported codes are unified across families (ADR-0006). Each code has one entry in 
 | Family | Codes |
 |---|---|
 | EVM | `NFT_OPERATOR_GRANTED`, `PERMIT_SIGNATURE_DETECTED`, `SIGNED_ORDER_DETECTED`, `ORDER_PAYS_NOTHING`, `DELEGATECALL_DETECTED`, `SELFDESTRUCT_CALL`, `ACCOUNT_CODE_DELEGATION` (also from a stand-alone `authorization` request, TB.5: `details.anyChain` for chain 0; a delegation to the zero address is a revoke and passes) (EIP-7702), `CALL_TO_ADDRESS_WITHOUT_CODE` |
-| Stellar | `ACCOUNT_MERGE_DETECTED`, `MASTER_KEY_REMOVED`, `TRUSTLINE_CHANGE_DETECTED`, `TRUSTLINE_REMOVED`, `UNLIMITED_TRUSTLINE`, `UNSIGNED_AUTH_ENTRY`; later `SEP10_*`, `SEP6_*` |
+| Stellar | `ACCOUNT_MERGE_DETECTED`, `MASTER_KEY_REMOVED`, `TRUSTLINE_CHANGE_DETECTED`, `TRUSTLINE_REMOVED`, `UNLIMITED_TRUSTLINE`, `UNSIGNED_AUTH_ENTRY`, `OPERATION_NOT_ANALYSED` (an operation the adapter does not replay yet; fail-closed); later `SEP10_*`, `SEP6_*` |
 | Casper | `SESSION_CODE_EXECUTION` (arbitrary wasm runs with the account's authority — new), associated-key changes map to `AUTHORITY_CHANGE` |
 | NEAR (ADR-0011) | `ACCOUNT_DELETE_DETECTED` (`near.blockDeleteAccount`), `CONTRACT_DEPLOY_DETECTED` (`near.blockContractDeploy`), `FUNCTION_CALL_KEY_ADDED` (warning), `CHAIN_SIGNATURE_REQUEST` (warning); NEAR Intents (a 1Click quote sent with the deposit, TN.8): `INTENTS_RECIPIENT_MISMATCH` and `INTENTS_DEPOSIT_MISMATCH` (`near.blockIntentsMismatch`), `INTENTS_QUOTE_INVALID` (fail-closed), `INTENTS_QUOTE_UNVERIFIED` (fail-closed: 1Click does not confirm the quote behind the deposit address), `INTENTS_APP_FEE` (warning); `NFT_TRANSFER_DETECTED` and `MULTI_TOKEN_TRANSFER_DETECTED` (warnings: a NEP-171 piece or NEP-245 tokens leave, unpriced); `STAKE_DETECTED` (warning: NEAR locked by a Stake action); a Baret vault's owner changes that widen what its agents may spend: `VAULT_RECEIVER_ADDED`, `VAULT_AGENT_ADDED`, `VAULT_LIMIT_RAISED`, `VAULT_UNPAUSED` (warnings); `nft_approve` maps to `APPROVAL_GRANTED` / `APPROVAL_TO_WALLET`, and the swap's loss from the quote's USD values under `core.maxLossPercent`; a full access key added or removed maps to `AUTHORITY_CHANGE`; counterparties (TN.14): `REPUTATION_FRESH_ACCOUNT` (universal), `COUNTERPARTY_FIRST_PAYMENT`, `CONTRACT_CODE_CHANGED_RECENTLY`, `COUNTERPARTY_HISTORY_UNAVAILABLE` (also EVM: a paid wallet's nonce or balance did not load), `COUNTERPARTY_REPORTED` (warnings; `docs/chains/near.md` §2a); the shared NEAR blocklist maps a flagged account to `KNOWN_MALICIOUS_ADDRESS` |
 

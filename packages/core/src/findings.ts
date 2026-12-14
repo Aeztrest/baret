@@ -84,6 +84,7 @@ export const FINDING_CODES = [
   "TRUSTLINE_REMOVED",
   "UNLIMITED_TRUSTLINE",
   "UNSIGNED_AUTH_ENTRY",
+  "OPERATION_NOT_ANALYSED",
   // Casper only
   "SESSION_CODE_EXECUTION",
   // NEAR (ADR-0011)
@@ -378,6 +379,9 @@ export const FINDING_SPECS = {
   },
   UNLIMITED_TRUSTLINE: { severity: "low", rule: warning, families: ["stellar"] },
   UNSIGNED_AUTH_ENTRY: { severity: "medium", rule: warning, families: ["stellar"] },
+  // T3.1: an operation the Stellar adapter does not replay yet (Soroban, offers, pools, …).
+  // What it would do is unknown, so it is stopped under every set of rules.
+  OPERATION_NOT_ANALYSED: { severity: "high", rule: failClosed(), families: ["stellar"] },
 
   SESSION_CODE_EXECUTION: {
     severity: "high",

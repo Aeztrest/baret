@@ -19,12 +19,17 @@ import {
   OneClickClient,
 } from "@baret/chain-near/engine";
 import {
+  createStellarAdapter,
+  JsonStellarRpc,
+  type StellarDeps,
+} from "@baret/chain-stellar/engine";
+import {
   getDeployment,
   knownAddresses,
   reportedAddresses,
   wellKnownContracts,
 } from "@baret/chains";
-import type { ChainConfig } from "@baret/core";
+import type { ChainConfig, EngineAdapter } from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { openStore } from "@baret/store";
 
@@ -141,9 +146,25 @@ function nearDepsFor(chain: ChainConfig): NearDeps {
   return deps;
 }
 
+const stellarDeps = new Map<string, StellarDeps>();
+
+/** One Stellar chain's RPC (Stellar RPC, no Horizon) and reported list (T3.1). */
+function stellarDepsFor(chain: ChainConfig): StellarDeps {
+  const cached = stellarDeps.get(chain.id);
+  if (cached) return cached;
+  const ep = endpoints.get(chain.id) as ChainEndpoints;
+  const deps: StellarDeps = {
+    rpc: new JsonStellarRpc(ep.rpcUrl, config.requestTimeoutMs),
+    flagged: reportedAddresses(chain.id),
+  };
+  stellarDeps.set(chain.id, deps);
+  return deps;
+}
+
 const evm = createEvmAdapter(evmDepsFor);
 const near = createNearAdapter(nearDepsFor);
-const adapters = { evm, near } as const;
+const stellar = createStellarAdapter(stellarDepsFor);
+const adapters = { evm, near, stellar } as const;
 const engine = createEngine({
   adapters,
   chains: config.chains.map((c) => c.chain).filter((c) => c.family in adapters),
@@ -191,7 +212,12 @@ const app = await buildApp({
   },
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
-  health: (chain) => (chain.family === "near" ? near : evm).health(chain),
+  health: (chain) => {
+    const adapter = (adapters as Record<string, EngineAdapter | undefined>)[chain.family];
+    return adapter
+      ? adapter.health(chain)
+      : Promise.resolve({ reachable: false, rightChain: false, simulation: "none" as const });
+  },
   commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
   // A hire is analysed in process, by the same engine as /v1/analyze; any error is "no
   // verdict", which the deliverable says plainly (never Safe).

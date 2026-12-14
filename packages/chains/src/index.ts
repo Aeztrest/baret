@@ -18,6 +18,8 @@ import near from "../chains/near.json" with { type: "json" };
 import nearTestnet from "../chains/near-testnet.json" with { type: "json" };
 import optimism from "../chains/optimism.json" with { type: "json" };
 import polygon from "../chains/polygon.json" with { type: "json" };
+import stellarPubnet from "../chains/stellar-pubnet.json" with { type: "json" };
+import stellarTestnet from "../chains/stellar-testnet.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
@@ -130,6 +132,8 @@ const RAW_CHAINS: unknown[] = [
   hyperevm,
   nearTestnet,
   near,
+  stellarTestnet,
+  stellarPubnet,
 ];
 const RAW_DEPLOYMENTS: unknown[] = [
   monadTestnetDeployments,

@@ -1,0 +1,33 @@
+{
+  "id": "stellar:testnet",
+  "family": "stellar",
+  "name": "Stellar testnet",
+  "network": "testnet",
+  "envSlug": "STELLAR_TESTNET",
+  "nativeAsset": {
+    "id": "stellar:testnet/slip44:148",
+    "symbol": "XLM",
+    "decimals": 7
+  },
+  "usdc": {
+    "id": "stellar:testnet/asset:USDC-GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "symbol": "USDC",
+    "decimals": 7
+  },
+  "explorer": {
+    "tx": "https://stellar.expert/explorer/testnet/tx/{hash}",
+    "address": "https://stellar.expert/explorer/testnet/account/{address}"
+  },
+  "features": {
+    "simulation": "preflight",
+    "x402": false,
+    "spendLimit": null,
+    "audit": false,
+    "rpcBatch": false
+  },
+  "policyFloors": {
+    "strict": "5",
+    "balanced": "2"
+  },
+  "faucetUrl": "https://lab.stellar.org/account/fund"
+}
