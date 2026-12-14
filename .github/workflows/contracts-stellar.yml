@@ -36,7 +36,7 @@ jobs:
 
   # The deployed contracts (packages/chains/deployments/stellar-*.json) run wasm
   # cda12f8a…6e8611, built on 2026-10-03 with stellar-cli 26.0.0 and `--optimize`. This job
-  # builds the same source the same way (Rust 1.99.0, the stable release of that week),
+  # builds the same source the same way (Rust 1.95.0, as the deployed wasm's `rsver` metadata says),
   # with no cache, and fails unless the hash is the same.
   wasm:
     name: wasm hash against the deployment
@@ -48,7 +48,7 @@ jobs:
         working-directory: contracts/stellar
     steps:
       - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.99.0
+      - uses: dtolnay/rust-toolchain@1.95.0
         with:
           targets: wasm32v1-none
       - name: Install stellar-cli 26.0.0
