@@ -6,7 +6,7 @@
       "block": null,
       "txHash": null,
       "source": "contracts/stellar/merchant-spend-policy",
-      "sourceVerified": false,
+      "sourceVerified": true,
       "checkedOnChain": "2026-12-14"
     }
   }

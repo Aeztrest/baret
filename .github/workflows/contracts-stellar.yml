@@ -37,7 +37,7 @@ jobs:
   # The deployed contracts (packages/chains/deployments/stellar-*.json) run wasm
   # cda12f8a…6e8611, built on 2026-10-03 with stellar-cli 26.0.0 and `--optimize`. This job
   # builds the same source the same way (Rust 1.95.0, as the deployed wasm's `rsver` metadata says),
-  # with no cache, and fails unless the hash is the same.
+  # with no cache, and fails unless the hash is the same (it is, since 2026-12-14).
   wasm:
     name: wasm hash against the deployment
     needs: policy

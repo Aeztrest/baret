@@ -53,7 +53,11 @@ cargo test                                                          # the unit t
 stellar contract build --package merchant-spend-policy --optimize   # stellar-cli 26.0.0
 ```
 
-CI (`.github/workflows/contracts-stellar.yml`) runs fmt, clippy and the tests. A second job builds the wasm the same way, with no cache, and compares its sha256 with the deployed hash `cda12f8a2ac1a8fbe59174b287184fca9298f0b2a4250771f4a35cf5e66e8611`.
+CI (`.github/workflows/contracts-stellar.yml`) runs fmt, clippy and the tests. A second job rebuilds the wasm the way the deployed one was built and compares its sha256 with the deployed hash `cda12f8a2ac1a8fbe59174b287184fca9298f0b2a4250771f4a35cf5e66e8611`. **They match (first on 2026-12-14): the deployed contracts run this source.**
+
+The deployed wasm records its toolchain in its contract metadata: Rust 1.95.0, soroban-sdk 27.0.6 and stellar-cli 26.0.0. Two things must match to reproduce it:
+- that Rust version (1.99.0 gives a different wasm);
+- the workspace layout. Cargo hashes a member's path relative to the workspace root into symbol names, so the job builds in the legacy layout (the crate in a `contracts` folder under the workspace root); built from `contracts/stellar` directly, the code differs.
 
 ## Deployments
 
