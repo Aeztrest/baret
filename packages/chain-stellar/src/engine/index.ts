@@ -8,13 +8,16 @@ export { analyzeStellar, assetCaip19, type StellarDeps, stroops, units } from ".
 export { type StellarRequest, stellarRequestSchema } from "./request.js";
 export {
   BASE_RESERVE,
+  type ContractKind,
   JsonStellarRpc,
+  type Simulation,
   type StellarAccount,
   type StellarRpc,
   type StellarTrustline,
 } from "./rpc.js";
+export type { ContractEvent } from "./soroban.js";
 
-export const STELLAR_ADAPTER_VERSION = "0.1.0";
+export const STELLAR_ADAPTER_VERSION = "0.2.0";
 
 /**
  * The Stellar family's EngineAdapter (ADR-0003). `depsFor` hands it one chain's RPC and

@@ -1,21 +1,40 @@
 import type {
   AdapterInput,
   AdapterResult,
+  Allowance,
   BalanceChange,
   ChainConfig,
   FindingDraft,
   SourceStatus,
 } from "@baret/core";
-import { InvalidRequestError, parseCaip10, parseCaip19 } from "@baret/core";
-import { type Asset, extractBaseAddress, type OperationRecord, StrKey } from "@stellar/stellar-sdk";
-import { decodeEnvelope } from "./decode.js";
+import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
+import {
+  type Asset,
+  extractBaseAddress,
+  type OperationRecord,
+  StrKey,
+  type Transaction,
+} from "@stellar/stellar-sdk";
+import { decodeEnvelope, PASSPHRASES } from "./decode.js";
 import type { StellarRequest } from "./request.js";
 import {
+  type ContractKind,
   type StellarAccount,
   type StellarRpc,
   type StellarTrustline,
+  toAsset,
   trustlineKey,
 } from "./rpc.js";
+import {
+  type AuthEntry,
+  approveCall,
+  authEntries,
+  type SorobanCall,
+  sorobanCall,
+  type TokenEvent,
+  tokenEvent,
+  withoutAuth,
+} from "./soroban.js";
 
 /**
  * One Stellar analysis (Phase 1 shape, D9): decode the envelope, read every account and
@@ -23,9 +42,10 @@ import {
  * (the preflight: would it fail on chain, and what would it move), the Stellar detectors
  * and the policy rules, handed to the engine as finding drafts.
  *
- * Classic operations are replayed here; Soroban (`invokeHostFunction` and the footprint
- * operations), offers, liquidity pools, claimable balances, sponsorship and issuer
- * operations are not yet: each is OPERATION_NOT_ANALYSED, which blocks (fail-closed)
+ * Classic operations are replayed here. A Soroban contract call is simulated by the RPC
+ * (authorisations removed, recording mode) and read from its token events (T3.1a).
+ * Contract deployment, offers, liquidity pools, claimable balances, sponsorship and issuer
+ * operations are not read yet: each is OPERATION_NOT_ANALYSED, which blocks (fail-closed)
  * until its own reading lands (docs/chains/stellar.md §1).
  */
 
@@ -41,6 +61,13 @@ const DECIMALS = 7;
 const MAX_LIMIT = 9_223_372_036_854_775_807n;
 /** A new account starts with at least two base reserves. */
 const MIN_STARTING_BALANCE = 10_000_000n;
+/** An allowance at or above this is unlimited (as on EVM: the largest uint96). */
+const UNLIMITED_ALLOWANCE = 2n ** 96n;
+/** Auth tree shape the call-shape warnings start at (the legacy server's thresholds). */
+const DEEP_NESTING = 5;
+const MANY_INVOCATIONS = 20;
+/** Seconds a ledger takes to close, to turn an allowance's expiry ledger into a time. */
+const LEDGER_SECONDS = 5;
 
 /** A transfer the transaction makes, in base units, in operation order. */
 interface Movement {
@@ -54,6 +81,8 @@ interface Movement {
   swap?: true;
   /** The lower bound of what a path payment delivers: the rate decides the rest. */
   atLeast?: true;
+  /** Read from a simulation's token events: the simulation already checked it can run. */
+  soroban?: true;
 }
 
 interface Analysis {
@@ -70,6 +99,17 @@ interface Analysis {
   touched: Set<string>;
   /** Trustlines to read: every non-native asset a movement or changeTrust names. */
   lines: { account: string; asset: string }[];
+  /** The Soroban contract call, when the transaction makes one. */
+  call: SorobanCall | null;
+  /** Its op index. */
+  callOp: number;
+  auth: AuthEntry[];
+  /** What each contract the call names runs. */
+  kinds: Map<string, ContractKind | null>;
+  /** Allowances the user grants (Soroban `approve`). */
+  approvals: Extract<TokenEvent, { kind: "approve" }>[];
+  /** The host error of the simulation; null: none, or no Soroban call. */
+  hostError: string | null;
 }
 
 export async function analyzeStellar(
@@ -90,23 +130,28 @@ export async function analyzeStellar(
     failure: null,
     touched: new Set([source, user]),
     lines: [],
+    call: null,
+    callOp: 0,
+    auth: [],
+    kinds: new Map(),
+    approvals: [],
+    hostError: null,
   };
 
   readOperations(a);
   const ledger = await deps.rpc.latestLedger();
+  if (a.call) await simulate(a, tx, deps);
   const [accounts, lines] = await Promise.all([
-    deps.rpc.accounts([...a.touched]),
+    deps.rpc.accounts([...a.touched].filter(isAccount)),
     deps.rpc.trustlines(a.lines),
   ]);
   const state: State = { accounts, lines };
 
   detect(a, state, deps);
+  if (a.call) contractFindings(a);
   replay(a, state);
   rules(a, input, state);
-  if (input.payment) {
-    // x402 on Stellar pays through a Soroban auth entry, which this adapter does not read yet.
-    a.drafts.push({ code: "X402_SHAPE_INVALID", values: {}, details: { reason: "unsupported" } });
-  }
+  if (input.payment) payment(a, input);
   if (a.failure !== null) {
     a.drafts.unshift({ code: "SIMULATION_FAILED", values: {}, details: { reason: a.failure } });
   }
@@ -118,7 +163,7 @@ export async function analyzeStellar(
   return {
     drafts: a.drafts,
     estimatedChanges: changes(a, state),
-    allowances: [],
+    allowances: a.failure !== null ? [] : allowances(a, input, ledger),
     sources,
     pinnedAt: { kind: "ledger", value: ledger.toString() },
     simulation: "preflight",
@@ -170,6 +215,21 @@ function readOperations(a: Analysis): void {
       case "setOptions":
         if (op.setFlags !== undefined || op.clearFlags !== undefined) notAnalysed(a, "setFlags");
         break;
+      case "invokeHostFunction": {
+        const call = sorobanCall(op);
+        if (call === null) {
+          // Deploying a contract or uploading Wasm: what it enables later is not readable now.
+          const kind = op.func.type.replace("hostFunctionType", "");
+          notAnalysed(a, kind.charAt(0).toLowerCase() + kind.slice(1));
+          break;
+        }
+        a.call = call;
+        a.callOp = i;
+        a.auth.push(...authEntries(op));
+        break;
+      }
+      case "extendFootprintTtl":
+      case "restoreFootprint":
       case "manageData":
       case "bumpSequence":
         break;
@@ -195,11 +255,187 @@ function move(
   const m: Movement = { op, from, to, asset, amount: stroops(amount) };
   if (opts.swap) m.swap = true;
   if (opts.atLeast) m.atLeast = true;
+  push(a, m);
+}
+
+function push(a: Analysis, m: Movement): void {
   a.movements.push(m);
-  if (asset !== NATIVE) {
-    if (from) a.lines.push({ account: from, asset });
-    if (to) a.lines.push({ account: to, asset });
+  for (const account of [m.from, m.to]) {
+    if (!isAccount(account)) continue;
+    a.touched.add(account);
+    // A trustline holds a classic asset of a G… account; a contract token has none.
+    if (m.asset.includes(":")) a.lines.push({ account, asset: m.asset });
   }
+}
+
+// ------------------------------------------------------------------ Soroban
+
+/**
+ * The contract call, simulated with its authorisations removed (soroban.ts `withoutAuth`):
+ * its token events become movements and allowances. A token event names its contract; one
+ * that claims to be a classic asset's Stellar Asset Contract counts as that asset only when
+ * the ledger says the contract is a SAC and its id is that asset's: any contract can emit
+ * an event saying "USDC".
+ */
+async function simulate(a: Analysis, tx: Transaction, deps: StellarDeps): Promise<void> {
+  const call = a.call as SorobanCall;
+  const passphrase = PASSPHRASES[a.chain.id] as string;
+  const sim = await deps.rpc.simulate(withoutAuth(tx, passphrase));
+  a.hostError = sim.error;
+  const events = sim.events.map(tokenEvent).filter((e): e is TokenEvent => e !== null);
+
+  const named = new Set<string>([call.contract]);
+  for (const e of a.auth) for (const c of e.contracts) named.add(c);
+  for (const e of events) {
+    named.add(e.contract);
+    if (e.kind !== "approve") for (const x of [e.from, e.to]) if (isContract(x)) named.add(x);
+  }
+  a.kinds = await deps.rpc.contracts([...named]);
+
+  // The call's own arguments first: an approve is readable even when no event came back.
+  const direct = approveCall(call);
+  if (direct && direct.from === a.user) a.approvals.push(direct);
+  for (const e of events) {
+    if (e.kind === "approve") {
+      const seen = a.approvals.some((x) => x.contract === e.contract && x.spender === e.spender);
+      if (e.from === a.user && !seen) a.approvals.push(e);
+      continue;
+    }
+    const sac =
+      e.claims !== null &&
+      a.kinds.get(e.contract) === "stellar-asset" &&
+      toAsset(e.claims).contractId(passphrase) === e.contract;
+    push(a, {
+      op: a.callOp,
+      from: e.from,
+      to: e.to,
+      asset: sac ? (e.claims as string) : e.contract,
+      amount: e.amount,
+      soroban: true,
+    });
+  }
+}
+
+/** What the contract call asks of the user, beyond the balances it moves. */
+function contractFindings(a: Analysis): void {
+  const call = a.call as SorobanCall;
+  const unsigned = new Set<string>();
+  let depth = 0;
+  let count = 0;
+  let truncated = false;
+  for (const e of a.auth) {
+    if (e.address !== null && e.address !== a.user && !e.signed) unsigned.add(e.address);
+    depth = Math.max(depth, e.depth);
+    count += e.count;
+    truncated ||= e.truncated;
+  }
+  for (const address of unsigned)
+    a.drafts.push({ code: "UNSIGNED_AUTH_ENTRY", values: { address } });
+  if (depth >= DEEP_NESTING)
+    a.drafts.push({ code: "DEEP_CALL_NESTING", values: { count: String(depth) } });
+  if (count >= MANY_INVOCATIONS)
+    a.drafts.push({ code: "HIGH_OPERATION_COUNT", values: { count: String(count) } });
+  if (truncated)
+    a.drafts.push({
+      code: "LOW_CONFIDENCE_INCOMPLETE_DATA",
+      values: {},
+      details: { reason: "auth_tree_capped" },
+    });
+
+  // A contract the user's call or authorisation reaches that is not a Stellar Asset Contract
+  // is code nothing vouches for (no Soroban contract list yet: T3.1c).
+  const reached = new Set<string>([call.contract]);
+  for (const e of a.auth) if (e.address === a.user) for (const c of e.contracts) reached.add(c);
+  const unknown = [...reached].filter((c) => a.kinds.get(c) !== "stellar-asset");
+  for (const contract of unknown)
+    a.drafts.push({ code: "UNKNOWN_CONTRACT_EXPOSURE", values: { contract } });
+
+  // Value the user sends to such a contract while nothing comes back: it only takes.
+  if (!a.movements.some((m) => m.soroban && m.to === a.user)) {
+    const kept = new Map<string, Movement>();
+    for (const m of a.movements) {
+      if (!m.soroban || m.from !== a.user || a.kinds.get(m.to) !== "wasm") continue;
+      const prev = kept.get(m.to);
+      if (!prev || m.amount > prev.amount) kept.set(m.to, m);
+    }
+    for (const [contract, m] of kept) {
+      a.drafts.push({
+        code: "VALUE_KEPT_BY_UNKNOWN_CONTRACT",
+        values: {
+          contract,
+          amount: amountText(a.chain, m.asset, m.amount),
+          asset: label(a.chain, m.asset),
+        },
+      });
+    }
+  }
+
+  for (const ap of a.approvals) {
+    if (ap.amount === 0n) continue; // approve(0) takes an allowance away
+    const asset = label(a.chain, ap.contract);
+    if (ap.amount >= UNLIMITED_ALLOWANCE) {
+      const spent = a.movements
+        .filter((m) => m.soroban && m.from === a.user && m.asset === tokenAsset(a, ap.contract))
+        .reduce((sum, m) => sum + m.amount, 0n);
+      a.drafts.push({
+        code: "APPROVAL_UNLIMITED",
+        values: {
+          spender: ap.spender,
+          asset,
+          amount: spent > 0n ? amountText(a.chain, ap.contract, spent) : "",
+        },
+        details: { contract: ap.contract, standard: "sep41", neededAmountKnown: spent > 0n },
+      });
+    } else {
+      a.drafts.push({
+        code: "APPROVAL_GRANTED",
+        values: { spender: ap.spender, amount: amountText(a.chain, ap.contract, ap.amount), asset },
+        details: { contract: ap.contract, standard: "sep41" },
+      });
+    }
+    // A plain account that may spend the user's tokens later: how approval phishing works.
+    if (isAccount(ap.spender)) {
+      a.drafts.push({
+        code: "APPROVAL_TO_WALLET",
+        values: { spender: ap.spender, contract: ap.contract },
+      });
+    }
+  }
+}
+
+/** The movement asset a token contract's transfers are counted under. */
+function tokenAsset(a: Analysis, contract: string): string {
+  const m = a.movements.find(
+    (x) => x.soroban && (x.asset === contract || sacOf(a.chain, x.asset) === contract),
+  );
+  return m ? m.asset : contract;
+}
+
+function allowances(a: Analysis, input: AdapterInput, ledger: number): Allowance[] {
+  return a.approvals
+    .filter((ap) => ap.amount > 0n)
+    .map((ap) => ({
+      owner: `${a.chain.id}:${ap.from}`,
+      spender: `${a.chain.id}:${ap.spender}`,
+      asset: {
+        id: assetCaip19(
+          a.chain,
+          usdcSac(a.chain) === ap.contract ? usdcAsset(a.chain) : ap.contract,
+        ),
+        kind: "fungible" as const,
+        symbol: usdcSac(a.chain) === ap.contract ? (a.chain.usdc?.symbol ?? null) : null,
+        decimals: usdcSac(a.chain) === ap.contract ? DECIMALS : null,
+      },
+      amount: ap.amount.toString(),
+      unlimited: ap.amount >= UNLIMITED_ALLOWANCE,
+      scope: "token" as const,
+      via: "transaction" as const,
+      // An allowance lapses at a ledger; its time is an estimate from the close rate.
+      expiresAt:
+        ap.expirationLedger === null
+          ? null
+          : input.now + Math.max(0, ap.expirationLedger - ledger) * LEDGER_SECONDS,
+    }));
 }
 
 function notAnalysed(a: Analysis, operation: string): void {
@@ -281,6 +517,8 @@ function detect(a: Analysis, s: State, deps: StellarDeps): void {
   const named = new Set<string>();
   for (const m of a.movements) if (m.to) named.add(m.to);
   for (const op of a.ops) if (op.type === "accountMerge") named.add(base(op.destination));
+  for (const ap of a.approvals) named.add(ap.spender);
+  if (a.call) named.add(a.call.contract);
   for (const account of named) {
     const reason = deps.flagged.get(account);
     if (reason !== undefined) {
@@ -342,7 +580,7 @@ function failureOf(a: Analysis, s: State): string | null {
       }
     }
     for (const m of a.movements) {
-      if (m.op !== i) continue;
+      if (m.op !== i || m.soroban) continue;
       if (m.from && m.asset === NATIVE) {
         const v = avail(m.from);
         if (v === null) return "op_no_source_account";
@@ -373,7 +611,8 @@ function failureOf(a: Analysis, s: State): string | null {
       }
     }
   }
-  return null;
+  // The classic checks passed; a contract call that the host rejects still fails.
+  return a.hostError === null ? null : a.hostError.replace(/^HostError: /, "");
 }
 
 // ------------------------------------------------------------------ policy rules
@@ -457,6 +696,150 @@ function before(s: State, account: string, asset: string): bigint | null {
   return s.lines.get(trustlineKey(account, asset))?.balance ?? null;
 }
 
+// ------------------------------------------------------------------ x402
+
+const HOUR = 3600;
+const DAY = 86_400;
+
+/**
+ * An agent payment: does the transaction pay what the 402 asked, inside the caps? On
+ * Stellar x402 pays with a SEP-41 `transfer` (usually the USDC SAC) that the payer
+ * authorises with an auth entry; a classic payment is read the same way.
+ */
+function payment(a: Analysis, input: AdapterInput): void {
+  const pay = input.payment;
+  if (!pay) return;
+  const req = pay.requirements;
+  const x = input.policy.core.x402;
+  const paid = a.movements.find((m) => m.from === a.user && m.to !== "" && m.amount > 0n);
+  if (!paid) {
+    a.drafts.push({ code: "X402_SHAPE_INVALID", values: {} });
+    return;
+  }
+  if (req.network !== input.chain.id) {
+    a.drafts.push({
+      code: "X402_NETWORK_MISMATCH",
+      values: { expected: req.network, actual: input.chain.id },
+    });
+  }
+  if (paid.to !== req.payTo) {
+    a.drafts.push({
+      code: "X402_DESTINATION_MISMATCH",
+      values: { expected: req.payTo, actual: paid.to },
+    });
+  }
+  const wanted = requiredAsset(req.asset, input.chain);
+  if (wanted === undefined || !sameAsset(input.chain, paid.asset, wanted)) {
+    a.drafts.push({
+      code: "X402_ASSET_MISMATCH",
+      values: { expected: wanted ?? req.asset, actual: paid.asset },
+    });
+  }
+  if (BigInt(req.amount) !== paid.amount) {
+    a.drafts.push({
+      code: "X402_AMOUNT_MISMATCH",
+      values: { expected: req.amount, actual: paid.amount.toString() },
+    });
+  }
+  const symbol = wanted === undefined ? req.asset : label(input.chain, wanted);
+  const fmt = (v: bigint) =>
+    wanted === undefined ? v.toString() : amountText(input.chain, wanted, v);
+  if (!x.allowedAssets.includes(req.asset)) {
+    a.drafts.push({
+      code: "X402_ASSET_NOT_ALLOWED",
+      values: { asset: symbol },
+      rule: "core.x402.allowedAssets",
+    });
+  }
+  if (x.requireMemo && !req.memo) {
+    a.drafts.push({ code: "X402_MEMO_MISSING", values: {}, rule: "core.x402.requireMemo" });
+  }
+  const origin = new URL(pay.origin).origin;
+  if (
+    x.allowedMerchantOrigins.length > 0 &&
+    !x.allowedMerchantOrigins.some((o) => new URL(o).origin === origin)
+  ) {
+    a.drafts.push({
+      code: "X402_MERCHANT_NOT_ALLOWED",
+      values: { origin },
+      rule: "core.x402.allowedMerchantOrigins",
+    });
+  }
+  const amount = paid.amount > BigInt(req.amount) ? paid.amount : BigInt(req.amount);
+  a.drafts.push(
+    ...merchantPinFindings(input.policy, {
+      origin,
+      sameOrigin: (pinned) => new URL(pinned).origin === origin,
+      network: input.chain.id,
+      // What actually leaves, not what the 402 says: the mismatch rules cover the gap.
+      payTo: paid.to,
+      asset: req.asset,
+      amount,
+      symbol,
+      format: fmt,
+      samePayee: (p, q) => p === q,
+      sameAsset: (p, q) => {
+        const pa = requiredAsset(p, input.chain);
+        const qa = requiredAsset(q, input.chain);
+        return pa !== undefined && qa !== undefined && sameAsset(input.chain, pa, qa);
+      },
+    }),
+  );
+  const cap = x.caps.find((c) => c.asset === req.asset);
+  if (!cap) return;
+  if (cap.perTx !== null && amount > BigInt(cap.perTx)) {
+    a.drafts.push({
+      code: "X402_PER_TX_CAP_EXCEEDED",
+      values: { origin, actual: fmt(amount), cap: fmt(BigInt(cap.perTx)), asset: symbol },
+      rule: "core.x402.caps",
+    });
+  }
+  const windows = [
+    { limit: cap.perHour, seconds: HOUR, code: "X402_HOURLY_CAP_EXCEEDED" },
+    { limit: cap.perDay, seconds: DAY, code: "X402_DAILY_CAP_EXCEEDED" },
+  ] as const;
+  const set = windows.filter((w) => w.limit !== null);
+  if (set.length > 0 && !pay.spendHistory) {
+    a.drafts.push({ code: "X402_SPEND_HISTORY_UNAVAILABLE", values: {}, rule: "core.x402.caps" });
+    return;
+  }
+  for (const w of set) {
+    const spent = (pay.spendHistory ?? [])
+      .filter(
+        (r) =>
+          r.asset === req.asset && r.timestamp > input.now - w.seconds && r.timestamp <= input.now,
+      )
+      .reduce((sum, r) => sum + BigInt(r.amount), 0n);
+    if (spent + amount > BigInt(w.limit as string)) {
+      a.drafts.push({
+        code: w.code,
+        values: {
+          amount: fmt(amount),
+          actual: fmt(spent + amount),
+          cap: fmt(BigInt(w.limit as string)),
+          asset: symbol,
+        },
+        rule: "core.x402.caps",
+      });
+    }
+  }
+}
+
+/** A CAIP-19 id on this chain → `native`, `CODE:ISSUER` or `C…`; undefined otherwise. */
+function requiredAsset(id: string, chain: ChainConfig): string | undefined {
+  const p = parseCaip19(id);
+  if (!p || p.chain !== chain.id) return undefined;
+  if (p.assetNamespace === "slip44") return NATIVE;
+  if (p.assetNamespace === "asset") return p.assetReference.replace("-", ":");
+  if (p.assetNamespace === "sep41" && isContract(p.assetReference)) return p.assetReference;
+  return undefined;
+}
+
+/** One asset, whether named as a classic asset or as its Stellar Asset Contract. */
+function sameAsset(chain: ChainConfig, x: string, y: string): boolean {
+  return x === y || sacOf(chain, x) === y || sacOf(chain, y) === x;
+}
+
 // ------------------------------------------------------------------ estimated changes
 
 function changes(a: Analysis, s: State): BalanceChange[] {
@@ -478,14 +861,20 @@ function changes(a: Analysis, s: State): BalanceChange[] {
     const pre = before(s, a.user, asset);
     const after = pre === null || pre + d < 0n ? null : pre + d;
     const native = asset === NATIVE;
+    const classic = native || asset.includes(":");
     const id = native ? a.chain.nativeAsset.id : assetCaip19(a.chain, asset);
     out.push({
       account: `${a.chain.id}:${a.user}`,
       asset: {
         id,
         kind: native ? "native" : "fungible",
-        symbol: native ? a.chain.nativeAsset.symbol : (asset.split(":")[0] ?? null),
-        decimals: DECIMALS,
+        // A contract token's symbol and decimals are its own calls, not read yet.
+        symbol: native
+          ? a.chain.nativeAsset.symbol
+          : classic
+            ? (asset.split(":")[0] ?? null)
+            : null,
+        decimals: classic ? DECIMALS : null,
       },
       before: pre === null ? null : pre.toString(),
       after: after === null ? null : after.toString(),
@@ -513,15 +902,54 @@ export function assetId(asset: Asset): string {
   return asset.isNative() ? NATIVE : `${asset.getCode()}:${asset.getIssuer()}`;
 }
 
-/** `CODE:ISSUER` → `stellar:<net>/asset:CODE-ISSUER` (docs/architecture/engine.md §2). */
+/**
+ * `CODE:ISSUER` → `stellar:<net>/asset:CODE-ISSUER`; a contract token `C…` →
+ * `stellar:<net>/sep41:C…` (docs/architecture/engine.md §2).
+ */
 export function assetCaip19(chain: ChainConfig, asset: string): string {
+  if (asset === NATIVE) return chain.nativeAsset.id;
+  if (isContract(asset)) return `${chain.id}/sep41:${asset}`;
   return `${chain.id}/asset:${asset.replace(":", "-")}`;
 }
 
 /** The chain's USDC by its symbol; any other asset by code and issuer, so a fake is visible. */
 function label(chain: ChainConfig, asset: string): string {
-  if (chain.usdc && chain.usdc.id === assetCaip19(chain, asset)) return chain.usdc.symbol;
+  if (chain.usdc && (chain.usdc.id === assetCaip19(chain, asset) || usdcSac(chain) === asset))
+    return chain.usdc.symbol;
+  if (asset === NATIVE) return chain.nativeAsset.symbol;
   return asset;
+}
+
+/** A classic asset's or the chain's USDC amount in units; a contract token's in base units. */
+function amountText(chain: ChainConfig, asset: string, raw: bigint): string {
+  return asset === NATIVE || asset.includes(":") || usdcSac(chain) === asset
+    ? units(raw)
+    : raw.toString();
+}
+
+/** The chain's USDC as `CODE:ISSUER`. */
+function usdcAsset(chain: ChainConfig): string {
+  const ref = chain.usdc ? (parseCaip19(chain.usdc.id)?.assetReference ?? "") : "";
+  return ref.replace("-", ":");
+}
+
+/** The Stellar Asset Contract of the chain's USDC. */
+function usdcSac(chain: ChainConfig): string | null {
+  return chain.usdc ? sacOf(chain, usdcAsset(chain)) : null;
+}
+
+/** The Stellar Asset Contract id of a classic asset; null for a contract token. */
+function sacOf(chain: ChainConfig, asset: string): string | null {
+  if (asset !== NATIVE && !asset.includes(":")) return null;
+  return toAsset(asset).contractId(PASSPHRASES[chain.id] as string);
+}
+
+function isAccount(address: string): boolean {
+  return StrKey.isValidEd25519PublicKey(address);
+}
+
+function isContract(address: string): boolean {
+  return StrKey.isValidContract(address);
 }
 
 function isIssuer(account: string, asset: string): boolean {
