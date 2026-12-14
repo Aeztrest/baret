@@ -5,7 +5,7 @@
   "network": "mainnet",
   "envSlug": "AVALANCHE",
   "nativeAsset": {
-    "id": "eip155:43114/slip44:9000",
+    "id": "eip155:43114/slip44:60",
     "symbol": "AVAX",
     "decimals": 18
   },

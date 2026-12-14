@@ -5,7 +5,7 @@
   "network": "mainnet",
   "envSlug": "POLYGON",
   "nativeAsset": {
-    "id": "eip155:137/slip44:966",
+    "id": "eip155:137/slip44:60",
     "symbol": "POL",
     "decimals": 18
   },
