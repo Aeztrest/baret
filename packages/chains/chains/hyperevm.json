@@ -5,7 +5,7 @@
   "network": "mainnet",
   "envSlug": "HYPEREVM",
   "nativeAsset": {
-    "id": "eip155:999/slip44:2457",
+    "id": "eip155:999/slip44:60",
     "symbol": "HYPE",
     "decimals": 18
   },

@@ -30,6 +30,12 @@ describe("chain registry", () => {
     }
   });
 
+  it("names every EVM native asset slip44:60, the EVM derivation coin type (T1.11)", () => {
+    for (const c of CHAINS.filter((x) => x.family === "evm")) {
+      expect(c.nativeAsset.id).toBe(`${c.id}/slip44:60`);
+    }
+  });
+
   it("finds Monad testnet and refuses an unknown chain", () => {
     expect(getChain("eip155:10143")?.name).toBe("Monad testnet");
     expect(getChain("eip155:1")?.name).toBe("Ethereum");

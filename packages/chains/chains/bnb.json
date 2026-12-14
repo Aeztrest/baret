@@ -5,7 +5,7 @@
   "network": "mainnet",
   "envSlug": "BNB",
   "nativeAsset": {
-    "id": "eip155:56/slip44:714",
+    "id": "eip155:56/slip44:60",
     "symbol": "BNB",
     "decimals": 18
   },
