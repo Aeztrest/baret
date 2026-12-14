@@ -19,6 +19,6 @@
   },
   "devDependencies": {
     "@baret/chain-evm": "workspace:*",
-    "viem": "2.58.8"
+    "viem": "2.58.11"
   }
 }
