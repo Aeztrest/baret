@@ -58,7 +58,20 @@ jobs:
           tar xzf stellar.tar.gz
           echo "$PWD" >> "$GITHUB_PATH"
       - run: stellar --version
-      - run: stellar contract build --package merchant-spend-policy --optimize
+      # Cargo hashes a workspace member's path relative to the workspace root into its
+      # symbol names, which changes the wasm. The deployed build ran in the legacy layout
+      # (members `contracts/*`), so the same source is built in that layout here.
+      - name: Build in the layout the deployed wasm was built in
+        run: |
+          ws="$RUNNER_TEMP/legacy-layout"
+          mkdir -p "$ws/contracts"
+          cp -r merchant-spend-policy "$ws/contracts/"
+          cp Cargo.lock "$ws/"
+          sed 's#"merchant-spend-policy"#"contracts/*"#' Cargo.toml > "$ws/Cargo.toml"
+          cd "$ws"
+          stellar contract build --package merchant-spend-policy --optimize
+          mkdir -p "$GITHUB_WORKSPACE/contracts/stellar/target/wasm32v1-none/release"
+          cp target/wasm32v1-none/release/merchant_spend_policy.wasm "$GITHUB_WORKSPACE/contracts/stellar/target/wasm32v1-none/release/"
       - name: Compare with the deployed wasm
         run: |
           want=cda12f8a2ac1a8fbe59174b287184fca9298f0b2a4250771f4a35cf5e66e8611
