@@ -1,6 +1,6 @@
 # Stellar family
 
-Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit's contract (T3.2) in `contracts/stellar` and its wallet side and `limits` CLI (T3.3, in part; rehearsed on testnet) in `packages/chain-stellar/src/wallet`. Mainnet: the `MerchantSpendPolicy` deployment with the legacy agent wallet, whose mandate expired on 2026-11-06
+Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit's contract (T3.2) in `contracts/stellar` and its wallet side and `limits` CLI (T3.3, in part; rehearsed on testnet) in `packages/chain-stellar/src/wallet`. Mainnet: the `MerchantSpendPolicy` deployment with the legacy agent wallet, whose mandate was renewed on 2026-12-15 until 2027-01-14 (T3.6)
 Last verified: 2026-12-15
 
 Package: `packages/chain-stellar` (`@stellar/stellar-sdk` 17.5.0, the only package that may import it). Chains: `stellar:testnet`, `stellar:pubnet` (registry: `packages/chains/chains/stellar-*.json`).
@@ -63,5 +63,6 @@ Costs on testnet: the policy install charged about 15.7 XLM, almost all of it th
 
 ## 4. Watch
 
-- The mainnet agent authority used for the investor proof expired on 2026-11-06 (read on chain 2026-12-15: allowance and agent key both expired, caps 0.5 / 2 USDC). Renewal is `limits renew` by the owner (T3.6).
+- The mainnet agent authority used for the investor proof expired on 2026-11-06 and was renewed by the owner on 2026-12-15 with `limits renew` (T3.6): [allowance](https://stellar.expert/explorer/public/tx/613e57a13567efd2e418a46f8cc2f0e0780bbdb2e671cb5d76926d7ecb030419), [signer](https://stellar.expert/explorer/public/tx/782aeda1364e004b777e6bf33b0b829c28574f5bb784b483468e53c039557c01); mandate and agent key until 2027-01-14T21:13Z. Renew again before then.
+- **Idle wallets accrue rent.** The passkey-kit wallet extends its own instance and code TTL to the network maximum on every authorised call, so the first call after a long pause pays the rent since the last one: the T3.6 renewal, about 69 days after the last payment, charged 22.37 XLM (the second call 0.017 XLM); read on chain after it, the wallet instance lives until ledger 69,125,977, the maximum from the call's ledger. Keep XLM on the account that pays the fee (the owner for `renew`, the agent for `pay`). A dry run simulates each call against the same state, so it shows that rent on every call; its fees are upper bounds.
 - Legacy names to drop: `@stellar-thorn/*`, `swig-guard`, `DELTAG_*`.
