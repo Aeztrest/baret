@@ -21,7 +21,7 @@
   "features": {
     "simulation": "preflight",
     "x402": false,
-    "spendLimit": null,
+    "spendLimit": "policy-signer",
     "audit": false,
     "rpcBatch": false
   },

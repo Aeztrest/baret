@@ -34,6 +34,14 @@ export interface StellarRpc {
   contracts(ids: readonly string[]): Promise<Map<string, ContractKind | null>>;
   /** A simulation of a Soroban transaction. */
   simulate(tx: Transaction): Promise<Simulation>;
+  /** Contract data entries, in the order asked; null: no such entry (or archived). */
+  contractData(keys: readonly ContractDataKey[]): Promise<(xdr.ScVal | null)[]>;
+}
+
+export interface ContractDataKey {
+  contract: string;
+  key: xdr.ScVal;
+  durability: "persistent" | "temporary";
 }
 
 export type ContractKind = "stellar-asset" | "wasm";
@@ -43,6 +51,8 @@ export interface Simulation {
   error: string | null;
   /** Contract events of calls that succeeded, in order. */
   events: ContractEvent[];
+  /** What the call returned; absent or null when it failed or returned nothing. */
+  result?: xdr.ScVal | null;
 }
 
 export interface StellarAccount {
@@ -202,10 +212,34 @@ export class JsonStellarRpc implements StellarRpc {
         data: ev.body.v0.data,
       });
     }
-    if (res.error) return { error: res.error.split("\n")[0]?.slice(0, 200) ?? "error", events };
+    if (res.error)
+      return { error: res.error.split("\n")[0]?.slice(0, 200) ?? "error", events, result: null };
     // The call touches archived state: it would fail until a restore runs first.
-    if (res.restorePreamble) return { error: "archived_entries", events: [] };
-    return { error: null, events };
+    if (res.restorePreamble) return { error: "archived_entries", events: [], result: null };
+    const ret = res.results?.[0]?.xdr;
+    return { error: null, events, result: ret ? xdr.ScVal.fromXdr(ret, "base64") : null };
+  }
+
+  async contractData(keys: readonly ContractDataKey[]): Promise<(xdr.ScVal | null)[]> {
+    const encoded = keys.map((k) =>
+      xdr.LedgerKey.contractData(
+        new xdr.LedgerKeyContractData({
+          contract: new Address(k.contract).toScAddress(),
+          key: k.key,
+          durability:
+            k.durability === "temporary"
+              ? xdr.ContractDataDurability.temporary
+              : xdr.ContractDataDurability.persistent,
+        }),
+      ).toXdr("base64"),
+    );
+    const found = new Map<string, xdr.ScVal>();
+    for (const entry of await this.entries([...new Set(encoded)])) {
+      const val = entry.val;
+      if (val.type !== "contractData") throw unexpected();
+      found.set(entry.key.toXdr("base64"), val.contractData.val);
+    }
+    return encoded.map((k) => found.get(k) ?? null);
   }
 
   private async entries(keys: string[]): Promise<rpc.Api.LedgerEntryResult[]> {

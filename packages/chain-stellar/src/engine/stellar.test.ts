@@ -15,15 +15,18 @@ import {
   nativeToScVal,
   Operation,
   StrKey,
+  scValToNative,
   TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
+import { encodeSigner } from "../wallet/smart-wallet.js";
 import {
   BASE_RESERVE,
   type ContractEvent,
   type ContractKind,
   createStellarAdapter,
+  predictRefusal,
   type Simulation,
   type StellarAccount,
   type StellarRpc,
@@ -68,11 +71,17 @@ const line = (balance: bigint, limit = 1_000_000n * XLM): StellarTrustline => ({
 function fakeRpc(
   accounts: StellarAccount[],
   lines: Record<string, StellarTrustline> = {},
-  soroban: { kinds?: Record<string, ContractKind>; sim?: Simulation } = {},
+  soroban: {
+    kinds?: Record<string, ContractKind>;
+    sim?: Simulation;
+    simulate?: StellarRpc["simulate"];
+    contractData?: StellarRpc["contractData"];
+  } = {},
 ): StellarRpc {
   return {
     contracts: async (ids) => new Map(ids.map((id) => [id, soroban.kinds?.[id] ?? null])),
-    simulate: async () => soroban.sim ?? { error: null, events: [] },
+    simulate: soroban.simulate ?? (async () => soroban.sim ?? { error: null, events: [] }),
+    contractData: soroban.contractData ?? (async (keys) => keys.map(() => null)),
     passphrase: async () => Networks.TESTNET,
     latestLedger: async () => 123_456,
     accounts: async (ids) =>
@@ -101,9 +110,14 @@ async function analyze(
     flagged?: Map<string, string>;
     account?: string;
     payment?: AdapterInput["payment"];
+    spendPolicy?: string;
   } = {},
 ) {
-  const adapter = createStellarAdapter(() => ({ rpc, flagged: opts.flagged ?? new Map() }));
+  const adapter = createStellarAdapter(() => ({
+    rpc,
+    flagged: opts.flagged ?? new Map(),
+    spendPolicy: opts.spendPolicy ?? null,
+  }));
   const input: AdapterInput = {
     chain,
     request: adapter.requestSchema.parse({ kind: "transaction", xdr }),
@@ -294,7 +308,11 @@ describe("Stellar adapter", () => {
   });
 
   it("health: the right network, or says it is another", async () => {
-    const adapter = createStellarAdapter(() => ({ rpc: people(), flagged: new Map() }));
+    const adapter = createStellarAdapter(() => ({
+      rpc: people(),
+      flagged: new Map(),
+      spendPolicy: null,
+    }));
     expect(await adapter.health(chain)).toMatchObject({ reachable: true, rightChain: true });
     const pubnet = getChain("stellar:pubnet") as ChainConfig;
     expect(await adapter.health(pubnet)).toMatchObject({ reachable: true, rightChain: false });
@@ -547,5 +565,224 @@ describe("Stellar adapter: x402", () => {
       payment: requirements(),
     });
     expect(r.codes).toContain("X402_SHAPE_INVALID");
+  });
+});
+
+describe("Stellar adapter: smart-wallet spend limit (MerchantSpendPolicy)", () => {
+  const WALLET = contractId();
+  const POLICY = contractId();
+  const OWNER = Keypair.random().publicKey();
+  const NOW = 1_800_000_000;
+  const STROOP = 1n;
+  const half = 5_000_000n; // 0.5 USDC: the per-payment cap
+
+  /** The wallet's stored value for a signer: SignerVal(expiration, limits). */
+  function stored(spec: Parameters<typeof encodeSigner>[0]): xdr.ScVal {
+    const f = encodeSigner(spec);
+    const v = f.type === "scvVec" ? (f.vec ?? []) : [];
+    return xdr.ScVal.scvVec([v[0], v[2], v[3]] as xdr.ScVal[]);
+  }
+
+  function allowanceVal(a: {
+    signer: string;
+    capPerTx: bigint;
+    status: number;
+    expiresAt: number;
+  }) {
+    const entry = (k: string, v: xdr.ScVal) => new xdr.ScMapEntry({ key: sym(k), val: v });
+    return xdr.ScVal.scvMap([
+      entry("cap_per_day", i128(2n * XLM)),
+      entry("cap_per_tx", i128(a.capPerTx)),
+      entry("expires_at", xdr.ScVal.scvU64(xdr.Uint64.fromString(String(a.expiresAt)))),
+      entry("signer", xdr.ScVal.scvBytes(StrKey.decodeEd25519PublicKey(a.signer))),
+      entry("spend_log", xdr.ScVal.scvVec([])),
+      entry("status", xdr.ScVal.scvU32(a.status)),
+    ]);
+  }
+
+  interface World {
+    /** Signers on the wallet, by G… key or the policy's C… id. */
+    signers: Record<string, xdr.ScVal>;
+    /** The merchant's allowance; null: none (NoAllowance). */
+    allowance: xdr.ScVal | null;
+    availableToday: bigint;
+    broken?: boolean;
+  }
+
+  const agentKey = (expiresAt = NOW + 86_400) =>
+    stored({
+      kind: "Ed25519",
+      id: ALICE,
+      expiresAt,
+      limits: new Map([[SAC, [POLICY]]]),
+      store: "Temporary",
+    });
+  const policySigner = stored({
+    kind: "Policy",
+    id: POLICY,
+    expiresAt: null,
+    limits: new Map(),
+    store: "Persistent",
+  });
+  const allowance = (more: Partial<Parameters<typeof allowanceVal>[0]> = {}) =>
+    allowanceVal({ signer: ALICE, capPerTx: half, status: 0, expiresAt: NOW + 86_400, ...more });
+  const world = (more: Partial<World> = {}): World => ({
+    signers: { [ALICE]: agentKey(), [POLICY]: policySigner },
+    allowance: allowance(),
+    availableToday: 2n * XLM,
+    ...more,
+  });
+
+  function rpcFor(w: World): StellarRpc {
+    return fakeRpc(
+      [account(ALICE, 100n), account(SHOP, 5n)],
+      { [`${SHOP} USDC:${USDC_ISSUER}`]: line(0n) },
+      {
+        kinds: { [SAC]: "stellar-asset", [WALLET]: "wasm" },
+        contractData: async (keys) => {
+          if (w.broken) throw new Error("rpc down");
+          return keys.map((k) => {
+            if (k.contract !== WALLET || k.key.type !== "scvVec") return null;
+            const [kind, id] = k.key.vec ?? [];
+            const name =
+              kind?.type === "scvSymbol" &&
+              kind.sym.toString() === "Ed25519" &&
+              id?.type === "scvBytes"
+                ? StrKey.encodeEd25519PublicKey(Buffer.from(id.bytes.toBytes()))
+                : id?.type === "scvAddress"
+                  ? Address.fromScAddress(id.address).toString()
+                  : "";
+            const val = w.signers[name];
+            if (!val) return null;
+            const temporary = name !== POLICY;
+            return (k.durability === "temporary") === temporary ? val : null;
+          });
+        },
+        simulate: async (tx) => {
+          const op = tx.operations[0];
+          const fn =
+            op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
+              ? op.func.invokeContract.functionName.toString()
+              : "";
+          if (fn === "get_allowance")
+            return w.allowance
+              ? { error: null, events: [], result: w.allowance }
+              : { error: "HostError: Error(Contract, #3)", events: [] };
+          if (fn === "available_today")
+            return { error: null, events: [], result: i128(w.availableToday) };
+          const args =
+            op?.type === "invokeHostFunction" && op.func.type === "hostFunctionTypeInvokeContract"
+              ? op.func.invokeContract.args
+              : [];
+          const amount = args[2] ? (scValToNative(args[2]) as bigint) : 0n;
+          return {
+            error: null,
+            events: [transferEvent(SAC, WALLET, SHOP, amount, `USDC:${USDC_ISSUER}`)],
+          };
+        },
+      },
+    );
+  }
+
+  const pay = (amount: bigint, to = SHOP) =>
+    invoke(SAC, "transfer", [addr(WALLET), addr(to), i128(amount)], {
+      auth: [authBy(WALLET, SAC, "transfer", [addr(WALLET), addr(to), i128(amount)])],
+    });
+  const reason = (r: Awaited<ReturnType<typeof analyze>>) =>
+    r.drafts.find((d) => d.code === "SIMULATION_FAILED")?.details?.reason ?? null;
+  const run = (amount: bigint, w: World, to = SHOP) =>
+    analyze(pay(amount, to), rpcFor(w), { spendPolicy: POLICY });
+
+  it("within the caps: no refusal", async () => {
+    const r = await run(4_000_000n, world());
+    expect(reason(r)).toBeNull();
+  });
+
+  it("above the per-payment cap: the wallet's refusal is predicted", async () => {
+    expect(reason(await run(half + STROOP, world()))).toBe("E_PER_TRANSFER_LIMIT");
+  });
+
+  it("above what is left today", async () => {
+    expect(reason(await run(4_000_000n, world({ availableToday: 3_000_000n })))).toBe(
+      "E_DAILY_LIMIT",
+    );
+  });
+
+  it("a merchant the owner never granted", async () => {
+    expect(reason(await run(STROOP, world({ allowance: null }), DRAINER))).toBe(
+      "E_RECEIVER_NOT_ALLOWED",
+    );
+  });
+
+  it("an expired mandate, on the allowance or on the key", async () => {
+    expect(reason(await run(STROOP, world({ allowance: allowance({ expiresAt: NOW - 1 }) })))).toBe(
+      "E_MANDATE_EXPIRED",
+    );
+    const w = world();
+    w.signers[ALICE] = agentKey(NOW - 1);
+    expect(reason(await run(STROOP, w))).toBe("E_MANDATE_EXPIRED");
+  });
+
+  it("a paused or revoked merchant, and a key the allowance is not bound to", async () => {
+    expect(reason(await run(STROOP, world({ allowance: allowance({ status: 1 }) })))).toBe(
+      "E_PAUSED",
+    );
+    expect(reason(await run(STROOP, world({ allowance: allowance({ status: 2 }) })))).toBe(
+      "E_MANDATE_REVOKED",
+    );
+    expect(reason(await run(STROOP, world({ allowance: allowance({ signer: OWNER }) })))).toBe(
+      "E_NOT_AGENT",
+    );
+  });
+
+  it("not the policy's to decide: an admin key, no policy on the wallet", async () => {
+    const admin = world();
+    admin.signers[ALICE] = stored({
+      kind: "Ed25519",
+      id: ALICE,
+      expiresAt: null,
+      limits: null,
+      store: "Persistent",
+    });
+    // An admin key is stored persistent; the fake serves it from temporary storage, which
+    // the wallet reads first: the same answer.
+    expect(reason(await run(10n * XLM, admin))).toBeNull();
+    const bare = world();
+    delete bare.signers[POLICY];
+    expect(reason(await run(10n * XLM, bare))).toBeNull();
+  });
+
+  it("state that cannot be read fails closed", async () => {
+    expect(reason(await run(STROOP, world({ broken: true })))).toBe("E_VAULT_UNREADABLE");
+  });
+});
+
+describe("predictRefusal", () => {
+  const t = { token: SAC, wallet: VAULT, to: SHOP, amount: 10n };
+  const key = {
+    kind: "Ed25519" as const,
+    expiresAt: null,
+    limits: new Map([[SAC, [FAKE]]]),
+    store: "Temporary" as const,
+  };
+  const ok = {
+    signer: ALICE,
+    capPerTx: 100n,
+    status: "Active" as const,
+    expiresAt: 2e9,
+    availableToday: 100n,
+  };
+
+  it("checks the binding before the status, as policy__ does", () => {
+    expect(predictRefusal(t, FAKE, ALICE, key, { ...ok, signer: SHOP, status: "Paused" }, 0)).toBe(
+      "E_NOT_AGENT",
+    );
+  });
+
+  it("a key limited to another token, or gated by another policy", () => {
+    expect(predictRefusal({ ...t, token: FAKE }, FAKE, ALICE, key, ok, 0)).toBe(
+      "E_ASSET_NOT_ALLOWED",
+    );
+    expect(predictRefusal(t, VAULT, ALICE, key, ok, 0)).toBeNull();
   });
 });

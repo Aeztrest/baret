@@ -148,7 +148,7 @@ function nearDepsFor(chain: ChainConfig): NearDeps {
 
 const stellarDeps = new Map<string, StellarDeps>();
 
-/** One Stellar chain's RPC (Stellar RPC, no Horizon) and reported list (T3.1). */
+/** One Stellar chain's RPC (Stellar RPC, no Horizon), reported list (T3.1) and spend-limit policy. */
 function stellarDepsFor(chain: ChainConfig): StellarDeps {
   const cached = stellarDeps.get(chain.id);
   if (cached) return cached;
@@ -156,6 +156,7 @@ function stellarDepsFor(chain: ChainConfig): StellarDeps {
   const deps: StellarDeps = {
     rpc: new JsonStellarRpc(ep.rpcUrl, config.requestTimeoutMs),
     flagged: reportedAddresses(chain.id),
+    spendPolicy: getDeployment(chain.id, "MerchantSpendPolicy")?.address ?? null,
   };
   stellarDeps.set(chain.id, deps);
   return deps;

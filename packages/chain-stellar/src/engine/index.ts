@@ -8,6 +8,7 @@ export { analyzeStellar, assetCaip19, type StellarDeps, stroops, units } from ".
 export { type StellarRequest, stellarRequestSchema } from "./request.js";
 export {
   BASE_RESERVE,
+  type ContractDataKey,
   type ContractKind,
   JsonStellarRpc,
   type Simulation,
@@ -16,6 +17,13 @@ export {
   type StellarTrustline,
 } from "./rpc.js";
 export type { ContractEvent } from "./soroban.js";
+export {
+  type PolicyAllowance,
+  predictRefusal,
+  spendLimitRefusal,
+  type WalletTransfer,
+  walletTransfer,
+} from "./spend-limit.js";
 
 export const STELLAR_ADAPTER_VERSION = "0.2.0";
 
