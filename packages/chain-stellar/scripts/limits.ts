@@ -77,6 +77,13 @@ function report(what: string, sent: Sent | Sent[] | null): void {
   const list = sent === null ? [] : Array.isArray(sent) ? sent : [sent];
   if (dryRun) {
     console.log(`${what}: simulated only. Add --yes to send it on mainnet.`);
+    // Each call is simulated against today's state. The wallet renews its own storage
+    // TTL to the maximum on every authorised call, so after weeks idle every simulation
+    // carries that rent although only the first sent call pays it (T3.6: 25.7 + 25.7
+    // simulated, 22.37 XLM charged in all).
+    console.log(
+      "  Fees are upper bounds: a wallet's storage rent shows in each call but only the first one sent pays it, and unused rent is refunded.",
+    );
     return;
   }
   console.log(what);
