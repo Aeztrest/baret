@@ -4,10 +4,17 @@
     "lib": ["ES2023"],
     "types": ["node"],
     "outDir": "./dist-types",
-    "rootDir": "./src",
+    "rootDir": ".",
     "noEmit": false,
     "emitDeclarationOnly": true
   },
-  "include": ["src"],
-  "references": [{ "path": "../core" }, { "path": "../chains" }]
+  "include": ["src", "src/**/*.json", "scripts"],
+  "references": [
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../chains"
+    }
+  ]
 }

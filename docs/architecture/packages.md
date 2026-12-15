@@ -57,7 +57,7 @@ baret/
 | `packages/core` | `@baret/core` | yes (dependency of guard) — **built** | Identifiers, units, Effects, findings, GuardPolicy v2 + templates + v1 migration, Verdict, chain config schema, adapter interfaces | `docs/architecture/engine.md` |
 | `packages/chains` | `@baret/chains` | no — **built** | Registry of supported chains, features, deployments; `enabledChains(env)`, `policyContext(chain)` | `docs/chains/README.md` |
 | `packages/chain-evm` | `@baret/chain-evm` | no — **in progress** | EVM decode/simulate/effects/detectors + wallet ops (viem) | `docs/chains/evm.md` |
-| `packages/chain-stellar` | `@baret/chain-stellar` | no — **engine in progress** (T3.1: classic operations) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`; `./wallet` not built) | `docs/chains/stellar.md` |
+| `packages/chain-stellar` | `@baret/chain-stellar` | no — **in progress** (engine T3.1, T3.1a; wallet T3.3 in part) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`); the smart-wallet spend limit and its `limits` CLI (`./wallet`, `scripts/`) | `docs/chains/stellar.md` |
 | `packages/chain-casper` | `@baret/chain-casper` | no | Casper adapter (`casper-js-sdk`) | `docs/chains/casper.md` |
 | `packages/chain-near` | `@baret/chain-near` | no — **engine built** (NEAR HACKATHON) | NEAR adapter: decode, preflight, effects, detectors (near-api-js) | `docs/chains/near.md` |
 | `packages/demo-evm` | `@baret/demo-evm` | no — **built** | Demo sites' EVM code: addresses from the registry, transaction and x402 builders, analyze bodies (ADR-0010) | `docs/architecture/frontend.md` |

@@ -1,20 +1,25 @@
 {
   "name": "@baret/chain-stellar",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "The Stellar chain family adapter (ADR-0003): decode, preflight over Stellar RPC, effects and Stellar detectors (./engine).",
+  "description": "The Stellar chain family adapter (ADR-0003): decode, preflight over Stellar RPC, effects and Stellar detectors (./engine); the smart-wallet spend limit (./wallet).",
   "type": "module",
   "exports": {
-    "./engine": "./src/engine/index.ts"
+    "./engine": "./src/engine/index.ts",
+    "./wallet": "./src/wallet/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",
-    "test": "vitest run"
+    "test": "vitest run",
+    "limits": "tsx scripts/limits.ts"
   },
   "dependencies": {
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
     "@stellar/stellar-sdk": "17.5.0",
     "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15"
   }
 }
