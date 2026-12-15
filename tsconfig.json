@@ -41,6 +41,9 @@
       "path": "./packages/demo-near"
     },
     {
+      "path": "./packages/demo-stellar"
+    },
+    {
       "path": "./packages/agent-market"
     },
     {

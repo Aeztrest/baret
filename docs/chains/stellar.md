@@ -1,6 +1,6 @@
 # Stellar family
 
-Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit's contract (T3.2) in `contracts/stellar` and its wallet side and `limits` CLI (T3.3, in part; rehearsed on testnet) in `packages/chain-stellar/src/wallet`. Mainnet: the `MerchantSpendPolicy` deployment with the legacy agent wallet, whose mandate was renewed on 2026-12-15 until 2027-01-14 (T3.6)
+Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit's contract (T3.2) in `contracts/stellar` and its wallet side and `limits` CLI (T3.3, in part; rehearsed on testnet) in `packages/chain-stellar/src/wallet`. Mainnet: the `MerchantSpendPolicy` deployment with the legacy agent wallet, whose mandate was renewed on 2026-12-15 until 2027-01-14 (T3.6), shown on `/stellar` (T3.5)
 Last verified: 2026-12-16
 
 Package: `packages/chain-stellar` (`@stellar/stellar-sdk` 17.5.0, the only package that may import it). Chains: `stellar:testnet`, `stellar:pubnet` (registry: `packages/chains/chains/stellar-*.json`).
@@ -61,6 +61,10 @@ Rehearsed on testnet on 2026-12-15 with fresh friendbot accounts (owner, agent, 
 | Agent pays 1 more (3.5 in 24 h) | refused: `MerchantSpendPolicy.ExceedsDailyCap` |
 
 Costs on testnet: the policy install charged about 15.7 XLM, almost all of it the policy renewing its own TTL on testnet (new entries there start with about 7 days); every other step was under 0.33 XLM, a renewal about 0.005 XLM. The same tool read the mainnet agent wallet (`status`, nothing sent) on the same day.
+
+### Demo: `/stellar` (T3.5)
+
+`packages/demo-stellar` and the page `/stellar` on `apps/web`. The demo's ids are in the registry (`deployments/stellar-pubnet.json` → `showcase`: the agent wallet, the agent key, the merchant, and the payee a prompt names, whose public key is a hash so nobody holds its secret). The page reads the wallet in the visitor's browser over Stellar RPC (`publicRpcUrl` in the chain file; the RPC allows any origin): `get_allowance` and `available_today` on the policy and the USDC contract's `balance`, simulated from envelopes built once by `scripts/build.ts` and kept in `src/generated.ts` (a test rebuilds them from the registry). Simulation ignores the sequence number and the fee, so the envelopes never go stale; the results are read by `src/xdr.ts`, a small XDR reader checked against the SDK, so the browser bundle carries no Stellar SDK. Its three requests (0.1 USDC to the merchant, 0.6, 0.1 to the prompt's payee) go to `/api/v1/analyze` as built; they are the three wallet cases of the benchmark. The runs on the page (mainnet 2026-10-07, 2026-10-11, the 2026-12-15 renewal; the testnet rehearsal) were made with the `limits` tool, which does not ask Baret, and the page says so.
 
 ## 4. Watch
 

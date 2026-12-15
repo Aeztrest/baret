@@ -273,6 +273,7 @@ export const common = {
         links: [
           { label: "Showcase", href: "/showcase" },
           { label: "NEAR agent", href: "/near" },
+          { label: "Stellar agent", href: "/stellar" },
           { label: "Install", href: "/install" },
         ],
       },

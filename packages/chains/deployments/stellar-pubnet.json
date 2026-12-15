@@ -9,5 +9,39 @@
       "sourceVerified": true,
       "checkedOnChain": "2026-12-14"
     }
+  },
+  "showcase": {
+    "DemoAgentWallet": {
+      "address": "CC5RDVZPOKYVEMTWS3VBZSMGQ5QLUVZ7JZHPFVF6YUPPW7AB5FQZ2SGN",
+      "kind": "contract",
+      "listed": false,
+      "role": "Stellar agent demo (/stellar): the passkey-kit smart wallet the agent pays from, guarded by MerchantSpendPolicy (0.5 USDC a payment, 2 a rolling day, to one merchant); its only admin is the owner key GAKJRNJE\u2026",
+      "source": null,
+      "checkedOnChain": "2026-12-16"
+    },
+    "DemoAgent": {
+      "address": "GD6PYZFOOHXC22UIFKQFD4VXRPU7H5XL6SJ7NUS67LH2URHZXP7SOPN7",
+      "kind": "account",
+      "listed": false,
+      "role": "Stellar agent demo: the agent's key, a temporary signer on the wallet limited to USDC and gated by the policy; it pays its own fees",
+      "source": null,
+      "checkedOnChain": "2026-12-16"
+    },
+    "DemoMerchant": {
+      "address": "GDEQU656DRS7X6AEZPIFQFYTEV6PT4RLZI6JCQNWKJH46VKTLTSAD3OU",
+      "kind": "account",
+      "listed": false,
+      "role": "Stellar agent demo: the one merchant the owner granted an allowance for",
+      "source": null,
+      "checkedOnChain": "2026-12-16"
+    },
+    "DemoPromptPayee": {
+      "address": "GD6I4G6ZCIJT3R3J4N7DUBCQVSZ27DYEAH4FLQUNJBGRQO6BBSWD24UA",
+      "kind": "account",
+      "listed": false,
+      "role": "Stellar agent demo: the payee a prompt injection names. Its key is sha256(\"baret demo: an account a prompt named\") used as a public key, so nobody holds its secret; it does not exist on chain",
+      "source": null,
+      "checkedOnChain": "2026-12-16"
+    }
   }
 }
