@@ -266,7 +266,7 @@ export const common = {
    */
   footer: {
     tagline,
-    note: "The SDKs are open source under the MIT licence. Running on testnets.",
+    note: "The SDKs are open source under the MIT licence. Running on testnets, with small mainnet demos on NEAR and Stellar.",
     groups: [
       {
         title: "Product",
