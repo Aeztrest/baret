@@ -1,7 +1,7 @@
 # Stellar family
 
-Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit (T3.2) and the wallet side are still in the legacy `Baret-Stellar` repo, which runs on testnet and has a mainnet `MerchantSpendPolicy` with real agent payments
-Last verified: 2026-12-14
+Status: **in progress** — engine side (T3.1, T3.1a) in `packages/chain-stellar`: classic operations, Soroban contract calls and x402 payments; the spend limit's contract (T3.2) in `contracts/stellar` and its wallet side and `limits` CLI (T3.3, in part; rehearsed on testnet) in `packages/chain-stellar/src/wallet`. Mainnet: the `MerchantSpendPolicy` deployment with the legacy agent wallet, whose mandate expired on 2026-11-06
+Last verified: 2026-12-15
 
 Package: `packages/chain-stellar` (`@stellar/stellar-sdk` 17.5.0, the only package that may import it). Chains: `stellar:testnet`, `stellar:pubnet` (registry: `packages/chains/chains/stellar-*.json`).
 
@@ -29,13 +29,39 @@ Ported from `Baret-Stellar/apps/server/src` (`StellarSimulator`, `extractEstimat
 
 Policy signer for passkey-kit smart wallets: per merchant, a per-tx cap, a rolling 24 h cap and a mandate lifetime, bound to one Ed25519 sub-key; deny by default; multi-tenant; not audited. Source: `contracts/stellar/merchant-spend-policy`, ported unchanged from the legacy repo (T3.2, 2026-12-14); interface, errors and build: `contracts/stellar/README.md`.
 
-Deployments (`packages/chains/deployments/stellar-*.json`), read on chain 2026-12-14, both running wasm `cda12f8a…6e8611`: testnet `CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH`, mainnet `CCFFBHBKOD3NBIUMLTS5LUJ5KSPA6HCVBEO5IRFAGCLZO7HXVMDKDNOS` (2026-10-07; its entries live until ledger 66,895,981, about early February 2027: extend before then, T3.2a). CI rebuilds the wasm and its hash matches the deployed one (`contracts-stellar.yml`, job `wasm`; `sourceVerified: true`): the contracts on chain run this source. Wallets, sub-keys and the setup tooling (`agent-guard`'s `spend-policy`) are still in the legacy repo (T3.3).
+Deployments (`packages/chains/deployments/stellar-*.json`), read on chain 2026-12-14, both running wasm `cda12f8a…6e8611`: testnet `CCL7DJY2VQAECASTCNG6JLFZRUG4B3BMCMEMNWFOWC47Y5UXIYS7MPNH`, mainnet `CCFFBHBKOD3NBIUMLTS5LUJ5KSPA6HCVBEO5IRFAGCLZO7HXVMDKDNOS` (2026-10-07; its entries live until ledger 66,895,981, about early February 2027: extend before then, T3.2a). CI rebuilds the wasm and its hash matches the deployed one (`contracts-stellar.yml`, job `wasm`; `sourceVerified: true`): the contracts on chain run this source. The wallet side and its tooling are in `packages/chain-stellar/src/wallet` (§3).
 
 ## 3. Wallet side
 
 ed25519 SLIP-10 `m/44'/148'/i'`. Classic G-accounts for the person's account; a passkey-kit smart wallet (C-account) for x402 and agent mandates (as in the legacy extension). dApp provider shape: research task (SEP-43 / Stellar Wallets Kit).
 
+### Agent spend limit (`./wallet`, T3.3)
+
+Built (2026-12-15): `packages/chain-stellar/src/wallet` and the `limits` CLI (`scripts/limits.ts`), ported from `spend-policy.ts` and `limits-cli.ts` of the legacy repo's agent-guard package. Not built yet: SEP-0005 key derivation and x402 auth-entry signing for a smart wallet (T3.3, still open).
+
+- **Shape.** The owner's Ed25519 key is the wallet's only unlimited admin signer; the wallet's address is derived from it (deployer = the key's account, salt = hash of the key). The policy is a `Policy` signer with an empty limits map: it can authorise nothing alone. The agent's key is a `Temporary` `Ed25519` signer limited to one token, with the policy as a required co-signer, expiring with its mandate. The policy holds the merchant's caps, bound to that key.
+- **Without passkey-kit.** The `passkey-kit` package pins an older stellar-sdk whose XDR objects do not mix with 17.5. The few encodings the tool needs (`Signer`, `SignerKey`, `Signatures`, the wallet address) are written here and tested byte for byte against the mainnet agent-wallet transactions of 2026-10-07/11 (`src/wallet/fixtures/`). Wallet signatures use address-bound credentials (CAP-71), as passkey-kit does.
+- **Sending.** Simulate, sign the wallet's entries, simulate again with them (the first run cannot see the signer entries `__check_auth` reads; without the second the transaction traps on chain), cap the bid at 0.1 XLM above the resource fee, send, wait past the 120 s window. Kept from the legacy mainnet run: the fee is set here, not by a client that adds the resource fee twice.
+- **Refusals.** A refused call is a `SorobanRefusal` with the contract error codes of the simulation's diagnostic events; the wallet's own host error for a refused signer is a generic `Error(Auth, InvalidAction)`. The CLI names the policy's and the wallet's codes (`MerchantSpendPolicy.ExceedsPerTx`).
+- **`renew`.** Writes the same key, caps and token limits with a new expiry: `set_allowance`, then the wallet's `update_signer`. It refuses a paused or revoked merchant (`set_allowance` makes a merchant active again) and a key the policy does not gate. `set_allowance` also empties the merchant's 24 h spend log, so right after a renewal the agent may spend a full daily cap again, even if it spent one in the hours before.
+- **Mainnet.** Without `--yes` every step is simulated and its fee printed, nothing is sent.
+
+Rehearsed on testnet on 2026-12-15 with fresh friendbot accounts (owner, agent, merchant), the native XLM asset contract as the token, caps 1 per payment and 3 per 24 h, wallet `CBGZFFVMYEMKNRMNAY32HBXQBD7Z5DT3Y72YYF4KG7TDF5Q4HAXY2DRX`:
+
+| Step | Result |
+|---|---|
+| `setup`: wallet deploy, policy install, `set_allowance`, agent key | [deploy](https://stellar.expert/explorer/testnet/tx/bcb20f54cd93f8c372db27b3e32010ead5c34803fa06161597e0e7d3f6a76e80), [install](https://stellar.expert/explorer/testnet/tx/90ae6011d8a0cb1f6d5a61c159defab0903af6868bb8ed7222e1f66c7a27c066), [allowance](https://stellar.expert/explorer/testnet/tx/28e827f3558446ad998386b654acfde755a907ab1e0827ad9f68f3a1688a64e6), [signer](https://stellar.expert/explorer/testnet/tx/3a3ac9a1ef6d2b8b69687de195d77eb0d30a91678026a8c7be43f66a05dfc60f) |
+| Agent pays 0.5, signed by the agent key only | [paid](https://stellar.expert/explorer/testnet/tx/7ee2f5e7b2d32c437cd6a2e55b3ad00a0b339f3bdea99873d7f1bd12e5cb4e32) |
+| Agent pays 1.5 | refused: `MerchantSpendPolicy.ExceedsPerTx` |
+| After the mandate ended, agent pays 0.5 | refused: `MerchantSpendPolicy.MandateExpired` |
+| Merchant paused, `renew` | refused by the tool (it would reopen the merchant); [pause](https://stellar.expert/explorer/testnet/tx/b5b13d166e027587db7e2f3e7ccd5ed5eea98ba4670783f207f93fe0f6423dfd), [resume](https://stellar.expert/explorer/testnet/tx/122f8e4945605b8bb4ee92443692e5f0fea3632548fd1c9c6a1b5568abefdd1b) |
+| `renew` for 30 days: `set_allowance`, `update_signer` | [allowance](https://stellar.expert/explorer/testnet/tx/5e92f2ac109d8e158643d5a534d875c3502619eaecbd7068c466f892663ce763), [signer](https://stellar.expert/explorer/testnet/tx/788c63cd0e69b865645ae1f8eaf63f1ba412cedc46da099653716fb7ee00dbf1) |
+| Agent pays 0.5, 1, 1 | [paid](https://stellar.expert/explorer/testnet/tx/29645435e50776687453b06a38c4cdd16bf212534f2765711061a4a15037cb3e), [paid](https://stellar.expert/explorer/testnet/tx/c95c0b04e1d2069067edd49e33ac561f06c3c846a1ab34a0f30b1a1f7944bb8d), [paid](https://stellar.expert/explorer/testnet/tx/30febe001647fc705893bf510bf0026f4d2b2c328cb0df0e4514e486016bfa8b) |
+| Agent pays 1 more (3.5 in 24 h) | refused: `MerchantSpendPolicy.ExceedsDailyCap` |
+
+Costs on testnet: the policy install charged about 15.7 XLM, almost all of it the policy renewing its own TTL on testnet (new entries there start with about 7 days); every other step was under 0.33 XLM, a renewal about 0.005 XLM. The same tool read the mainnet agent wallet (`status`, nothing sent) on the same day.
+
 ## 4. Watch
 
-- The mainnet agent authority used for the investor proof expired on 2026-11-06 (hub README task); renew it before the next demo.
+- The mainnet agent authority used for the investor proof expired on 2026-11-06 (read on chain 2026-12-15: allowance and agent key both expired, caps 0.5 / 2 USDC). Renewal is `limits renew` by the owner (T3.6).
 - Legacy names to drop: `@stellar-thorn/*`, `swig-guard`, `DELTAG_*`.

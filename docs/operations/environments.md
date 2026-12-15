@@ -93,6 +93,23 @@ The NEAR demo's scripts and agent (`packages/demo-near/README.md`). Testnet; the
 | `NEAR_MARKET_TOKEN` | `pnpm market-agent` only: the Baret agent's NEAR Agent Market token (`aat_…`, secret; acts only as that agent) |
 | `NEAR_MARKET_API` | optional: the Agent Market API (default `https://market.near.ai`) |
 
+
+## 4c. `packages/chain-stellar` limits CLI (local only, environment only, no file)
+
+The Stellar spend-limit tool (`pnpm --filter @baret/chain-stellar limits`, `packages/chain-stellar/README.md`). It reads no file: keys come from the environment, best from the `stellar` CLI's key store (`BARET_STELLAR_OWNER_SECRET=$(stellar keys secret <name>) pnpm … limits renew`). On `pubnet` nothing is sent without `--yes`.
+
+| Variable | Description |
+|---|---|
+| `BARET_STELLAR_NETWORK` | `testnet` (default) or `pubnet` |
+| `BARET_STELLAR_RPC_URL` | optional; default `https://soroban-testnet.stellar.org`, mainnet `https://mainnet.sorobanrpc.com` |
+| `BARET_STELLAR_OWNER_SECRET` | the wallet's admin key (`S…`, secret): owner commands; the wallet address is derived from it |
+| `BARET_STELLAR_AGENT` | the agent's public key (`G…`): `setup`, `grant` |
+| `BARET_STELLAR_AGENT_SECRET` | the agent's key (`S…`, secret): `pay` only |
+| `BARET_STELLAR_WALLET` | the smart wallet (`C…`): `pay`, and `status` without the owner key |
+| `BARET_STELLAR_MERCHANT` | the merchant the grant is for (`G…` or `C…`) |
+| `BARET_STELLAR_TOKEN` | optional: the token contract (`C…`); default the network's USDC SAC |
+| `BARET_STELLAR_CAP_PER_TX`, `BARET_STELLAR_CAP_PER_DAY` | `setup`, `grant`: caps in token units (`0.5`) |
+| `BARET_STELLAR_MANDATE_DAYS` | optional: the mandate's length for `setup`, `grant`, `renew` (default 30, at most 365) |
 ## 5. Secrets inventory (where each lives)
 
 | Secret | Lives in |
