@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "outDir": "./dist-types",
+    "rootDir": "./src",
+    "noEmit": false,
+    "emitDeclarationOnly": true
+  },
+  "include": ["src"],
+  "references": [
+    {
+      "path": "../core"
+    },
+    {
+      "path": "../guard"
+    },
+    {
+      "path": "../chains"
+    },
+    {
+      "path": "../chain-evm"
+    }
+  ]
+}

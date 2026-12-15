@@ -1,0 +1,304 @@
+import type { Caip2, Caip19, PaymentRequirements } from "@baret/core";
+import {
+  type Address,
+  createPublicClient,
+  encodeFunctionData,
+  getAddress,
+  type Hex,
+  http,
+  isAddress,
+  keccak256,
+  parseAbi,
+  stringToHex,
+  type TransactionSerializable,
+  toHex,
+} from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+
+/**
+ * The EVM half of an agent's wallet (`@baret/agent-kit` holds the chain-agnostic half).
+ * Ported from Metropolis `@baret/agent-kit` (agent-wallet.ts, signer.ts, x402.ts, abi.ts),
+ * which was Monad-only: the chain is now a CAIP-2 id and every request is the v2
+ * `/v1/analyze` body. Nothing here asks Baret: the caller does, and signs only on its answer.
+ */
+
+/** A call the agent wants to make. */
+export interface EvmCall {
+  to: Address;
+  data?: Hex;
+  value?: bigint;
+}
+
+/** An EIP-712 message, as `eth_signTypedData_v4` takes it (without EIP712Domain in `types`). */
+export interface TypedMessage {
+  domain: Record<string, unknown>;
+  types: Record<string, { name: string; type: string }[]>;
+  primaryType: string;
+  message: Record<string, unknown>;
+}
+
+/** Whatever holds the agent's key. It is only asked about what Baret cleared. */
+export interface EvmSigner {
+  readonly address: Address;
+  /** The signed, serialized transaction, ready to broadcast. */
+  signTransaction(tx: TransactionSerializable): Promise<Hex>;
+  signTypedData(typed: TypedMessage): Promise<Hex>;
+}
+
+/** A key held in memory: for tests and local runs. A deployed agent keeps its key elsewhere. */
+export function localSigner(privateKey: Hex): EvmSigner {
+  const account = privateKeyToAccount(privateKey);
+  return {
+    address: account.address,
+    signTransaction: (tx) => account.signTransaction(tx),
+    signTypedData: (typed) => account.signTypedData(typed as never),
+  };
+}
+
+/** The chain reads and the broadcast the wallet needs; replaceable in tests. */
+export interface EvmChainClient {
+  /** Fills in nonce, gas limit and fees for a call from `from`. */
+  prepare(from: Address, call: EvmCall): Promise<TransactionSerializable>;
+  send(raw: Hex): Promise<Hex>;
+}
+
+export function chainIdOf(chain: Caip2): number {
+  const m = /^eip155:(\d+)$/.exec(chain);
+  if (!m) throw new Error(`${chain} is not an EVM chain`);
+  return Number(m[1]);
+}
+
+/** An RPC client for `prepare` and `send`. */
+export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
+  const chainId = chainIdOf(chain);
+  const client = createPublicClient({ transport: http(rpcUrl) });
+  return {
+    async prepare(from, call) {
+      const request = { account: from, to: call.to, data: call.data, value: call.value ?? 0n };
+      const [nonce, gas, fees] = await Promise.all([
+        client.getTransactionCount({ address: from, blockTag: "pending" }),
+        client.estimateGas(request),
+        client.estimateFeesPerGas(),
+      ]);
+      return {
+        chainId,
+        type: "eip1559",
+        to: call.to,
+        data: call.data ?? "0x",
+        value: call.value ?? 0n,
+        nonce,
+        // Some chains (Monad) charge for the whole limit, so the margin stays small.
+        gas: (gas * 110n) / 100n,
+        maxFeePerGas: fees.maxFeePerGas,
+        maxPriorityFeePerGas: fees.maxPriorityFeePerGas,
+      };
+    },
+    send: (raw) => client.sendRawTransaction({ serializedTransaction: raw }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// x402 "exact": an EIP-3009 TransferWithAuthorization on the token.
+
+/**
+ * The x402 v1 network names some servers still send instead of a CAIP-2 id. Only chains
+ * Baret serves; a 402 naming any other network is not paid.
+ */
+const X402_V1_NAMES: Readonly<Record<string, string>> = {
+  "eip155:10143": "monad-testnet",
+  "eip155:143": "monad",
+  "eip155:8453": "base",
+  "eip155:84532": "base-sepolia",
+  "eip155:43114": "avalanche",
+  "eip155:137": "polygon",
+};
+
+const TRANSFER_WITH_AUTHORIZATION = {
+  TransferWithAuthorization: [
+    { name: "from", type: "address" },
+    { name: "to", type: "address" },
+    { name: "value", type: "uint256" },
+    { name: "validAfter", type: "uint256" },
+    { name: "validBefore", type: "uint256" },
+    { name: "nonce", type: "bytes32" },
+  ],
+};
+
+/** One entry of a 402 answer's `accepts`, as the server sent it. */
+export interface X402Accept {
+  scheme: string;
+  network: string;
+  /** Base units of `asset` (x402 v1 `maxAmountRequired`, v2 `amount`). */
+  maxAmountRequired?: string;
+  amount?: string;
+  payTo: string;
+  asset: string;
+  maxTimeoutSeconds?: number;
+  /** The token's EIP-712 domain name and version. */
+  extra?: { name?: string; version?: string };
+}
+
+/** A 402 entry this wallet can pay, read into Baret's terms. */
+export interface X402Offer {
+  accept: X402Accept;
+  requirements: PaymentRequirements;
+}
+
+/** The entry of `accepts` this chain can pay with the "exact" scheme, or null. */
+export function x402Offer(chain: Caip2, accepts: readonly unknown[]): X402Offer | null {
+  const names = new Set([chain, X402_V1_NAMES[chain]].filter(Boolean));
+  for (const raw of accepts) {
+    const a = raw as Partial<X402Accept> | null;
+    if (a?.scheme !== "exact" || typeof a.network !== "string" || !names.has(a.network)) {
+      continue;
+    }
+    const amount = a.amount ?? a.maxAmountRequired;
+    if (typeof amount !== "string" || !/^\d+$/.test(amount)) continue;
+    if (typeof a.payTo !== "string" || !isAddress(a.payTo)) continue;
+    if (typeof a.asset !== "string" || !isAddress(a.asset)) continue;
+    const asset: Caip19 = `${chain}/erc20:${getAddress(a.asset)}`;
+    return {
+      accept: a as X402Accept,
+      requirements: {
+        scheme: "exact",
+        network: chain,
+        payTo: getAddress(a.payTo),
+        asset,
+        amount,
+      },
+    };
+  }
+  return null;
+}
+
+/** The message an x402 "exact" payment signs, and the `request` Baret checks it as. */
+export interface X402Authorization {
+  typed: TypedMessage;
+  /** The `/v1/analyze` `request` for this message. */
+  request: { kind: "typed-data"; typedData: TypedMessage & { signer: Address } };
+}
+
+export function x402Authorization(
+  chain: Caip2,
+  from: Address,
+  offer: X402Offer,
+  now: number,
+  nonce: Hex = toHex(crypto.getRandomValues(new Uint8Array(32))),
+): X402Authorization {
+  const { accept, requirements } = offer;
+  const typed: TypedMessage = {
+    domain: {
+      name: accept.extra?.name ?? "USDC",
+      version: accept.extra?.version ?? "2",
+      chainId: chainIdOf(chain),
+      verifyingContract: getAddress(accept.asset),
+    },
+    types: TRANSFER_WITH_AUTHORIZATION,
+    primaryType: "TransferWithAuthorization",
+    message: {
+      from,
+      to: requirements.payTo,
+      value: requirements.amount,
+      validAfter: "0",
+      validBefore: String(now + (accept.maxTimeoutSeconds ?? 600)),
+      nonce,
+    },
+  };
+  return { typed, request: { kind: "typed-data", typedData: { signer: from, ...typed } } };
+}
+
+/** The X-PAYMENT header (x402 v1) for a signed authorization. */
+export function x402PaymentHeader(accept: X402Accept, typed: TypedMessage, signature: Hex): string {
+  return btoa(
+    JSON.stringify({
+      x402Version: 1,
+      scheme: accept.scheme,
+      network: accept.network,
+      payload: { signature, authorization: typed.message },
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// PaymentGuard: the on-chain spend limit (contracts/evm).
+
+/** The part of PaymentGuard an agent calls. */
+export const PAYMENT_GUARD_ABI = parseAbi([
+  "function pay(address merchant, uint256 amount, bytes32 ref)",
+  "function available(address merchant) view returns (uint256)",
+  "function agent() view returns (address)",
+  "function token() view returns (address)",
+]);
+
+/**
+ * The PaymentGuard.pay call for a payment. `reference` is the invoice id or memo; its
+ * keccak256 is the payment's on-chain reference.
+ */
+export function paymentGuardPay(p: {
+  vault: Address;
+  merchant: Address;
+  amount: bigint;
+  reference: string;
+}): EvmCall {
+  return {
+    to: p.vault,
+    data: encodeFunctionData({
+      abi: PAYMENT_GUARD_ABI,
+      functionName: "pay",
+      args: [p.merchant, p.amount, keccak256(stringToHex(p.reference))],
+    }),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The wallet as @baret/agent-kit drives it (its `ChainWallet`).
+
+export interface EvmWalletOptions {
+  chain: Caip2;
+  signer: EvmSigner;
+  /** For nonce, gas and broadcast. Not needed when `client` is given. */
+  rpcUrl?: string;
+  client?: EvmChainClient;
+}
+
+export function evmWallet(options: EvmWalletOptions) {
+  const { chain, signer } = options;
+  chainIdOf(chain);
+  let client = options.client ?? null;
+  const rpc = (): EvmChainClient => {
+    if (client) return client;
+    if (!options.rpcUrl) throw new Error("the EVM wallet needs `rpcUrl` (or a `client`)");
+    client = rpcClient(options.rpcUrl, chain);
+    return client;
+  };
+  const from = signer.address;
+  return {
+    chain,
+    address: from as string,
+    account: `${chain}:${from}`,
+    callRequest: (call: EvmCall) => ({
+      kind: "call" as const,
+      tx: {
+        from,
+        to: call.to,
+        value: (call.value ?? 0n).toString(),
+        data: call.data ?? "0x",
+      },
+    }),
+    async sign(call: EvmCall): Promise<string> {
+      return signer.signTransaction(await rpc().prepare(from, call));
+    },
+    send: (raw: string): Promise<string> => rpc().send(raw as Hex),
+    x402: {
+      offer: (accepts: readonly unknown[]) => x402Offer(chain, accepts),
+      async authorize(offer: X402Offer, now: number) {
+        const auth = x402Authorization(chain, from, offer, now);
+        return {
+          request: auth.request,
+          sign: async () =>
+            x402PaymentHeader(offer.accept, auth.typed, await signer.signTypedData(auth.typed)),
+        };
+      },
+    },
+  };
+}
