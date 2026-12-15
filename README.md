@@ -18,7 +18,7 @@ Baret is a security and policy layer that runs **before** a wallet, a dApp or an
 |---|---|---|---|
 | EVM (Monad testnet) | on staging (testnet) | PaymentGuard (`contracts/evm`) | six demo sites at [usebaret.com/showcase](https://usebaret.com/showcase); [`packages/demo-evm`](packages/demo-evm/README.md); [`docs/chains/evm.md`](docs/chains/evm.md) |
 | NEAR | on staging (testnet); mainnet demo with tiny limits | Baret vault (`contracts/near`) | agent panel at [usebaret.com/near](https://usebaret.com/near); [`docs/chains/near-demo.md`](docs/chains/near-demo.md); [`docs/chains/near.md`](docs/chains/near.md) |
-| Stellar | being ported (earlier build on mainnet) | MerchantSpendPolicy | [`docs/chains/stellar.md`](docs/chains/stellar.md) |
+| Stellar | on staging (testnet and mainnet), being ported; mainnet agent wallet with small limits | MerchantSpendPolicy (`contracts/stellar`) | agent panel at [usebaret.com/stellar](https://usebaret.com/stellar); [`packages/demo-stellar`](packages/demo-stellar/README.md); [`docs/chains/stellar.md`](docs/chains/stellar.md) |
 | Casper | being ported (earlier build on testnet) | PaymentGuard | [`docs/chains/casper.md`](docs/chains/casper.md) |
 
 ## Use the API

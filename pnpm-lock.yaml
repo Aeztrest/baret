@@ -90,6 +90,9 @@ importers:
       '@baret/demo-near':
         specifier: workspace:*
         version: link:../../packages/demo-near
+      '@baret/demo-stellar':
+        specifier: workspace:*
+        version: link:../../packages/demo-stellar
       '@baret/routes':
         specifier: workspace:*
         version: link:../../packages/routes
@@ -304,6 +307,19 @@ importers:
         specifier: 7.5.3
         version: 7.5.3
     devDependencies:
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+
+  packages/demo-stellar:
+    dependencies:
+      '@baret/chains':
+        specifier: workspace:*
+        version: link:../chains
+    devDependencies:
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0
       tsx:
         specifier: 4.23.15
         version: 4.23.15

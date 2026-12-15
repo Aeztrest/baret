@@ -1,0 +1,24 @@
+{
+  "name": "@baret/demo-stellar",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Stellar agent demo (ADR-0010): the mainnet agent wallet read in a browser and the agent's requests as /v1/analyze bodies, for apps/web /stellar.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "generate": "tsx scripts/generate.ts"
+  },
+  "dependencies": {
+    "@baret/chains": "workspace:*"
+  },
+  "devDependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "tsx": "4.23.15"
+  }
+}

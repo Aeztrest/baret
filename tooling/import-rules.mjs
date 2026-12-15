@@ -43,6 +43,7 @@ const RULES = {
   // ADR-0010: the demo sites' chain code; the only package besides chain-evm that may use viem.
   "packages/demo-evm": ["core", "chains"],
   "packages/demo-near": ["core", "chains", "content", "agent-market"],
+  "packages/demo-stellar": ["chains"],
   // Baret on NEAR Agent Market: shared by the API's webhook and the demo poller (TN.13).
   "packages/agent-market": ["content"],
   // The API's Postgres (ADR-0016): no @baret dependency, no chain code.
@@ -70,6 +71,7 @@ const RULES = {
     "routes",
     "demo-evm",
     "demo-near",
+    "demo-stellar",
   ],
 };
 
@@ -85,7 +87,11 @@ const CHAIN_LIBRARIES = {
  * Demo packages (ADR-0010) may use the chain libraries of the family they demo, like a
  * real dApp would. @type {Record<string, string>} demo package → family adapter
  */
-const DEMO_FAMILY = { "demo-evm": "chain-evm", "demo-near": "chain-near" };
+const DEMO_FAMILY = {
+  "demo-evm": "chain-evm",
+  "demo-near": "chain-near",
+  "demo-stellar": "chain-stellar",
+};
 
 const SKIP_DIRS = new Set(["node_modules", "dist", "dist-types", ".output", ".wxt", "coverage"]);
 const SOURCE = /\.(?:ts|tsx|mts|cts|js|jsx|mjs)$/;

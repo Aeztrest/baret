@@ -17,6 +17,7 @@
     "@baret/core": "workspace:*",
     "@baret/demo-evm": "workspace:*",
     "@baret/demo-near": "workspace:*",
+    "@baret/demo-stellar": "workspace:*",
     "@baret/routes": "workspace:*",
     "@baret/ui": "workspace:*",
     "@baret/web-ui": "workspace:*",

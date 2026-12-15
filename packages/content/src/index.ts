@@ -40,4 +40,6 @@ export type { AnalysisPanelContent } from "./web/panel.content.js";
 export { analysisPanel } from "./web/panel.content.js";
 export { pixeldrop } from "./web/pixeldrop.content.js";
 export { scrybe } from "./web/scrybe.content.js";
+export type { StellarContent } from "./web/stellar.content.js";
+export { stellar } from "./web/stellar.content.js";
 export type * from "./web/types.js";

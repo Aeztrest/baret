@@ -22,6 +22,7 @@ baret/
 │   ├── chain-near/     NEAR adapter           ./engine  (ADR-0011)
 │   ├── demo-evm/       the web app's EVM demo sites: addresses, builders (ADR-0010)
 │   ├── demo-near/      the NEAR demo: testnet setup scripts and the agent (ADR-0011)
+│   ├── demo-stellar/   the Stellar agent demo for /stellar: wallet read, request bodies (ADR-0010)
 │   ├── agent-market/   Baret on NEAR Agent Market: brief → verdict, market client, webhook check (ADR-0013)
 │   ├── engine/         pipeline, universal detectors, policy evaluation
 │   ├── providers/      reputation, compliance, prices, LLM clients
@@ -62,6 +63,7 @@ baret/
 | `packages/chain-near` | `@baret/chain-near` | no — **engine built** (NEAR HACKATHON) | NEAR adapter: decode, preflight, effects, detectors (near-api-js) | `docs/chains/near.md` |
 | `packages/demo-evm` | `@baret/demo-evm` | no — **built** | Demo sites' EVM code: addresses from the registry, transaction and x402 builders, analyze bodies (ADR-0010) | `docs/architecture/frontend.md` |
 | `packages/demo-near` | `@baret/demo-near` | no — **built** | NEAR demo: vault setup scripts (keys, accounts, deploy, policy, function call key) the agent CLI (NEAR and Chain Signatures scenarios), the NEAR Intents check and the Agent Market poller | `docs/chains/near.md` |
+| `packages/demo-stellar` | `@baret/demo-stellar` | no — **built** | Stellar agent demo for `/stellar`: the mainnet agent wallet read over plain fetch (a small XDR reader, no SDK in the browser), the agent's three requests as `/v1/analyze` bodies, prebuilt by `scripts/build.ts` with the SDK | `docs/chains/stellar.md` |
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |
 | `packages/engine` | `@baret/engine` | no — **built** | `createEngine`, `decide`; Metropolis parity tests | `docs/architecture/engine.md` |
 | `packages/providers` | `@baret/providers` | no | Optional data sources and LLM client | `docs/architecture/providers.md` |
@@ -104,10 +106,11 @@ A package may import only from the packages in its row (plus external libraries 
 | `routes` | — | none |
 | `demo-evm` | `core`, `chains` | the EVM libraries (viem, wagmi), like a real dApp (ADR-0010) |
 | `demo-near` | `core`, `chains`, `content`, `agent-market` (the Agent Market poller) | near-api-js (ADR-0010, ADR-0011) |
+| `demo-stellar` | `chains` | `@stellar/stellar-sdk` in `scripts/` and tests only; the browser entry has none (ADR-0010) |
 | `agent-market` | `content` (finding words and simulation refusal reasons in the deliverable) | none |
 | `apps/api` | `engine`, `providers`, `chains`, `core`, `content`, `agent-market` (the market webhook), `store` (ADR-0016), `chain-*/engine` (composition root: it builds the adapters) | none directly |
 | `apps/extension` | `wallet-core`, `guard`, `ui`, `content`, `chains`, `core`, `routes` | none directly |
-| `apps/web` | `guard`, `ui`, `web-ui`, `content`, `chains`, `core`, `wallet-core` (demo signing), `routes`, `demo-evm`, `demo-near` (its browser-safe entry: read-only vault view, `/near`) | none directly |
+| `apps/web` | `guard`, `ui`, `web-ui`, `content`, `chains`, `core`, `wallet-core` (demo signing), `routes`, `demo-evm`, `demo-near` (its browser-safe entry: read-only vault view, `/near`), `demo-stellar` (read-only wallet view, `/stellar`) | none directly |
 
 The script also fails on a package or app that has no row, so a new package cannot skip this table, and on a package with a `tsconfig.json` that the root `tsconfig.json` does not reference (otherwise `tsc -b` skips it silently; this happened to `chain-evm` and is how a type error reached `main`). Test files (`*.test.*`, `test/`) may import chain libraries to build fixtures; the `@baret` rule still applies to them. Chain libraries it knows: `viem`, `ethers`, `@wagmi/core` (EVM); `@stellar/stellar-sdk`, `@stellar/stellar-base`, `@stellar/freighter-api` (Stellar); `casper-js-sdk`, CSPR.click (Casper). Add a new chain library to the script when an adapter starts using it. A demo package (ADR-0010, `DEMO_FAMILY` in the script) may use the libraries of the family it demos.
 

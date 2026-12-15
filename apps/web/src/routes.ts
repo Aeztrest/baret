@@ -102,6 +102,13 @@ export const routes = defineRoutes({
     group: "utility",
     load: () => import("./pages/NearPage.js"),
   },
+  stellar: {
+    path: "/stellar",
+    title: "Stellar agent wallet · Baret",
+    label: "Stellar agent",
+    group: "utility",
+    load: () => import("./pages/StellarPage.js"),
+  },
 
   // A developer's own keys (TP.9, ADR-0018): linked from /docs, not listed in the nav.
   account: {
