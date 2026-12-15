@@ -5,7 +5,8 @@
   "description": "The EVM chain family adapter: decode, simulate, effects and EVM detectors (./engine); keys, signing and sending (./wallet).",
   "type": "module",
   "exports": {
-    "./engine": "./src/engine/index.ts"
+    "./engine": "./src/engine/index.ts",
+    "./wallet": "./src/wallet/index.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",

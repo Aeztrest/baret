@@ -110,6 +110,20 @@ The Stellar spend-limit tool (`pnpm --filter @baret/chain-stellar limits`, `pack
 | `BARET_STELLAR_TOKEN` | optional: the token contract (`C…`); default the network's USDC SAC |
 | `BARET_STELLAR_CAP_PER_TX`, `BARET_STELLAR_CAP_PER_DAY` | `setup`, `grant`: caps in token units (`0.5`) |
 | `BARET_STELLAR_MANDATE_DAYS` | optional: the mandate's length for `setup`, `grant`, `renew` (default 30, at most 365) |
+## 4d. `packages/agent-kit` CLI (local only, `.env` in the working directory, gitignored)
+
+The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A variable already set in the environment wins over the file.
+
+| Variable | Description |
+|---|---|
+| `BARET_CHAIN` | CAIP-2 chain id; default `eip155:10143` (Monad testnet). Only EVM chains sign today |
+| `BARET_API_URL` | the API the CLI asks; default staging |
+| `BARET_API_KEY` | optional: the caller's API key |
+| `BARET_POLICY_TEMPLATE` | `strict`, `balanced` (default) or `permissive` |
+| `BARET_ALLOW_CAUTION` | `1` to sign on Caution; off by default |
+| `BARET_RPC_URL` | optional: RPC for nonce, gas and broadcast; default the chain's `publicRpcUrl` |
+| `BARET_AGENT_PRIVATE_KEY` | the agent's key (secret, EVM: 0x + 64 hex); never one that holds real funds for a test |
+
 ## 5. Secrets inventory (where each lives)
 
 | Secret | Lives in |
