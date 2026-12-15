@@ -89,7 +89,7 @@ Proposed order; the owner confirms it (D14). Each step ships with benchmark case
 | Wave | Chains | Why | Cost |
 |---|---|---|---|
 | **1 — EVM breadth** (configuration) | Arbitrum, Optimism, Polygon PoS, BNB Chain, Avalanche C-Chain, Arc, HyperEVM | x402 and stablecoin payment traffic; Arc grant in progress; each is a registry file once its RPC answers `debug_traceCall` | S each |
-| **2 — Families already built elsewhere** | Stellar (Phase 3), Solana (BLACKTHORN), Casper (Phase 4) | Legacy builds and grants exist; Solana is the second x402 network; Stellar has a live mainnet policy signer | M–L each |
+| **2 — Families already built elsewhere** | Stellar (Phase 3), Solana (BLACKTHORN), Casper (Phase 4) | Legacy builds exist (Stellar: hackathon prize and Instawards); Solana is the second x402 network; Stellar has a live mainnet policy signer | M–L each |
 | **3 — Move** | Sui, Aptos | Native dry-runs return effects, a good fit for the adapter model; Blockaid scans Sui, no vendor was seen scanning Aptos | L |
 | **4 — Payment rails** | Tron (USDT), TON, Bitcoin (PSBT checks) | Large stablecoin and retail volume; Blockaid scans Tron and Bitcoin, so Baret's edge there is policy and enforcement, not coverage; each needs research first | L each |
 | **Later** | Cosmos SDK chains, Midnight, other EVM L2s on demand | By customer or grant | — |
