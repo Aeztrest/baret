@@ -41,6 +41,14 @@ export const simulationReasons = {
     body: "The vault refuses every payment right now: its owner has paused it.",
     fix: "Decline. Only the owner can resume payments.",
   },
+  E_MANDATE_EXPIRED: {
+    body: "The vault refuses this payment: the owner's permission for the agent to pay this receiver has run out. Permission is given for a set time, and that time is over.",
+    fix: "Decline. Only the owner can renew the permission.",
+  },
+  E_MANDATE_REVOKED: {
+    body: "The vault refuses to pay this receiver: its owner has withdrawn the permission for good.",
+    fix: "Decline. The owner would have to grant a new permission.",
+  },
   E_NOT_AGENT: {
     body: "The vault refuses this request: only the agent account its owner named may ask it to pay, and this request comes from another account.",
     fix: "Decline.",

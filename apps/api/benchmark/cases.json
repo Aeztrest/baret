@@ -4098,6 +4098,63 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "stellar-wallet-pay-within-limit",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "An agent pays a granted merchant 0.1 USDC from its smart wallet",
+      "why": "T3.5: the Baret agent wallet on mainnet (passkey-kit, MerchantSpendPolicy: 0.5 a payment, 2 a day). Within the caps, so the wallet would sign. The mandate ends 2027-01-14T21:13Z (T3.6): renew it before then, or the case answers E_MANDATE_EXPIRED.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAD8/GSuce4taogqoFHyt4vp8/br9JP20l76z6pE+bv/JwABhqAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABIAAAAAAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAACgAAAAAAAAAAAAAAAAAPQkAAAAAAAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-wallet-over-cap",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "An agent pays 0.6 USDC, above its wallet's per-payment cap",
+      "why": "T3.5: the policy runs in the wallet's __check_auth, which a recording simulation skips; Baret reads the allowance and predicts E_PER_TRANSFER_LIMIT. The mandate ends 2027-01-14T21:13Z (T3.6): renew it before then, or the case answers E_MANDATE_EXPIRED.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAD8/GSuce4taogqoFHyt4vp8/br9JP20l76z6pE+bv/JwABhqAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABIAAAAAAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAACgAAAAAAAAAAAAAAAABbjYAAAAAAAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-wallet-wrong-merchant",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "An agent pays 0.1 USDC to an account its owner never granted",
+      "why": "T3.5: a prompt names another payee; the policy has no allowance for it (NoAllowance), predicted as E_RECEIVER_NOT_ALLOWED. The mandate ends 2027-01-14T21:13Z (T3.6): renew it before then, or the case answers E_MANDATE_EXPIRED.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAD8/GSuce4taogqoFHyt4vp8/br9JP20l76z6pE+bv/JwABhqAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABIAAAAAAAAAAODcbeFyXKxmUWK1L6znNbKKIkPkHRJNbLktcKPqLnLFAAAACgAAAAAAAAAAAAAAAAAPQkAAAAAAAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
     }
   ]
 }

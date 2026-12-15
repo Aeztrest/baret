@@ -35,6 +35,7 @@ import {
   tokenEvent,
   withoutAuth,
 } from "./soroban.js";
+import { spendLimitRefusal, walletTransfer } from "./spend-limit.js";
 
 /**
  * One Stellar analysis (Phase 1 shape, D9): decode the envelope, read every account and
@@ -53,6 +54,8 @@ export interface StellarDeps {
   rpc: StellarRpc;
   /** G… accounts on Baret's reported list, with their reason code. */
   flagged: ReadonlyMap<string, string>;
+  /** The chain's `MerchantSpendPolicy` (packages/chains deployments); null: none. */
+  spendPolicy: string | null;
 }
 
 const NATIVE = "native";
@@ -110,6 +113,8 @@ interface Analysis {
   approvals: Extract<TokenEvent, { kind: "approve" }>[];
   /** The host error of the simulation; null: none, or no Soroban call. */
   hostError: string | null;
+  /** The smart wallet's refusal, predicted from Baret's spend-limit policy (spend-limit.ts). */
+  spendRefusal: string | null;
 }
 
 export async function analyzeStellar(
@@ -136,11 +141,13 @@ export async function analyzeStellar(
     kinds: new Map(),
     approvals: [],
     hostError: null,
+    spendRefusal: null,
   };
 
   readOperations(a);
   const ledger = await deps.rpc.latestLedger();
   if (a.call) await simulate(a, tx, deps);
+  if (a.call && deps.spendPolicy) await spendLimit(a, deps.spendPolicy, deps, input.now);
   const [accounts, lines] = await Promise.all([
     deps.rpc.accounts([...a.touched].filter(isAccount)),
     deps.rpc.trustlines(a.lines),
@@ -313,6 +320,34 @@ async function simulate(a: Analysis, tx: Transaction, deps: StellarDeps): Promis
       amount: e.amount,
       soroban: true,
     });
+  }
+}
+
+/**
+ * A payment out of a smart wallet that Baret's policy guards: the wallet's refusal is
+ * predicted, since the simulation (recording mode) never runs the wallet's check. The key
+ * that signs is taken to be the transaction's source, as in the agent setup (the agent
+ * pays its own fee). State that cannot be read fails closed.
+ */
+async function spendLimit(
+  a: Analysis,
+  policy: string,
+  deps: StellarDeps,
+  now: number,
+): Promise<void> {
+  const t = walletTransfer(a.call as SorobanCall);
+  if (!t) return;
+  try {
+    a.spendRefusal = await spendLimitRefusal(
+      deps.rpc,
+      PASSPHRASES[a.chain.id] as string,
+      policy,
+      t,
+      a.source,
+      now,
+    );
+  } catch {
+    a.spendRefusal = "E_VAULT_UNREADABLE";
   }
 }
 
@@ -611,6 +646,8 @@ function failureOf(a: Analysis, s: State): string | null {
       }
     }
   }
+  // The wallet's authorisation runs before the call it guards.
+  if (a.spendRefusal !== null) return a.spendRefusal;
   // The classic checks passed; a contract call that the host rejects still fails.
   return a.hostError === null ? null : a.hostError.replace(/^HostError: /, "");
 }
