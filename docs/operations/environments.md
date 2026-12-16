@@ -105,6 +105,7 @@ The Stellar spend-limit tool (`pnpm --filter @baret/chain-stellar limits`, `pack
 | `BARET_STELLAR_OWNER_SECRET` | the wallet's admin key (`S…`, secret): owner commands; the wallet address is derived from it |
 | `BARET_STELLAR_AGENT` | the agent's public key (`G…`): `setup`, `grant` |
 | `BARET_STELLAR_AGENT_SECRET` | the agent's key (`S…`, secret): `pay` only |
+| `BARET_SPEND_LEDGER` | optional: the file the CLI counts x402 payments in for the hourly and daily caps; default `~/.baret/spend.json`. Not a secret; deleting it lets the agent spend its caps again |
 | `BARET_STELLAR_WALLET` | the smart wallet (`C…`): `pay`, and `status` without the owner key |
 | `BARET_STELLAR_MERCHANT` | the merchant the grant is for (`G…` or `C…`) |
 | `BARET_STELLAR_TOKEN` | optional: the token contract (`C…`); default the network's USDC SAC |

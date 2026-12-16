@@ -53,8 +53,17 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
   wallet: X402Wallet<Offer>;
   /** The most this call may pay, in base units. A 402 asking more is not signed. */
   maxAmount?: bigint;
-  /** The agent's payments of the last 24 hours, for the hourly and daily caps. */
+  /**
+   * The agent's payments of the last 24 hours, for the hourly and daily caps. Left out,
+   * Baret is told it does not know them: with caps set and no ledger of its own for the
+   * key, it blocks (`X402_SPEND_HISTORY_UNAVAILABLE`) rather than count from zero.
+   */
   history?: readonly SpendRecord[];
+  /**
+   * Called with the payment just before the signed request is sent, so a ledger can
+   * count it first; `spend` in the result is null when the server then refused it.
+   */
+  beforeSend?: (spend: SpendRecord) => Promise<void>;
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -66,13 +75,37 @@ export interface X402Result {
   /** Null when the server asked for no payment. */
   requirements: PaymentRequirements | null;
   verdict: Verdict | null;
-  /** What was paid, for the caller's `history`; null when nothing was or the server refused. */
+  /**
+   * What was paid, for the caller's `history`. Counted whenever a signed payment was sent,
+   * unless the server refused it (it answered 402 again, or its receipt says it did not
+   * settle): an error after the payment may still have been paid for, and a cap that
+   * under-counts lets the agent spend past it. Null when nothing was sent or it was refused.
+   */
   spend: SpendRecord | null;
+  /** The server's settlement receipt (`PAYMENT-RESPONSE`, v1 `X-PAYMENT-RESPONSE`); null: none. */
+  receipt: X402Receipt | null;
+}
+
+/** What the seller says happened to the payment. Its word, not checked on chain. */
+export interface X402Receipt {
+  success: boolean;
+  /** The settlement transaction, in the network's own form. */
+  transaction?: string;
+  network?: string;
+  payer?: string;
+  errorReason?: string;
 }
 
 /**
+ * The longest a signed x402 authorization stays valid, in seconds, whatever the 402
+ * asks: a long-lived authorization is one the payee can settle much later.
+ */
+export const X402_MAX_VALIDITY_SECONDS = 600;
+
+/**
  * Requests `url`; when the answer is 402, checks the payment with Baret, signs it and
- * requests again with the X-PAYMENT header.
+ * requests again with the payment header. A v2 402 whose `resource` is on another site
+ * is refused.
  *
  * Throws GuardBlockedError when Baret does not clear the payment and X402Error when the
  * 402 cannot be paid as asked; in both cases nothing was signed. A server that still
@@ -86,9 +119,14 @@ export async function payX402<Offer extends X402OfferLike>(
   const { wallet } = options;
   const first = await doFetch(url, options.init);
   if (first.status !== 402) {
-    return { response: first, requirements: null, verdict: null, spend: null };
+    return { response: first, requirements: null, verdict: null, spend: null, receipt: null };
   }
   const required = await paymentRequired(first);
+  const resourceUrl = (required.resource as { url?: unknown } | undefined)?.url;
+  if (typeof resourceUrl === "string" && originOf(resourceUrl) !== new URL(url).origin) {
+    // A 402 that names another site's resource is asking to be paid for something else.
+    throw new X402Error(`the 402 is for ${resourceUrl}, not for ${new URL(url).origin}`);
+  }
   const offer = wallet.x402.offer(required.accepts);
   if (!offer) throw new X402Error(`the 402 offers no "exact" payment on ${wallet.chain}`);
   const { requirements } = offer;
@@ -106,7 +144,7 @@ export async function payX402<Offer extends X402OfferLike>(
     payment: {
       origin: new URL(url).origin,
       requirements,
-      spendHistory: [...(options.history ?? [])],
+      ...(options.history ? { spendHistory: [...options.history] } : {}),
     },
     ...rulesOf(options),
   });
@@ -129,15 +167,49 @@ export async function payX402<Offer extends X402OfferLike>(
       }),
     );
   }
+  const spend: SpendRecord = {
+    asset: requirements.asset,
+    amount: requirements.amount,
+    timestamp: now,
+  };
+  await options.beforeSend?.(spend);
   const response = await doFetch(url, { ...options.init, headers });
+  const receipt = receiptOf(response);
+  const refused = response.status === 402 || receipt?.success === false;
   return {
     response,
     requirements,
     verdict,
-    spend: response.ok
-      ? { asset: requirements.asset, amount: requirements.amount, timestamp: now }
-      : null,
+    spend: refused ? null : spend,
+    receipt,
   };
+}
+
+function originOf(url: string): string | null {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+}
+
+function receiptOf(res: Response): X402Receipt | null {
+  const header = res.headers.get("payment-response") ?? res.headers.get("x-payment-response");
+  if (!header) return null;
+  try {
+    const r = JSON.parse(fromBase64(header)) as Record<string, unknown>;
+    if (typeof r.success !== "boolean") return null;
+    const text = (k: string) => (typeof r[k] === "string" ? { [k]: r[k] as string } : {});
+    return {
+      success: r.success,
+      ...text("transaction"),
+      ...text("network"),
+      ...text("payer"),
+      ...text("errorReason"),
+    };
+  } catch {
+    return null;
+  }
 }
 
 interface PaymentRequired {

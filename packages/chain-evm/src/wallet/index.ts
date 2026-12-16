@@ -171,6 +171,18 @@ export function x402Offer(chain: Caip2, accepts: readonly unknown[]): X402Offer 
   return null;
 }
 
+/**
+ * How long an authorization stays valid: what the 402 asks, at most ten minutes
+ * (agent-kit's `X402_MAX_VALIDITY_SECONDS`). Longer would let the payee settle it long
+ * after the agent moved on.
+ */
+const MAX_VALIDITY_SECONDS = 600;
+
+function validity(asked: number | undefined): number {
+  if (asked === undefined || !Number.isFinite(asked) || asked <= 0) return MAX_VALIDITY_SECONDS;
+  return Math.min(Math.floor(asked), MAX_VALIDITY_SECONDS);
+}
+
 /** The message an x402 "exact" payment signs, and the `request` Baret checks it as. */
 export interface X402Authorization {
   typed: TypedMessage;
@@ -200,7 +212,7 @@ export function x402Authorization(
       to: requirements.payTo,
       value: requirements.amount,
       validAfter: "0",
-      validBefore: String(now + (accept.maxTimeoutSeconds ?? 600)),
+      validBefore: String(now + validity(accept.maxTimeoutSeconds)),
       nonce,
     },
   };

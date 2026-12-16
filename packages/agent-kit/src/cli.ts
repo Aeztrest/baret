@@ -14,6 +14,7 @@ import {
   type Verdict,
 } from "@baret/guard";
 import { FAMILIES, UsageError, wholeNumber } from "./families.js";
+import { defaultLedgerPath, SpendLedger } from "./ledger.js";
 import {
   AgentWallet,
   GuardBlockedError,
@@ -52,6 +53,8 @@ Settings (environment or .env):
   BARET_RPC_URL          RPC for preparing and sending (default: the chain's public RPC)
   BARET_AGENT_PRIVATE_KEY  the agent's key (EVM: 0x + 64 hex; Stellar: an S… secret)
   BARET_STELLAR_WALLET   Stellar: the smart wallet (C…) the key is a limited signer of
+  BARET_SPEND_LEDGER     the file x402 payments are counted in for the hourly and daily
+                         caps (default ~/.baret/spend.json)
 
 Exit codes: 0 cleared (and, for submit, pay and x402, done); 1 not cleared, nothing
 signed; 2 any other error.`;
@@ -143,14 +146,26 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       }
       case "x402": {
         if (!sub) throw new UsageError("baret x402 <url>");
+        const ledger = new SpendLedger(defaultLedgerPath(env));
+        const now = Math.floor(Date.now() / 1000);
+        const history = await ledger.history(wallet.account, now);
+        let counted: Parameters<SpendLedger["add"]>[1] | null = null;
         const result = await payX402(sub, {
           wallet,
           ...check,
+          history,
+          now: () => now,
+          beforeSend: async (spend) => {
+            await ledger.add(wallet.account, spend);
+            counted = spend;
+          },
           ...(values.max !== undefined ? { maxAmount: wholeNumber(values.max, "max") } : {}),
         });
+        if (counted && !result.spend) await ledger.remove(wallet.account, counted);
         out({
           status: result.response.status,
           paid: result.spend,
+          receipt: result.receipt,
           decision: result.verdict?.decision ?? null,
         });
         return result.response.ok ? EXIT.cleared : EXIT.error;
