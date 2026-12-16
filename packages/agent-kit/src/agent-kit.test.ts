@@ -6,6 +6,7 @@ import {
   GuardUnreachableError,
   type Verdict,
 } from "@baret/guard";
+import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { recoverTypedDataAddress } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { main } from "./cli.js";
@@ -222,6 +223,45 @@ describe("payX402", () => {
     expect(by).toBe(signer.address);
   });
 
+  it("speaks x402 v2: terms in PAYMENT-REQUIRED, the payment in PAYMENT-SIGNATURE", async () => {
+    const resource = { url: "https://shop.example/answer", description: "Une réponse" };
+    const entry = { scheme: "exact", network: CHAIN, amount: "250000", payTo: PAY_TO, asset: USDC };
+    const calls: RequestInit[] = [];
+    const fetch = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      calls.push(init ?? {});
+      if (new Headers(init?.headers).get("payment-signature")) return new Response("ok");
+      const required = { x402Version: 2, resource, accepts: [entry] };
+      const header = Buffer.from(JSON.stringify(required)).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": header } });
+    }) as unknown as typeof globalThis.fetch;
+    const r = await payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+    });
+    expect(r.response.status).toBe(200);
+    const headers = new Headers(calls[1]?.headers);
+    expect(headers.get("x-payment")).toBeNull();
+    const sent = JSON.parse(
+      Buffer.from(headers.get("payment-signature") as string, "base64").toString("utf8"),
+    );
+    expect(sent).toMatchObject({ x402Version: 2, resource, accepted: entry });
+    expect(sent.payload.authorization.to).toBe(PAY_TO);
+  });
+
+  it("refuses an x402 version it does not know, before anything is signed", async () => {
+    const fetch = (async () =>
+      Response.json({ x402Version: 3, accepts: [] }, { status: 402 })) as typeof globalThis.fetch;
+    await expect(
+      payX402("https://shop.example/answer", {
+        wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+        fetch,
+        guard: { evaluate: async () => verdict() },
+      }),
+    ).rejects.toBeInstanceOf(X402Error);
+  });
+
   it("reads an x402 v1 network name", async () => {
     expect((await run(verdict(), "monad-testnet").result).response.status).toBe(200);
   });
@@ -250,8 +290,8 @@ describe("baret CLI", () => {
   it("refuses a chain it does not serve or cannot sign on, without a key or a call", async () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await main(["address"], { BARET_CHAIN: "eip155:999999" })).toBe(2);
-    expect(await main(["address"], { BARET_CHAIN: "stellar:pubnet" })).toBe(2);
-    expect(err.mock.calls.flat().join(" ")).toMatch(/does not sign on stellar chains yet/);
+    expect(await main(["address"], { BARET_CHAIN: "near:testnet" })).toBe(2);
+    expect(err.mock.calls.flat().join(" ")).toMatch(/does not sign on near chains yet/);
     expect(await main(["address"], {})).toBe(2);
     err.mockRestore();
   });
@@ -261,5 +301,35 @@ describe("baret CLI", () => {
     expect(await main(["address"], { BARET_AGENT_PRIVATE_KEY: KEY })).toBe(0);
     expect(log).toHaveBeenCalledWith(signer.address);
     log.mockRestore();
+  });
+
+  describe("on Stellar", () => {
+    // Throwaway keys made for the test; they hold nothing anywhere.
+    const key = Keypair.random();
+    const WALLET = StrKey.encodeContract(Buffer.alloc(32, 7));
+    const env = (more: Record<string, string> = {}) => ({
+      BARET_CHAIN: "stellar:testnet",
+      BARET_AGENT_PRIVATE_KEY: key.secret(),
+      ...more,
+    });
+
+    it("prints the smart wallet when one is set, else the key's own account", async () => {
+      const log = vi.spyOn(console, "log").mockImplementation(() => {});
+      expect(await main(["address"], env())).toBe(0);
+      expect(await main(["address"], env({ BARET_STELLAR_WALLET: WALLET }))).toBe(0);
+      expect(log.mock.calls.map((c) => c[0])).toEqual([key.publicKey(), WALLET]);
+      log.mockRestore();
+    });
+
+    it("refuses an EVM key, EVM flags, and pay without a smart wallet", async () => {
+      const err = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await main(["address"], env({ BARET_AGENT_PRIVATE_KEY: KEY }))).toBe(2);
+      expect(await main(["analyze", "--to", TO], env())).toBe(2);
+      expect(await main(["pay", "--merchant", key.publicKey(), "--amount", "1"], env())).toBe(2);
+      expect(err.mock.calls.flat().join(" ")).toMatch(
+        /not a Stellar S… secret seed[\s\S]*EVM flags[\s\S]*through the smart wallet/,
+      );
+      err.mockRestore();
+    });
   });
 });

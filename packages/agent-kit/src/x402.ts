@@ -5,11 +5,22 @@ import { type CheckOptions, guardOf, requireCleared, rulesOf } from "./wallet.js
  * Paying an HTTP 402 the way an agent should: read what the server asks, ask Baret about
  * the exact message together with the 402's own terms, and only then sign. Ported from
  * Metropolis `@baret/agent-kit` x402.ts; the family half (which entry it can pay, the
- * message, the header) is the `ChainWallet`'s `x402`.
+ * message, the scheme's signed payload) is the `ChainWallet`'s `x402`, and the protocol
+ * version is this file's:
+ *
+ *   v1  the 402's body holds `accepts`; the payment goes in `X-PAYMENT` as
+ *       `{ x402Version: 1, scheme, network, payload }`.
+ *   v2  the `PAYMENT-REQUIRED` header holds `{ x402Version: 2, resource, accepts }`; the
+ *       payment goes in `PAYMENT-SIGNATURE` as `{ x402Version: 2, resource, accepted,
+ *       payload }`, `accepted` being the entry as the server sent it.
+ *
+ * Every value is base64 of JSON.
  */
 
 /** A 402 entry a family can pay, in Baret's terms (CAIP-2 network, CAIP-19 asset). */
 export interface X402OfferLike {
+  /** The entry of `accepts` as the server sent it. */
+  accept: { scheme: string; network: string };
   requirements: PaymentRequirements;
 }
 
@@ -17,8 +28,11 @@ export interface X402OfferLike {
 export interface X402Payer<Offer extends X402OfferLike> {
   /** The entry of the 402's `accepts` this wallet can pay, or null. */
   offer(accepts: readonly unknown[]): Offer | null;
-  /** The message for an entry: its `/v1/analyze` request, and how to sign it into a header. */
-  authorize(offer: Offer, now: number): Promise<{ request: unknown; sign(): Promise<string> }>;
+  /**
+   * The message for an entry: its `/v1/analyze` request, and how to sign it into the
+   * scheme's `payload` (EVM: `{ signature, authorization }`; Stellar: `{ transaction }`).
+   */
+  authorize(offer: Offer, now: number): Promise<{ request: unknown; sign(): Promise<unknown> }>;
 }
 
 export interface X402Wallet<Offer extends X402OfferLike> {
@@ -74,9 +88,8 @@ export async function payX402<Offer extends X402OfferLike>(
   if (first.status !== 402) {
     return { response: first, requirements: null, verdict: null, spend: null };
   }
-  const body = (await first.json().catch(() => null)) as { accepts?: unknown } | null;
-  if (!Array.isArray(body?.accepts)) throw new X402Error("the 402 answer has no `accepts`");
-  const offer = wallet.x402.offer(body.accepts);
+  const required = await paymentRequired(first);
+  const offer = wallet.x402.offer(required.accepts);
   if (!offer) throw new X402Error(`the 402 offers no "exact" payment on ${wallet.chain}`);
   const { requirements } = offer;
   const amount = BigInt(requirements.amount);
@@ -99,8 +112,23 @@ export async function payX402<Offer extends X402OfferLike>(
   });
   requireCleared(verdict, wallet.chain, options);
 
+  const payload = await auth.sign();
   const headers = new Headers(options.init?.headers);
-  headers.set("x-payment", await auth.sign());
+  if (required.version === 1) {
+    const { scheme, network } = offer.accept;
+    headers.set("x-payment", base64Json({ x402Version: 1, scheme, network, payload }));
+  } else {
+    headers.set(
+      "payment-signature",
+      base64Json({
+        x402Version: 2,
+        ...(required.resource !== undefined ? { resource: required.resource } : {}),
+        accepted: offer.accept,
+        payload,
+        ...(required.extensions !== undefined ? { extensions: required.extensions } : {}),
+      }),
+    );
+  }
   const response = await doFetch(url, { ...options.init, headers });
   return {
     response,
@@ -110,4 +138,44 @@ export async function payX402<Offer extends X402OfferLike>(
       ? { asset: requirements.asset, amount: requirements.amount, timestamp: now }
       : null,
   };
+}
+
+interface PaymentRequired {
+  version: 1 | 2;
+  accepts: unknown[];
+  resource?: unknown;
+  extensions?: unknown;
+}
+
+/** What the 402 asks for: the v2 header when there is one, else the body. */
+async function paymentRequired(res: Response): Promise<PaymentRequired> {
+  const header = res.headers.get("payment-required");
+  let raw: Record<string, unknown> | null;
+  try {
+    raw = header ? JSON.parse(fromBase64(header)) : await res.json();
+  } catch {
+    throw new X402Error("the 402 answer is not readable");
+  }
+  // A body without a version is an early v1 server.
+  const version = raw?.x402Version ?? 1;
+  if (version !== 1 && version !== 2)
+    throw new X402Error(`x402 version ${String(version)} is not supported`);
+  if (!Array.isArray(raw?.accepts)) throw new X402Error("the 402 answer has no `accepts`");
+  return {
+    version,
+    accepts: raw.accepts,
+    ...(raw.resource !== undefined ? { resource: raw.resource } : {}),
+    ...(raw.extensions !== undefined ? { extensions: raw.extensions } : {}),
+  };
+}
+
+/** Base64 of UTF-8 JSON: `btoa` alone refuses characters past Latin-1. */
+function base64Json(value: unknown): string {
+  let bin = "";
+  for (const b of new TextEncoder().encode(JSON.stringify(value))) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+function fromBase64(text: string): string {
+  return new TextDecoder().decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)));
 }

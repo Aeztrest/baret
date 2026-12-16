@@ -1,9 +1,21 @@
 /**
  * `@baret/chain-stellar/wallet`: the client side of the Stellar spend limit (T3.3), a
- * passkey-kit smart wallet gated by `MerchantSpendPolicy`. No engine code: an app that
- * signs bundles this entry only.
+ * passkey-kit smart wallet gated by `MerchantSpendPolicy`, and the agent wallet that
+ * `@baret/agent-kit` signs with (T3.5). No engine code: an app that signs bundles this
+ * entry only.
  */
 
+export {
+  agentKey,
+  type StellarCall,
+  type StellarWallet,
+  type StellarWalletOptions,
+  type StellarX402Accept,
+  type StellarX402Offer,
+  stellarWallet,
+  stellarX402Offer,
+  usdcContract,
+} from "./agent.js";
 export {
   type ContractError,
   contractErrors,

@@ -116,13 +116,14 @@ The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A
 
 | Variable | Description |
 |---|---|
-| `BARET_CHAIN` | CAIP-2 chain id; default `eip155:10143` (Monad testnet). Only EVM chains sign today |
+| `BARET_CHAIN` | CAIP-2 chain id; default `eip155:10143` (Monad testnet). EVM and Stellar chains sign |
 | `BARET_API_URL` | the API the CLI asks; default staging |
 | `BARET_API_KEY` | optional: the caller's API key |
 | `BARET_POLICY_TEMPLATE` | `strict`, `balanced` (default) or `permissive` |
 | `BARET_ALLOW_CAUTION` | `1` to sign on Caution; off by default |
-| `BARET_RPC_URL` | optional: RPC for nonce, gas and broadcast; default the chain's `publicRpcUrl` |
-| `BARET_AGENT_PRIVATE_KEY` | the agent's key (secret, EVM: 0x + 64 hex); never one that holds real funds for a test |
+| `BARET_RPC_URL` | optional: RPC for preparing and sending (EVM: nonce, gas, broadcast; Stellar: Stellar RPC); default the chain's `publicRpcUrl` |
+| `BARET_AGENT_PRIVATE_KEY` | the agent's key (secret; EVM: 0x + 64 hex, Stellar: an `S…` seed); never one that holds real funds for a test |
+| `BARET_STELLAR_WALLET` | Stellar only, optional: the smart wallet (`C…`) the agent's key is a limited signer of; `pay` and `x402` go out of it, and it is the account Baret protects |
 
 ## 5. Secrets inventory (where each lives)
 

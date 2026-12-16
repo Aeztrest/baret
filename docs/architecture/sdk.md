@@ -1,6 +1,6 @@
 # SDKs: `@baret/guard` and `@baret/agent-kit`
 
-Status: **in progress** — `@baret/guard` 0.2.0 built and packed (not published yet: T2.6, T0.8); `@baret/agent-kit` ported for EVM (T2.8, 2026-12-16; not published)
+Status: **in progress** — `@baret/guard` 0.2.0 built and packed (not published yet: T2.6, T0.8); `@baret/agent-kit` for EVM (T2.8) and Stellar (T3.5), 2026-12-16; not published
 Last verified: 2026-12-16
 
 ## 1. `@baret/guard` — for dApps and wallets
@@ -14,14 +14,14 @@ Last verified: 2026-12-16
 
 ## 2. `@baret/agent-kit` — for agents
 
-Built for EVM (T2.8, 2026-12-16); usage in `packages/agent-kit/README.md`.
+Built for EVM (T2.8) and Stellar (T3.5), 2026-12-16; usage in `packages/agent-kit/README.md`.
 
 - The chain-agnostic half lives in `agent-kit` and never imports a chain library: `AgentWallet({ wallet, baretUrl | guard, rules?, allowCaution?, reviewer? })` with `evaluate(call)`, `guardedSign(call)`, `guardedSubmit(call)`; `payX402(url, { wallet, … })`.
-- The family half is a `ChainWallet` from `chain-<family>/wallet`: it builds the family payload of the `/v1/analyze` body and the CAIP-10 account, prepares, signs and sends, and for x402 picks the 402 entry it can pay, builds the message and the header. EVM: `evmWallet({ chain, signer, rpcUrl })`, `localSigner(key)`, `paymentGuardPay(...)` (the `PaymentGuard` vault call), in `@baret/chain-evm/wallet`.
+- The family half is a `ChainWallet` from `chain-<family>/wallet`: it builds the family payload of the `/v1/analyze` body and the CAIP-10 account, prepares, signs and sends, and for x402 picks the 402 entry it can pay, builds and signs the scheme's payload. EVM: `evmWallet({ chain, signer, rpcUrl })`, `localSigner(key)`, `paymentGuardPay(...)` (the `PaymentGuard` vault call), in `@baret/chain-evm/wallet`. Stellar: `stellarWallet({ chain, key, rpcUrl, smartWallet? })`, `agentKey(secret)`, and `transfer(...)` for a payment out of the smart wallet, in `@baret/chain-stellar/wallet` (`docs/chains/stellar.md` §3).
 - Safe is signed; Blocked → `GuardBlockedError`; unreachable or off-contract → `GuardUnreachableError`; an answer for another chain or expired (`verdictRefusal`) → `VerdictRefusedError`; Caution is refused unless `allowCaution`. The reviewer is a function that can only veto (`ReviewerVetoError`) and is asked only about cleared calls.
-- x402 (buyer): the "exact" scheme, EIP-3009 `TransferWithAuthorization`, the 402 entry matched by CAIP-2 network (or the x402 v1 name of a chain Baret serves, a table in `chain-evm/wallet`), the x402 v1 `X-PAYMENT` header. Baret gets the message as `typed-data` with the 402's `requirements` and the caller's `spendHistory`.
-- CLI `baret` (`pnpm --filter @baret/agent-kit baret`): `address`, `analyze`, `submit`, `pay`, `x402`, `policy list`; the chain is `BARET_CHAIN` (CAIP-2) and the family's CLI half is a table entry (`src/families.ts`), so a chain of a family with no wallet entry is refused by name. Exit codes `0` cleared, `1` not cleared (nothing signed), `2` error.
-- Not ported yet (T2.8 follow-ups): the Qwen reviewer and its transcript, the Dynamic server-wallet signer, x402 v2 headers, Permit2 signing; publishing needs `chain-evm/wallet` published or bundled (T2.6).
+- x402 (buyer), the "exact" scheme. The protocol version is `payX402`'s: v1 reads `accepts` from the body and sends `X-PAYMENT` (`{ x402Version: 1, scheme, network, payload }`); v2 reads the `PAYMENT-REQUIRED` header and sends `PAYMENT-SIGNATURE` (`{ x402Version: 2, resource, accepted, payload, extensions? }`, `accepted` being the entry as the server sent it); another version is refused before anything is signed. The family gives the `payload`. EVM: EIP-3009 `TransferWithAuthorization` (`{ signature, authorization }`), the 402 entry matched by CAIP-2 network (or the x402 v1 name of a chain Baret serves, a table in `chain-evm/wallet`); Baret gets the message as `typed-data`. Stellar: a SEP-41 `transfer` out of the smart wallet with the wallet's auth entry signed (`{ transaction }`); Baret gets the transaction with the wallet as the account. Either way with the 402's `requirements` and the caller's `spendHistory`.
+- CLI `baret` (`pnpm --filter @baret/agent-kit baret`): `address`, `analyze`, `submit`, `pay`, `x402`, `policy list`; the chain is `BARET_CHAIN` (CAIP-2) and the family's CLI half is a table entry (`src/families.ts`: EVM and Stellar), so a chain of a family with no wallet entry is refused by name. On Stellar a call is `--xdr` and `pay` is `--merchant --amount [--token]` out of `BARET_STELLAR_WALLET`. Exit codes `0` cleared, `1` not cleared (nothing signed), `2` error.
+- Not ported yet (T2.8a): the Qwen reviewer and its transcript, the Dynamic server-wallet signer, Permit2 signing; publishing needs `chain-evm/wallet` and `chain-stellar/wallet` published or bundled (T2.6).
 
 ## 3. Versioning and publishing
 

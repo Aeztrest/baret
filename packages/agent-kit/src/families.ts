@@ -5,6 +5,13 @@ import {
   paymentGuardPay,
   type X402Offer,
 } from "@baret/chain-evm/wallet";
+import {
+  agentKey,
+  type StellarCall,
+  type StellarWallet,
+  stellarWallet,
+  usdcContract,
+} from "@baret/chain-stellar/wallet";
 import type { ChainConfig, Family } from "@baret/guard";
 import type { ChainWallet } from "./wallet.js";
 import type { X402Wallet } from "./x402.js";
@@ -17,14 +24,22 @@ import type { X402Wallet } from "./x402.js";
 
 export class UsageError extends Error {}
 
-export type CallFlags = { to?: string; data?: string; value?: string };
-export type PayFlags = { vault?: string; merchant?: string; amount?: string; ref?: string };
+export type CallFlags = { to?: string; data?: string; value?: string; xdr?: string };
+export type PayFlags = {
+  vault?: string;
+  merchant?: string;
+  amount?: string;
+  ref?: string;
+  token?: string;
+};
+
+type AnyWallet = ChainWallet<unknown> & X402Wallet<never>;
 
 export interface FamilyCli {
-  wallet(chain: ChainConfig, env: NodeJS.ProcessEnv): ChainWallet<unknown> & X402Wallet<never>;
+  wallet(chain: ChainConfig, env: NodeJS.ProcessEnv): AnyWallet;
   call(flags: CallFlags): unknown;
-  /** The family's spend-limit payment, as a call. */
-  pay(flags: PayFlags): unknown;
+  /** The family's spend-limit payment, as a call made by `wallet`. */
+  pay(flags: PayFlags, wallet: AnyWallet): unknown;
 }
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -79,6 +94,62 @@ const evm: FamilyCli = {
   },
 };
 
-export const FAMILIES: Partial<Record<Family, FamilyCli>> = { evm };
+function rpcUrlOf(chain: ChainConfig, env: NodeJS.ProcessEnv): string {
+  const url = env.BARET_RPC_URL ?? chain.publicRpcUrl;
+  if (!url) throw new UsageError(`no RPC for ${chain.id}: set BARET_RPC_URL`);
+  return url;
+}
+
+/**
+ * Stellar: the agent's key signs as the transaction's source; with BARET_STELLAR_WALLET
+ * it is a limited signer of that smart wallet, whose payments and x402 go out of it.
+ */
+const stellar: FamilyCli = {
+  wallet(chain, env) {
+    const secret = env.BARET_AGENT_PRIVATE_KEY;
+    if (!secret) throw new UsageError("no signer: set BARET_AGENT_PRIVATE_KEY");
+    let key: ReturnType<typeof agentKey>;
+    try {
+      key = agentKey(secret);
+    } catch {
+      throw new UsageError("BARET_AGENT_PRIVATE_KEY is not a Stellar S… secret seed");
+    }
+    const smartWallet = env.BARET_STELLAR_WALLET;
+    try {
+      const wallet = stellarWallet({
+        chain: chain.id as "stellar:testnet" | "stellar:pubnet",
+        key,
+        rpcUrl: rpcUrlOf(chain, env),
+        ...(smartWallet ? { smartWallet } : {}),
+      });
+      return wallet as unknown as AnyWallet;
+    } catch (err) {
+      if (err instanceof UsageError) throw err;
+      throw new UsageError(err instanceof Error ? err.message : String(err));
+    }
+  },
+  call(flags): StellarCall {
+    if (flags.to || flags.data || flags.value) {
+      throw new UsageError("--to, --data and --value are EVM flags; on Stellar give --xdr");
+    }
+    if (!flags.xdr) throw new UsageError("--xdr <base64 transaction> is required on Stellar");
+    return { xdr: flags.xdr };
+  },
+  pay(flags, wallet): Promise<StellarCall> {
+    if (flags.vault || flags.ref) {
+      throw new UsageError("on Stellar the vault is BARET_STELLAR_WALLET, and there is no --ref");
+    }
+    const w = wallet as unknown as StellarWallet;
+    if (w.address === w.agent) {
+      throw new UsageError("pay goes through the smart wallet: set BARET_STELLAR_WALLET");
+    }
+    const token = flags.token ?? usdcContract(w.chain);
+    if (!token) throw new UsageError(`--token is required: ${w.chain} lists no USDC`);
+    if (!flags.merchant) throw new UsageError("--merchant is required");
+    return w.transfer({ token, to: flags.merchant, amount: wholeNumber(flags.amount, "amount") });
+  },
+};
+
+export const FAMILIES: Partial<Record<Family, FamilyCli>> = { evm, stellar };
 
 export type { X402Offer };

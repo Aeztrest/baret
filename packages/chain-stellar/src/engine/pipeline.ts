@@ -9,11 +9,14 @@ import type {
 } from "@baret/core";
 import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
 import {
+  Address,
   type Asset,
   extractBaseAddress,
   type OperationRecord,
   StrKey,
+  scValToNative,
   type Transaction,
+  xdr,
 } from "@stellar/stellar-sdk";
 import { decodeEnvelope, PASSPHRASES } from "./decode.js";
 import type { StellarRequest } from "./request.js";
@@ -148,11 +151,12 @@ export async function analyzeStellar(
   const ledger = await deps.rpc.latestLedger();
   if (a.call) await simulate(a, tx, deps);
   if (a.call && deps.spendPolicy) await spendLimit(a, deps.spendPolicy, deps, input.now);
-  const [accounts, lines] = await Promise.all([
+  const [accounts, lines, held] = await Promise.all([
     deps.rpc.accounts([...a.touched].filter(isAccount)),
     deps.rpc.trustlines(a.lines),
+    isContract(user) ? contractHoldings(a, deps.rpc) : new Map<string, bigint | null>(),
   ]);
-  const state: State = { accounts, lines };
+  const state: State = { accounts, lines, held };
 
   detect(a, state, deps);
   if (a.call) contractFindings(a);
@@ -484,6 +488,52 @@ function notAnalysed(a: Analysis, operation: string): void {
 interface State {
   accounts: Map<string, StellarAccount | null>;
   lines: Map<string, StellarTrustline | null>;
+  /**
+   * The user's own balances by asset when the user is a contract account (a smart
+   * wallet): Stellar Asset Contract data, since a C… account has no account entry or
+   * trustlines. Empty for a G… user.
+   */
+  held: Map<string, bigint | null>;
+}
+
+/**
+ * A contract account's balance of each classic asset the transaction moves for it (and
+ * XLM, for the floor rule), read from the asset's Stellar Asset Contract: the persistent
+ * entry `Balance(address)` holds `{ amount, authorized, clawback }`. No entry means it
+ * holds none. A contract token's balance is the token's own business (null: unknown, so
+ * the loss rule cannot price it and fails closed).
+ */
+async function contractHoldings(a: Analysis, rpc: StellarRpc): Promise<Map<string, bigint | null>> {
+  const assets = new Set([NATIVE]);
+  for (const m of a.movements) if (m.from === a.user || m.to === a.user) assets.add(m.asset);
+  const out = new Map<string, bigint | null>();
+  const classic = [...assets].filter((asset) => {
+    const sac = sacOf(a.chain, asset);
+    if (sac === null) out.set(asset, null);
+    return sac !== null;
+  });
+  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("Balance"), new Address(a.user).toScVal()]);
+  const vals = await rpc.contractData(
+    classic.map((asset) => ({
+      contract: sacOf(a.chain, asset) as string,
+      key,
+      durability: "persistent" as const,
+    })),
+  );
+  classic.forEach((asset, i) => {
+    out.set(asset, sacBalance(vals[i] ?? null));
+  });
+  return out;
+}
+
+function sacBalance(val: xdr.ScVal | null): bigint | null {
+  if (val === null) return 0n;
+  try {
+    const amount = (scValToNative(val) as { amount?: unknown }).amount;
+    return typeof amount === "bigint" && amount >= 0n ? amount : null;
+  } catch {
+    return null;
+  }
 }
 
 function detect(a: Analysis, s: State, deps: StellarDeps): void {
@@ -729,6 +779,7 @@ function delta(a: Analysis, account: string, asset: string): bigint {
 }
 
 function before(s: State, account: string, asset: string): bigint | null {
+  if (isContract(account)) return s.held.get(asset) ?? null;
   if (asset === NATIVE) return s.accounts.get(account)?.balance ?? null;
   return s.lines.get(trustlineKey(account, asset))?.balance ?? null;
 }
@@ -930,8 +981,8 @@ function base(address: string): string {
 
 function userOf(account: string): string {
   const address = parseCaip10(account)?.address ?? "";
-  if (!StrKey.isValidEd25519PublicKey(address))
-    throw new InvalidRequestError("account must be a Stellar G… account");
+  if (!isAccount(address) && !isContract(address))
+    throw new InvalidRequestError("account must be a Stellar G… account or C… contract account");
   return address;
 }
 

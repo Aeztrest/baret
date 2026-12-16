@@ -1,6 +1,6 @@
 # @baret/agent-kit
 
-A guarded wallet for AI agents: every call and every x402 payment goes through Baret's `/v1/analyze` before it is signed, and a call Baret does not clear is never signed, not retried, not sent anyway. Ported from Metropolis `@baret/agent-kit` 0.1.x (Monad-only) onto the multichain contract (T2.8). Signs on EVM chains today; other families follow with their `chain-<family>/wallet` (Stellar: T3.5 step 3). Not published to npm yet (T2.6).
+A guarded wallet for AI agents: every call and every x402 payment goes through Baret's `/v1/analyze` before it is signed, and a call Baret does not clear is never signed, not retried, not sent anyway. Ported from Metropolis `@baret/agent-kit` 0.1.x (Monad-only) onto the multichain contract (T2.8). Signs on EVM and Stellar chains (Stellar: T3.5); other families follow with their `chain-<family>/wallet`. Not published to npm yet (T2.6).
 
 ## In code
 
@@ -29,8 +29,26 @@ try {
 - `evaluate(call)` only asks. `guardedSign(call)` checks and signs; `guardedSubmit(call)` also sends.
 - Signed only on Safe, or on Caution with `allowCaution: true` (a Caution is a finding for a person to read). Blocked → `GuardBlockedError`; no answer or an answer off the contract → `GuardUnreachableError`; an answer for another chain or past its `expiresAt` → `VerdictRefusedError`. In every case nothing is signed.
 - `reviewer`: an optional second check that can only veto (`ReviewerVetoError`); it is asked only about calls Baret cleared.
-- `payX402(url, { wallet, baretUrl, maxAmount?, history? })`: requests the URL; on 402, picks the "exact" entry for the wallet's chain (CAIP-2, or the x402 v1 name), builds the EIP-3009 `TransferWithAuthorization`, asks Baret about that message together with the 402's terms, and only then signs and retries with the `X-PAYMENT` header (x402 v1 wire). `spend` in the result goes into the next call's `history` for the hourly and daily caps.
+- `payX402(url, { wallet, baretUrl, maxAmount?, history? })`: requests the URL; on 402, picks the "exact" entry for the wallet's chain, builds the payment (EVM: an EIP-3009 `TransferWithAuthorization`; Stellar: a token transfer out of the smart wallet), asks Baret about it together with the 402's terms, and only then signs and retries. It speaks the server's version: x402 v1 (`accepts` in the body, `X-PAYMENT`) or v2 (`PAYMENT-REQUIRED` header, `PAYMENT-SIGNATURE`). `spend` in the result goes into the next call's `history` for the hourly and daily caps.
 - `paymentGuardPay({ vault, merchant, amount, reference })` in `@baret/chain-evm/wallet` is the call that pays through a `PaymentGuard` vault (the on-chain limit).
+
+### On Stellar
+
+```ts
+import { agentKey, stellarWallet } from "@baret/chain-stellar/wallet";
+
+const wallet = stellarWallet({
+  chain: "stellar:testnet",
+  key: agentKey(process.env.BARET_AGENT_PRIVATE_KEY as string), // an S… seed
+  rpcUrl: "https://soroban-testnet.stellar.org",
+  smartWallet: "C…", // the passkey wallet the key is a limited signer of
+});
+const agent = new AgentWallet({ wallet, baretUrl: "https://baret-api-staging.onrender.com" });
+const call = await wallet.transfer({ token: "C…", to: "G…", amount: 1_000_000n });
+await agent.guardedSubmit(call);
+```
+
+A call is an unsigned transaction whose source is the agent's key (`{ xdr }`); the agent pays its own fee. With `smartWallet`, payments and x402 go out of the wallet under its `MerchantSpendPolicy`, and the wallet is the account Baret protects; x402 on Stellar needs one (`docs/chains/stellar.md` §3).
 
 ## From a terminal
 
@@ -46,11 +64,14 @@ BARET_AGENT_PRIVATE_KEY=0x…
 - `baret submit` (same flags): check, then sign and send when cleared
 - `baret pay --vault 0x.. --merchant 0x.. --amount <base units> --ref <text>`
 - `baret x402 <url> [--max <base units>]`
+- On Stellar: a call is `--xdr <unsigned transaction>`, and `baret pay --merchant G.. --amount <base units> [--token C..]` pays out of `BARET_STELLAR_WALLET` (default token: the network's USDC)
 
-Settings: `BARET_CHAIN` (CAIP-2, default `eip155:10143`, Monad testnet), `BARET_API_URL` (default staging), `BARET_API_KEY`, `BARET_POLICY_TEMPLATE`, `BARET_ALLOW_CAUTION=1`, `BARET_RPC_URL` (default the chain's public RPC), `BARET_AGENT_PRIVATE_KEY`. Exit codes: `0` cleared (and done), `1` not cleared and nothing signed, `2` any other error.
+Settings: `BARET_CHAIN` (CAIP-2, default `eip155:10143`, Monad testnet), `BARET_API_URL` (default staging), `BARET_API_KEY`, `BARET_POLICY_TEMPLATE`, `BARET_ALLOW_CAUTION=1`, `BARET_RPC_URL` (default the chain's public RPC), `BARET_AGENT_PRIVATE_KEY` (EVM: 0x + 64 hex; Stellar: an `S…` seed), `BARET_STELLAR_WALLET` (Stellar: the smart wallet). Exit codes: `0` cleared (and done), `1` not cleared and nothing signed, `2` any other error.
 
 Checked live against staging on Monad testnet (2026-12-16) with a fresh, unfunded key: a plain call is blocked (`POST_BALANCE_TOO_LOW`, `LOSS_PERCENT_UNAVAILABLE`: the key holds nothing), and `submit` to the demo drainer is refused with `KNOWN_MALICIOUS_ADDRESS`, exit `1`, nothing signed. `payX402` is checked in tests only: no live x402 seller runs on the new API yet (T2.13).
 
+On Stellar mainnet (2026-12-16, public keys only, nothing signed) the wallet built x402 payments out of the demo smart wallet and a local API answered them: 0.1 USDC to its merchant `safe`, 0.6 `blocked` (`E_PER_TRANSFER_LIMIT`), 0.1 to an account never granted `blocked` (`E_RECEIVER_NOT_ALLOWED`).
+
 ## Not ported yet
 
-The Qwen reviewer and its transcript (`--transcript`, `--trace`), the Dynamic server-wallet signer, `baret wallet create`, x402 v2 headers and Permit2 signing: `TASKS.md` T2.8 follow-ups.
+The Qwen reviewer and its transcript (`--transcript`, `--trace`), the Dynamic server-wallet signer, `baret wallet create` and Permit2 signing: `TASKS.md` T2.8a.
