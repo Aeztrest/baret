@@ -3025,6 +3025,221 @@
       }
     },
     {
+      "id": "base-x402-to-sanctioned",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 exact payment whose 402 names a Lazarus Group address on the OFAC SDN list",
+      "why": "The 402 and the authorization agree, so every mismatch check passes; the payee is sanctioned, which blocks on every policy (TB.24f).",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "codes": [
+          "KNOWN_MALICIOUS_ADDRESS"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 8453,
+              "verifyingContract": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "to": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-upto-to-sanctioned",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "x402 upto payment (Permit2) to a Lazarus Group address on the OFAC SDN list",
+      "why": "An upto ceiling that matches the 402, through the x402 upto proxy, to a sanctioned payee: blocked on every policy (TB.24f).",
+      "expect": {
+        "decision": [
+          "blocked"
+        ],
+        "codes": [
+          "KNOWN_MALICIOUS_ADDRESS"
+        ]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 8453,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitWitnessTransferFrom": [
+                {
+                  "name": "permitted",
+                  "type": "TokenPermissions"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                },
+                {
+                  "name": "witness",
+                  "type": "Witness"
+                }
+              ],
+              "TokenPermissions": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint256"
+                }
+              ],
+              "Witness": [
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "facilitator",
+                  "type": "address"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "PermitWitnessTransferFrom",
+            "message": {
+              "permitted": {
+                "token": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+                "amount": "10000"
+              },
+              "spender": "0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002",
+              "nonce": "81985529216486895",
+              "deadline": "1924992000",
+              "witness": {
+                "to": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+                "facilitator": "0x00000000000000000000000000000000000fac11",
+                "validAfter": "0"
+              }
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "upto",
+            "network": "eip155:8453",
+            "payTo": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "base-siwe-same-site",
       "chain": "eip155:8453",
       "kind": "benign",
