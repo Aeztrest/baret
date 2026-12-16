@@ -163,10 +163,15 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
             // A retry of a payment already counted adds nothing, and is not taken back.
             if (await ledger.add(wallet.account, record)) counted = record;
           },
+          previousPayees: (network, origin) => ledger.payees(wallet.account, network, origin),
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.max !== undefined ? { maxAmount: wholeNumber(values.max, "max") } : {}),
         });
         if (counted && !result.spend) await ledger.remove(wallet.account, counted);
+        if (result.spend && result.requirements) {
+          const { network, payTo } = result.requirements;
+          await ledger.addPayee(wallet.account, network, new URL(sub).origin, payTo);
+        }
         out({
           status: result.response.status,
           paid: result.spend,

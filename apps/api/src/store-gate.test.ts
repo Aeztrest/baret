@@ -47,7 +47,7 @@ async function flakyStore(fails: number) {
     logCheck: (e: Parameters<Store["logCheck"]>[0]) => store.logCheck(e),
     monthUsage: (id: string) => store.monthUsage(id),
     reputationOf: (chain: string, address: string) => store.reputationOf(chain, address),
-    ledgerView: (id: string, payee: { chain: string; payTo: string }) =>
+    ledgerView: (id: string, payee: { chain: string; payTo: string; origin: string }) =>
       store.ledgerView(id, payee),
     recordPayment: (e: Parameters<Store["recordPayment"]>[0]) => store.recordPayment(e),
     keyPolicy: (id: string, chain: string) => store.keyPolicy(id, chain),

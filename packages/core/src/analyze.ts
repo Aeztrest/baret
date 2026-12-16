@@ -39,6 +39,12 @@ export const paymentContextSchema = z
     requirements: paymentRequirementsSchema,
     /** Payments in the last 24 hours. Required when an hourly or daily cap is set. */
     spendHistory: z.array(spendRecordSchema).optional(),
+    /**
+     * Accounts this payer paid at this origin on this network before (the caller's record,
+     * TB.24c); a payee not among them is `X402_PAYEE_CHANGED`. A managed key's own ledger
+     * replaces it.
+     */
+    previousPayees: z.array(z.string().min(1).max(128)).max(100).optional(),
   })
   .strict();
 
@@ -75,7 +81,13 @@ export type SpendRecord = z.infer<typeof spendRecordSchema>;
  * (ADR-0023). The API reads it from the store; it is never part of the request.
  */
 export type PaymentLedger =
-  | { status: "ok"; spendHistory: SpendRecord[]; paidBefore: boolean }
+  | {
+      status: "ok";
+      spendHistory: SpendRecord[];
+      paidBefore: boolean;
+      /** Payees the key paid at this origin on this network, lower-cased (TB.24c). */
+      originPayees: string[];
+    }
   | { status: "unavailable" };
 export type PaymentRequirements = z.infer<typeof paymentRequirementsSchema>;
 export type PaymentContext = z.infer<typeof paymentContextSchema>;

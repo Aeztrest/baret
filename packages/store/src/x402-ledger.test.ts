@@ -36,10 +36,24 @@ describe("x402 ledger (ADR-0023)", () => {
     await store.recordPayment(
       entry(b.id, { paymentHash: "h2", payTo: "0x00000000000000000000000000000000000000b2" }),
     );
-    const payee = { chain: "eip155:8453", payTo: "0x21A31EE1AFC51D94C2EFCCAA2092AD1028285549" };
+    const payee = {
+      chain: "eip155:8453",
+      payTo: "0x21A31EE1AFC51D94C2EFCCAA2092AD1028285549",
+      origin: "https://shop.example",
+    };
     const v = await store.ledgerView(a.id, payee, at("2026-12-09T11:00:00Z"));
     expect(v.spent).toEqual([{ asset: USDC, amount: "10000", timestamp: 1796810400 }]);
     expect(v.paidBefore).toBe(true);
+    expect(v.originPayees).toEqual(["0x21a31ee1afc51d94c2efccaa2092ad1028285549"]);
+    expect(
+      (
+        await store.ledgerView(
+          a.id,
+          { ...payee, origin: "https://other.example" },
+          at("2026-12-09T11:00:00Z"),
+        )
+      ).originPayees,
+    ).toEqual([]);
     expect((await store.ledgerView(b.id, payee, at("2026-12-09T11:00:00Z"))).paidBefore).toBe(
       false,
     );
@@ -56,7 +70,7 @@ describe("x402 ledger (ADR-0023)", () => {
     await store.recordPayment(entry(row.id, { amount: big, requestId: "r2" }));
     const v = await store.ledgerView(
       row.id,
-      { chain: "eip155:8453", payTo: "0x0" },
+      { chain: "eip155:8453", payTo: "0x0", origin: "https://shop.example" },
       at("2026-12-09T10:30:00Z"),
     );
     expect(v.spent.map((s) => s.amount)).toEqual([big]);

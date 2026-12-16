@@ -457,6 +457,26 @@ describe("payX402: payment-identifier", () => {
     expect(sent[0]).not.toHaveProperty("extensions");
   });
 
+  it("tells Baret whom it paid at this site before (TB.24c)", async () => {
+    const asked: unknown[] = [];
+    const seen: unknown[] = [];
+    const { result } = run(undefined, {
+      previousPayees: async (network: string, origin: string) => {
+        asked.push([network, origin]);
+        return [TO];
+      },
+      guard: {
+        evaluate: async (input: { payment?: unknown }) => {
+          seen.push(input.payment);
+          return verdict();
+        },
+      },
+    });
+    await result;
+    expect(asked).toEqual([[CHAIN, "https://shop.example"]]);
+    expect(seen[0]).toMatchObject({ previousPayees: [TO] });
+  });
+
   it("refuses a malformed id before anything is signed", async () => {
     const { result, sent } = run(offered, { paymentId: "short" });
     await expect(result).rejects.toBeInstanceOf(X402Error);
@@ -650,6 +670,16 @@ describe("SpendLedger", () => {
     expect(await ledger.add(A, paid)).toBe(true);
     expect(await ledger.add(A, { ...paid, timestamp: NOW + 30 })).toBe(false);
     expect(await ledger.history(A, NOW + 30)).toEqual([rec(NOW, "5")]);
+  });
+
+  it("remembers whom each account paid at each site, beyond a day", async () => {
+    const ledger = new SpendLedger(join(dir, "p", "spend.json"));
+    await ledger.addPayee(A, CHAIN, "https://shop.example", PAY_TO);
+    await ledger.addPayee(A, CHAIN, "https://shop.example", PAY_TO.toLowerCase());
+    await ledger.add(A, rec(NOW + 3 * 86_400, "1"));
+    expect(await ledger.payees(A, CHAIN, "https://shop.example")).toEqual([PAY_TO.toLowerCase()]);
+    expect(await ledger.payees(A, "eip155:1", "https://shop.example")).toEqual([]);
+    expect(await ledger.payees(A, CHAIN, "https://other.example")).toEqual([]);
   });
 
   it("refuses a file it cannot read instead of counting from zero", async () => {

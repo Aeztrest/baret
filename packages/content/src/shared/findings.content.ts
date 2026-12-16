@@ -75,7 +75,8 @@ type Placeholder =
   | "tier"
   | "count"
   | "path"
-  | "operation";
+  | "operation"
+  | "previous";
 
 type Emitter =
   | "stellar"
@@ -572,6 +573,14 @@ export const findings = {
     body: "{origin} asked to be paid at {recipient}. This agent key has never paid that account.",
     why: "A hacked or fake site names an account of its own. A payee seen for the first time is where that shows, unless you pinned the site's accounts.",
     fix: "If {origin} is a site you trust, pin its accounts so its payments are checked against them.",
+  },
+  X402_PAYEE_CHANGED: {
+    emitter: "policy-engine",
+    values: ["origin", "recipient", "previous"],
+    title: "This site changed where it is paid",
+    body: "{origin} asked to be paid at {recipient}. Before, it was paid at {previous}.",
+    why: "A hacked site or a tampered payment request swaps the account it names and keeps everything else the same. A site whose account changes is where that shows.",
+    fix: "If {origin} really moved to {recipient}, confirm it with the site through another channel and pin its accounts.",
   },
   X402_PER_TX_CAP_EXCEEDED: {
     emitter: "policy-engine",

@@ -177,10 +177,13 @@ export class Store {
     return recordPayment(this.sql, entry);
   }
 
-  /** The key's last 24 hours of payments and whether it paid this payee before (ADR-0023). */
+  /**
+   * The key's last 24 hours of payments, whether it paid this payee before (ADR-0023) and
+   * whom it paid at this origin (TB.24c).
+   */
   ledgerView(
     keyId: string,
-    payee: { chain: string; payTo: string },
+    payee: { chain: string; payTo: string; origin: string },
     now: Date = new Date(),
   ): Promise<LedgerView> {
     return ledgerView(this.sql, keyId, payee, now);
