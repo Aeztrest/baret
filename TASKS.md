@@ -180,7 +180,8 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
   → done 2026-12-16: `payX402` offers each entry to the wallet alone, skips `extra.paymentFlow: "upfront"` unless `allowUpfront`, takes the caller's first asset the seller accepts (`assets`, CAIP-19, case-insensitive; none → X402Error) or else the seller's first payable asset, then `exact` before `upto` and the lowest amount. Prices are never compared across assets. Family-agnostic (EVM and Stellar wallets unchanged). 4 tests. Not done: `auth-capture` (no wallet signs it yet), CLI flags for `assets`/`allowUpfront` (TB.24h-1).
 - [ ] **TB.24h-1 Offer choice follow-ups** (from TB.24h) — CLI `--asset` and `--allow-upfront`; the asset preference from the owner's policy (`core.x402.allowedAssets`) when the key has a bound policy; the `auth-capture` scheme where refunds matter.
 - [ ] **TB.24i Discovery hygiene** (from TB.24) — before paying a service found in a catalogue (Bazaar), compare its price with others for the same resource kind and flag outliers (the reported ≥$1,000-a-call honeypots), and a service whose catalogue `payTo` differs from its 402.
-- [ ] **TB.24j The paid request's redirects** (from TB.24) — do not carry the payment header across a cross-origin redirect; follow same-origin redirects only.
+- [x] **TB.24j The paid request's redirects** (from TB.24) — do not carry the payment header across a cross-origin redirect; follow same-origin redirects only.
+  → done 2026-12-16: the paid request is sent with `redirect: "manual"`; same-site redirects are followed with the payment (303 as GET), at most three; a redirect to another site is not followed and its answer is returned (the payment still counts: it may have settled). A 402 reached through a redirect to another site is refused before anything is signed (every check would name the site asked, not the one paid). 4 tests.
 
 ## Phase P — API SaaS (ADR-0015, ADR-0016)
 
