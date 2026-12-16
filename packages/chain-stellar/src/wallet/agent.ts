@@ -75,6 +75,7 @@ export interface StellarX402Offer {
 /** The reference facilitator's estimate of a ledger's length, for a payment's expiry. */
 const LEDGER_SECONDS = 5;
 const DEFAULT_X402_TIMEOUT = 60;
+const MAX_X402_VALIDITY = 600;
 
 /** The agent's key from its secret seed (S…); throws on anything else. */
 export function agentKey(secret: string): Keypair {
@@ -241,7 +242,12 @@ export function stellarWallet(o: StellarWalletOptions) {
           request: { kind: "transaction" as const, xdr: call.xdr },
           async sign() {
             const { sequence } = await net.server.getLatestLedger();
-            const timeout = offer.accept.maxTimeoutSeconds ?? DEFAULT_X402_TIMEOUT;
+            // At most ten minutes whatever the 402 asks (agent-kit X402_MAX_VALIDITY_SECONDS).
+            const asked = offer.accept.maxTimeoutSeconds;
+            const timeout =
+              asked !== undefined && Number.isFinite(asked) && asked > 0
+                ? Math.min(asked, MAX_X402_VALIDITY)
+                : DEFAULT_X402_TIMEOUT;
             const until = sequence + Math.ceil(timeout / LEDGER_SECONDS);
             // The facilitator rebuilds the transaction with its own source and fee.
             return { transaction: (await authorise(call, until)).toXDR() };

@@ -1,3 +1,6 @@
+import { mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { evmRequestSchema } from "@baret/chain-evm/engine";
 import { type EvmChainClient, evmWallet, localSigner } from "@baret/chain-evm/wallet";
 import {
@@ -10,13 +13,14 @@ import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { recoverTypedDataAddress } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { main } from "./cli.js";
+import { SpendLedger } from "./ledger.js";
 import {
   AgentWallet,
   GuardBlockedError,
   ReviewerVetoError,
   VerdictRefusedError,
 } from "./wallet.js";
-import { payX402, X402Error } from "./x402.js";
+import { payX402, X402_MAX_VALIDITY_SECONDS, X402Error } from "./x402.js";
 
 const CHAIN = "eip155:10143";
 const NOW = 1_800_000_000;
@@ -277,6 +281,147 @@ describe("payX402", () => {
     const { result, asked } = run(verdict(), CHAIN, { maxAmount: 100n });
     await expect(result).rejects.toBeInstanceOf(X402Error);
     expect(asked).toHaveLength(0);
+  });
+});
+
+describe("payX402: after the payment", () => {
+  const entry: Record<string, unknown> = {
+    scheme: "exact",
+    network: CHAIN,
+    amount: "250000",
+    payTo: PAY_TO,
+    asset: USDC,
+  };
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64");
+
+  /** A v2 seller; `paid` answers the request that carries the payment. */
+  function seller(paid: () => Response, resource = { url: "https://shop.example/answer" }) {
+    const calls: RequestInit[] = [];
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      calls.push(init ?? {});
+      if (new Headers(init?.headers).get("payment-signature")) return paid();
+      const header = b64({ x402Version: 2, resource, accepts: [entry] });
+      return new Response("{}", { status: 402, headers: { "payment-required": header } });
+    }) as typeof globalThis.fetch;
+    return { fetch, calls };
+  }
+
+  function pay(s: ReturnType<typeof seller>, more: Record<string, unknown> = {}) {
+    const asked: AnalyzeRequest[] = [];
+    const result = payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch: s.fetch,
+      now: () => NOW,
+      guard: {
+        evaluate: async (r) => {
+          asked.push(r);
+          return verdict();
+        },
+      },
+      ...more,
+    });
+    return { result, asked };
+  }
+
+  const spent = { asset: `${CHAIN}/erc20:${USDC}`, amount: "250000", timestamp: NOW };
+
+  it("reads the seller's receipt", async () => {
+    const receipt = { success: true, transaction: "0xabc", network: CHAIN, payer: signer.address };
+    const r = await pay(
+      seller(() => new Response("ok", { headers: { "payment-response": b64(receipt) } })),
+    ).result;
+    expect(r.receipt).toEqual(receipt);
+    expect(r.spend).toEqual(spent);
+  });
+
+  it("counts a payment the server then failed on: it may have been settled", async () => {
+    const r = await pay(seller(() => new Response("oops", { status: 500 }))).result;
+    expect(r.spend).toEqual(spent);
+  });
+
+  it("does not count a payment the server refused", async () => {
+    const again = await pay(seller(() => new Response("{}", { status: 402 }))).result;
+    expect(again.spend).toBeNull();
+    const failed = b64({ success: false, errorReason: "insufficient_funds" });
+    const r = await pay(
+      seller(() => new Response("no", { headers: { "payment-response": failed } })),
+    ).result;
+    expect(r.spend).toBeNull();
+    expect(r.receipt).toEqual({ success: false, errorReason: "insufficient_funds" });
+  });
+
+  it("hands the payment to a ledger before it is sent", async () => {
+    const order: string[] = [];
+    const s = seller(() => {
+      order.push("sent");
+      return new Response("ok");
+    });
+    await pay(s, { beforeSend: async () => void order.push("counted") }).result;
+    expect(order).toEqual(["counted", "sent"]);
+  });
+
+  it("without a history, tells Baret it has none rather than an empty one", async () => {
+    const { result, asked } = pay(seller(() => new Response("ok")));
+    await result;
+    expect(asked[0]?.payment).not.toHaveProperty("spendHistory");
+    const withHistory = pay(
+      seller(() => new Response("ok")),
+      { history: [spent] },
+    );
+    await withHistory.result;
+    expect(withHistory.asked[0]?.payment?.spendHistory).toEqual([spent]);
+  });
+
+  it("refuses a 402 for another site's resource, before asking or signing", async () => {
+    const s = seller(() => new Response("ok"), { url: "https://elsewhere.example/x" });
+    const { result, asked } = pay(s);
+    await expect(result).rejects.toThrow(/elsewhere\.example/);
+    expect(asked).toHaveLength(0);
+    expect(s.calls).toHaveLength(1);
+  });
+
+  it("signs an authorization valid for ten minutes at most, whatever the 402 asks", async () => {
+    entry.maxTimeoutSeconds = 10 ** 9;
+    try {
+      const { result, asked } = pay(seller(() => new Response("ok")));
+      await result;
+      const typed = (asked[0] as { request: { typedData: { message: { validBefore: string } } } })
+        .request.typedData;
+      expect(typed.message.validBefore).toBe(String(NOW + X402_MAX_VALIDITY_SECONDS));
+    } finally {
+      delete entry.maxTimeoutSeconds;
+    }
+  });
+});
+
+describe("SpendLedger", () => {
+  const dir = mkdtempSync(join(tmpdir(), "baret-ledger-"));
+  const A = `${CHAIN}:${signer.address}`;
+  const rec = (timestamp: number, amount = "1") => ({
+    asset: `${CHAIN}/erc20:${USDC}`,
+    amount,
+    timestamp,
+  });
+
+  it("starts empty, keeps a day per account, and takes back one record", async () => {
+    const ledger = new SpendLedger(join(dir, "a", "spend.json"));
+    expect(await ledger.history(A, NOW)).toEqual([]);
+    await ledger.add(A, rec(NOW - 90_000));
+    await ledger.add(A, rec(NOW - 10, "2"));
+    await ledger.add(A, rec(NOW, "3"));
+    await ledger.add("eip155:1:0xother", rec(NOW, "9"));
+    expect((await ledger.history(A, NOW)).map((r) => r.amount)).toEqual(["2", "3"]);
+    await ledger.remove(A, rec(NOW, "3"));
+    expect((await ledger.history(A, NOW)).map((r) => r.amount)).toEqual(["2"]);
+    expect(statSync(join(dir, "a", "spend.json")).mode & 0o077).toBe(0);
+  });
+
+  it("refuses a file it cannot read instead of counting from zero", async () => {
+    const path = join(dir, "bad.json");
+    writeFileSync(path, "{ not json");
+    await expect(new SpendLedger(path).history(A, NOW)).rejects.toThrow();
+    writeFileSync(path, JSON.stringify({ version: 1, accounts: { [A]: [{ amount: "x" }] } }));
+    await expect(new SpendLedger(path).history(A, NOW)).rejects.toThrow(/not a payment/);
   });
 });
 
