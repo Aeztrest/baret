@@ -816,6 +816,62 @@ describe("payX402: redirects (TB.24j)", () => {
   });
 });
 
+describe("payX402: which entry it pays (TB.24h)", () => {
+  const USDT = "0x00000000000000000000000000000000000000d7";
+  const entry = (amount: string, asset = USDC, extra: Record<string, unknown> = {}) => ({
+    scheme: "exact",
+    network: CHAIN,
+    amount,
+    payTo: PAY_TO,
+    asset,
+    maxTimeoutSeconds: 60,
+    extra,
+  });
+
+  async function paid(accepts: unknown[], more: Record<string, unknown> = {}) {
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      if (new Headers(init?.headers).get("payment-signature")) return new Response("ok");
+      const h = Buffer.from(JSON.stringify({ x402Version: 2, accepts })).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const r = await payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+      ...more,
+    });
+    return r.requirements;
+  }
+
+  it("pays the cheapest entry in the seller's first asset, not the first entry", async () => {
+    const r = await paid([entry("300"), entry("1", USDT), entry("200")]);
+    expect(r?.amount).toBe("200");
+    expect(r?.asset).toContain(USDC);
+  });
+
+  it("pays in the caller's preferred asset when the seller takes it", async () => {
+    const usdt = `${CHAIN}/erc20:${USDT}`;
+    const r = await paid([entry("300"), entry("400", USDT)], {
+      assets: [`${CHAIN}/erc20:0x0000000000000000000000000000000000000001`, usdt],
+    });
+    expect(r?.asset.toLowerCase()).toBe(usdt.toLowerCase());
+  });
+
+  it("refuses when the seller takes none of the caller's assets", async () => {
+    await expect(
+      paid([entry("300")], { assets: [`${CHAIN}/erc20:${USDT}`] }),
+    ).rejects.toBeInstanceOf(X402Error);
+  });
+
+  it("skips an entry that settles before serving, unless allowed", async () => {
+    const upfront = entry("100", USDC, { paymentFlow: "upfront" });
+    expect((await paid([upfront, entry("300")]))?.amount).toBe("300");
+    expect((await paid([upfront, entry("300")], { allowUpfront: true }))?.amount).toBe("100");
+    await expect(paid([upfront])).rejects.toBeInstanceOf(X402Error);
+  });
+});
+
 describe("SpendLedger", () => {
   const dir = mkdtempSync(join(tmpdir(), "baret-ledger-"));
   const A = `${CHAIN}:${signer.address}`;
