@@ -12,7 +12,14 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
-import { agentKey, stellarWallet, stellarX402Offer, usdcContract } from "./agent.js";
+import {
+  agentKey,
+  settledBy,
+  stellarSettlement,
+  stellarWallet,
+  stellarX402Offer,
+  usdcContract,
+} from "./agent.js";
 import { spendLimitNet } from "./spend-policy.js";
 
 /**
@@ -179,5 +186,58 @@ describe("stellarX402Offer", () => {
       expect(stellarX402Offer(CHAIN, [accept(bad)])).toBeNull();
     }
     expect(stellarX402Offer(CHAIN, [accept({ extra: {} }), accept()])?.accept).toEqual(accept());
+  });
+});
+
+describe("x402 settlement on Stellar (TB.24d-1)", () => {
+  const SAC = StrKey.encodeContract(Buffer.alloc(32, 1));
+  const OTHER_TOKEN = StrKey.encodeContract(Buffer.alloc(32, 2));
+  const WALLET = StrKey.encodeContract(Buffer.alloc(32, 3));
+  const PAY_TO = Keypair.random().publicKey();
+  const accept = { asset: SAC, payTo: PAY_TO, amount: "1000000" };
+  const transfer = (from: string, to: string, amount: bigint, contract = SAC) => ({
+    contract,
+    topics: [
+      xdr.ScVal.scvSymbol("transfer"),
+      new Address(from).toScVal(),
+      new Address(to).toScVal(),
+    ],
+    data: nativeToScVal(amount, { type: "i128" }),
+  });
+
+  it("confirms exactly the amount from the wallet to payTo on the asset", () => {
+    expect(settledBy([transfer(WALLET, PAY_TO, 1_000_000n)], WALLET, accept)).toEqual({
+      status: "confirmed",
+      amount: "1000000",
+    });
+  });
+
+  it.each([
+    ["moved more", [transfer(WALLET, PAY_TO, 2_000_000n)]],
+    ["paid someone else", [transfer(WALLET, Keypair.random().publicKey(), 1_000_000n)]],
+    ["moved another token", [transfer(WALLET, PAY_TO, 1_000_000n, OTHER_TOKEN)]],
+    ["moved nothing", []],
+  ])("reports a transaction that %s", (_n, events) => {
+    expect(settledBy(events, WALLET, accept).status).toBe("mismatch");
+  });
+
+  it("reads the transaction from RPC: missing is pending, failed or not a hash is a mismatch", async () => {
+    const tx = "ab".repeat(32);
+    const server = (status: string) => ({
+      getTransaction: async () => ({ status }) as never,
+    });
+    expect(await stellarSettlement(server("NOT_FOUND"), WALLET, accept, tx)).toEqual({
+      status: "pending",
+    });
+    expect((await stellarSettlement(server("FAILED"), WALLET, accept, tx)).status).toBe("mismatch");
+    expect((await stellarSettlement(server("SUCCESS"), WALLET, accept, "nope")).status).toBe(
+      "mismatch",
+    );
+    const down = {
+      getTransaction: async () => {
+        throw new Error("429");
+      },
+    };
+    expect((await stellarSettlement(down, WALLET, accept, tx)).status).toBe("unavailable");
   });
 });
