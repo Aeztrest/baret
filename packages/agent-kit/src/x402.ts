@@ -63,7 +63,13 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * Called with the payment just before the signed request is sent, so a ledger can
    * count it first; `spend` in the result is null when the server then refused it.
    */
-  beforeSend?: (spend: SpendRecord) => Promise<void>;
+  beforeSend?: (spend: SpendRecord, paymentId: string) => Promise<void>;
+  /**
+   * The x402 `payment-identifier` of this logical payment (16–128 of `A-Za-z0-9_-`).
+   * Pass the id of an earlier attempt to retry it: a seller that supports the extension
+   * then answers from its cache instead of charging again. Default: a fresh `pay_…` id.
+   */
+  paymentId?: string;
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -82,6 +88,8 @@ export interface X402Result {
    * under-counts lets the agent spend past it. Null when nothing was sent or it was refused.
    */
   spend: SpendRecord | null;
+  /** The payment's `payment-identifier`, to reuse when retrying it; null when nothing was paid. */
+  paymentId: string | null;
   /** The server's settlement receipt (`PAYMENT-RESPONSE`, v1 `X-PAYMENT-RESPONSE`); null: none. */
   receipt: X402Receipt | null;
 }
@@ -119,7 +127,18 @@ export async function payX402<Offer extends X402OfferLike>(
   const { wallet } = options;
   const first = await doFetch(url, options.init);
   if (first.status !== 402) {
-    return { response: first, requirements: null, verdict: null, spend: null, receipt: null };
+    return {
+      response: first,
+      requirements: null,
+      verdict: null,
+      spend: null,
+      paymentId: null,
+      receipt: null,
+    };
+  }
+  const paymentId = options.paymentId ?? newPaymentId();
+  if (!PAYMENT_ID.test(paymentId)) {
+    throw new X402Error("a payment id is 16 to 128 letters, digits, '-' or '_'");
   }
   const required = await paymentRequired(first);
   const resourceUrl = (required.resource as { url?: unknown } | undefined)?.url;
@@ -163,7 +182,7 @@ export async function payX402<Offer extends X402OfferLike>(
         ...(required.resource !== undefined ? { resource: required.resource } : {}),
         accepted: offer.accept,
         payload,
-        ...(required.extensions !== undefined ? { extensions: required.extensions } : {}),
+        ...extensionsFor(required.extensions, paymentId),
       }),
     );
   }
@@ -172,17 +191,42 @@ export async function payX402<Offer extends X402OfferLike>(
     amount: requirements.amount,
     timestamp: now,
   };
-  await options.beforeSend?.(spend);
+  await options.beforeSend?.(spend, paymentId);
   const response = await doFetch(url, { ...options.init, headers });
   const receipt = receiptOf(response);
-  const refused = response.status === 402 || receipt?.success === false;
+  // 409: the id was used for another payment; the seller did not take this one.
+  const refused = response.status === 402 || response.status === 409 || receipt?.success === false;
   return {
     response,
     requirements,
     verdict,
     spend: refused ? null : spend,
+    paymentId,
     receipt,
   };
+}
+
+const PAYMENT_ID = /^[A-Za-z0-9_-]{16,128}$/;
+
+function newPaymentId(): string {
+  return `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+}
+
+/**
+ * The 402's extensions echoed back, with this payment's id when the seller offers
+ * `payment-identifier` (its `info.id`; `required` and `schema` as the seller sent them).
+ * A seller that does not offer it gets nothing new.
+ */
+function extensionsFor(offered: unknown, paymentId: string): { extensions?: unknown } {
+  if (offered === undefined) return {};
+  if (typeof offered !== "object" || offered === null) return { extensions: offered };
+  const ext = { ...(offered as Record<string, unknown>) };
+  const pid = ext["payment-identifier"];
+  if (typeof pid === "object" && pid !== null) {
+    const p = pid as { info?: Record<string, unknown> };
+    ext["payment-identifier"] = { ...p, info: { ...(p.info ?? {}), id: paymentId } };
+  }
+  return { extensions: ext };
 }
 
 function originOf(url: string): string | null {
