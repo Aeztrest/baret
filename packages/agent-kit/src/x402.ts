@@ -109,6 +109,17 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * ledger replaces this list.
    */
   previousPayees?: (network: Caip2, origin: string) => Promise<readonly string[]>;
+  /**
+   * The assets (CAIP-19) this call may pay in, most preferred first (TB.24h). Left out, the
+   * seller's first payable asset. Among entries in the chosen asset the wallet pays the
+   * cheapest, `exact` before `upto`; it never compares prices across assets.
+   */
+  assets?: readonly string[];
+  /**
+   * Pay a seller whose entry settles before it serves (`extra.paymentFlow: "upfront"`):
+   * a failed request is then already paid for. Default false: such entries are skipped.
+   */
+  allowUpfront?: boolean;
   /** Read the receipt's settlement transaction on chain (default true). */
   checkSettlement?: boolean;
   /** Request options for both requests (method, body, headers). */
@@ -197,6 +208,11 @@ export async function payX402<Offer extends X402OfferLike>(
       settlement: null,
     };
   }
+  // The 402 must come from the site asked: a redirect to another site would have the agent
+  // pay that site while every check names this one.
+  if (first.url && originOf(first.url) !== new URL(url).origin) {
+    throw new X402Error(`the 402 came from ${originOf(first.url)}, not ${new URL(url).origin}`);
+  }
   const paymentId = options.paymentId ?? newPaymentId();
   if (!PAYMENT_ID.test(paymentId)) {
     throw new X402Error("a payment id is 16 to 128 letters, digits, '-' or '_'");
@@ -207,7 +223,7 @@ export async function payX402<Offer extends X402OfferLike>(
     // A 402 that names another site's resource is asking to be paid for something else.
     throw new X402Error(`the 402 is for ${resourceUrl}, not for ${new URL(url).origin}`);
   }
-  const offer = wallet.x402.offer(required.accepts, { upto: options.maxAmount !== undefined });
+  const offer = chooseOffer(wallet, required.accepts, options);
   if (!offer)
     throw new X402Error(`the 402 offers no payment this wallet can make on ${wallet.chain}`);
   const { requirements } = offer;
@@ -272,7 +288,7 @@ export async function payX402<Offer extends X402OfferLike>(
     timestamp: now,
   };
   await options.beforeSend?.(spend, paymentId);
-  const response = await doFetch(url, { ...options.init, headers });
+  const response = await paidFetch(doFetch, url, { ...options.init, headers });
   const settlement = settlementOf(response);
   const receipt = receiptOf(settlement);
   // 409: the id was used for another payment; the seller did not take this one.
@@ -314,6 +330,75 @@ export async function payX402<Offer extends X402OfferLike>(
       binding,
     ),
   };
+}
+
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 3;
+
+/**
+ * The paid request (TB.24j). Redirects are followed by hand: on the same site, with the
+ * payment (the seller may need it again; the signed payload settles once), at most three;
+ * to another site, not at all, so the payment header never reaches a site it was not
+ * made for. The redirect answer is then returned as it is.
+ */
+async function paidFetch(doFetch: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+  const origin = new URL(url).origin;
+  let at = url;
+  let req: RequestInit = { ...init, redirect: "manual" };
+  for (let hop = 0; ; hop++) {
+    const res = await doFetch(at, req);
+    const location = res.headers.get("location");
+    if (!REDIRECTS.has(res.status) || !location || hop === MAX_REDIRECTS) return res;
+    const next = new URL(location, at);
+    if (next.origin !== origin) return res;
+    at = next.href;
+    if (res.status === 303) {
+      const { body: _body, ...rest } = req;
+      req = { ...rest, method: "GET" };
+    }
+  }
+}
+
+/**
+ * The entry to pay (TB.24h), not just the first the wallet can: each entry is offered to
+ * the wallet alone, upfront-settling ones are skipped unless allowed, then the asset is
+ * the caller's first choice the seller takes (else the seller's first), and within it
+ * `exact` before `upto`, then the lowest amount.
+ */
+function chooseOffer<Offer extends X402OfferLike>(
+  wallet: X402Wallet<Offer>,
+  accepts: readonly unknown[],
+  options: Pick<X402Options<Offer>, "maxAmount" | "assets" | "allowUpfront">,
+): Offer | null {
+  const allow = { upto: options.maxAmount !== undefined };
+  const payable = accepts
+    .filter((a) => options.allowUpfront || flowOf(a) !== "upfront")
+    .map((a) => wallet.x402.offer([a], allow))
+    .filter((o): o is Offer => o !== null);
+  if (payable.length === 0) return null;
+  // CAIP-19 ids compare without case: an EVM address may come checksummed or not.
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const asset = options.assets
+    ? options.assets.find((x) => payable.some((o) => same(o.requirements.asset, x)))
+    : payable[0]?.requirements.asset;
+  if (asset === undefined) return null;
+  const rank = (o: Offer) => (o.requirements.scheme === "exact" ? 0 : 1);
+  return (
+    payable
+      .filter((o) => same(o.requirements.asset, asset))
+      .sort((a, b) => {
+        if (rank(a) !== rank(b)) return rank(a) - rank(b);
+        const d = BigInt(a.requirements.amount) - BigInt(b.requirements.amount);
+        return d < 0n ? -1 : d > 0n ? 1 : 0;
+      })[0] ?? null
+  );
+}
+
+function flowOf(accept: unknown): unknown {
+  const extra = (accept as { extra?: unknown } | null)?.extra;
+  return typeof extra === "object" && extra !== null
+    ? (extra as { paymentFlow?: unknown }).paymentFlow
+    : undefined;
 }
 
 const PAYMENT_ID = /^[A-Za-z0-9_-]{16,128}$/;
