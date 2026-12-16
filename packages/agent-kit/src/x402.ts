@@ -83,6 +83,12 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * `_controllers.<host>`). Default: this call's `fetch` and Node's resolver.
    */
   binding?: Partial<BindingDeps>;
+  /**
+   * The accounts this payer paid at `origin` on `network` before (TB.24c). Baret warns
+   * (`X402_PAYEE_CHANGED`) when the site now names another one; a managed key's own
+   * ledger replaces this list.
+   */
+  previousPayees?: (network: Caip2, origin: string) => Promise<readonly string[]>;
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -193,14 +199,17 @@ export async function payX402<Offer extends X402OfferLike>(
     throw e;
   }
   const auth = await wallet.x402.authorize(offer, now);
+  const origin = new URL(url).origin;
+  const previousPayees = await options.previousPayees?.(requirements.network as Caip2, origin);
   const verdict = await guardOf(options).evaluate({
     chain: wallet.chain,
     request: auth.request,
     account: wallet.account,
     payment: {
-      origin: new URL(url).origin,
+      origin,
       requirements,
       ...(options.history ? { spendHistory: [...options.history] } : {}),
+      ...(previousPayees?.length ? { previousPayees: previousPayees.slice(-100) } : {}),
     },
     ...rulesOf(options),
   });

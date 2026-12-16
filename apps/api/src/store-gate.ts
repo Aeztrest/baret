@@ -128,7 +128,10 @@ export class StoreGate {
     return Promise.resolve().then(() => this.inner().reputationOf(chain, address));
   }
 
-  ledgerView(keyId: string, payee: { chain: string; payTo: string }): Promise<LedgerView> {
+  ledgerView(
+    keyId: string,
+    payee: { chain: string; payTo: string; origin: string },
+  ): Promise<LedgerView> {
     return Promise.resolve().then(() => this.inner().ledgerView(keyId, payee));
   }
 

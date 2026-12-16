@@ -544,8 +544,14 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         const v = await deps.store.ledgerView(caller.id, {
           chain: payment.data.requirements.network,
           payTo: payment.data.requirements.payTo,
+          origin: new URL(payment.data.origin).origin,
         });
-        ledger = { status: "ok", spendHistory: v.spent, paidBefore: v.paidBefore };
+        ledger = {
+          status: "ok",
+          spendHistory: v.spent,
+          paidBefore: v.paidBefore,
+          originPayees: v.originPayees,
+        };
       } catch (err) {
         if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "x402 ledger not read");
         ledger = { status: "unavailable" };

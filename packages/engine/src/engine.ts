@@ -107,8 +107,13 @@ export function createEngine(options: EngineOptions): Engine {
       now,
     });
 
-    const drafts =
-      payment && ledger ? [...result.drafts, ...newPayee(policy, payment, ledger)] : result.drafts;
+    const changed = payment ? payeeChanged(policy, payment) : [];
+    const drafts = [
+      ...result.drafts,
+      ...changed,
+      // A changed payee is also a new one; it says more, so it stands alone.
+      ...(payment && ledger && changed.length === 0 ? newPayee(policy, payment, ledger) : []),
+    ];
     const sources = ledger
       ? [...result.sources, { name: "payment-ledger", status: ledger.status }]
       : result.sources;
@@ -150,10 +155,45 @@ export function createEngine(options: EngineOptions): Engine {
   return { analyze, signals, chains: options.chains };
 }
 
-/** The ledger's history replaces the caller's; an unreadable ledger leaves none (fail-closed). */
+/**
+ * The ledger's history and payees replace the caller's; an unreadable ledger leaves none
+ * (fail-closed for the caps; the new-payee warning covers the payee).
+ */
 function withLedgerHistory(payment: PaymentContext, ledger: PaymentLedger): PaymentContext {
-  const { spendHistory: _caller, ...rest } = payment;
-  return ledger.status === "ok" ? { ...rest, spendHistory: ledger.spendHistory } : rest;
+  const { spendHistory: _caller, previousPayees: _payees, ...rest } = payment;
+  return ledger.status === "ok"
+    ? { ...rest, spendHistory: ledger.spendHistory, previousPayees: ledger.originPayees }
+    : rest;
+}
+
+function pinnedFor(policy: GuardPolicy, payment: PaymentContext): boolean {
+  const { network, payTo } = payment.requirements;
+  const origin = new URL(payment.origin).origin;
+  return policy.core.x402.merchants
+    .filter((m) => new URL(m.origin).origin === origin)
+    .flatMap((m) => m.payTo.map(parseCaip10))
+    .some((a) => a?.chain === network && a.address.toLowerCase() === payTo.toLowerCase());
+}
+
+/**
+ * TB.24c: the payer paid this site at other accounts before and never at this one, and the
+ * owner did not pin it. Addresses compare lower-cased, as the ledger keeps them.
+ */
+function payeeChanged(policy: GuardPolicy, payment: PaymentContext): FindingDraft[] {
+  const previous = [...new Set((payment.previousPayees ?? []).map((p) => p.toLowerCase()))];
+  const payTo = payment.requirements.payTo;
+  if (previous.length === 0 || previous.includes(payTo.toLowerCase())) return [];
+  if (pinnedFor(policy, payment)) return [];
+  return [
+    {
+      code: "X402_PAYEE_CHANGED",
+      values: {
+        origin: new URL(payment.origin).origin,
+        recipient: payTo,
+        previous: previous.slice(0, 3).join(", ") + (previous.length > 3 ? ", …" : ""),
+      },
+    },
+  ];
 }
 
 /**
@@ -166,14 +206,9 @@ function newPayee(
   ledger: PaymentLedger,
 ): FindingDraft[] {
   if (ledger.status === "ok" && ledger.paidBefore) return [];
-  const { network, payTo } = payment.requirements;
+  if (pinnedFor(policy, payment)) return [];
   const origin = new URL(payment.origin).origin;
-  const pinned = policy.core.x402.merchants
-    .filter((m) => new URL(m.origin).origin === origin)
-    .flatMap((m) => m.payTo.map(parseCaip10))
-    .some((a) => a?.chain === network && a.address.toLowerCase() === payTo.toLowerCase());
-  if (pinned) return [];
-  return [{ code: "X402_NEW_PAYEE", values: { origin, recipient: payTo } }];
+  return [{ code: "X402_NEW_PAYEE", values: { origin, recipient: payment.requirements.payTo } }];
 }
 
 /** An unlimited approval the same request only needs part of: suggest the bounded amount. */

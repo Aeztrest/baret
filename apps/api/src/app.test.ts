@@ -396,11 +396,18 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
     const store = {
       ...keyStore,
       countCheck: async () => {},
-      ledgerView: async (_k: string, p: { chain: string; payTo: string }) => ({
+      ledgerView: async (_k: string, p: { chain: string; payTo: string; origin: string }) => ({
         spent: rows.map((r) => ({ asset: r.asset, amount: r.amount, timestamp: 1_799_999_000 })),
         paidBefore: rows.some(
           (r) => r.chain === p.chain && r.payTo.toLowerCase() === p.payTo.toLowerCase(),
         ),
+        originPayees: [
+          ...new Set(
+            rows
+              .filter((r) => r.chain === p.chain && r.origin === p.origin)
+              .map((r) => r.payTo.toLowerCase()),
+          ),
+        ],
       }),
       recordPayment: async (e: Entry) => {
         if (!rows.some((r) => r.paymentHash === e.paymentHash)) rows.push(e);
@@ -502,6 +509,53 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
     const { store } = ledgerStore();
     const res = await post(await start(undefined, [], store), paying({ policy }));
     expect(res.json().findings).toEqual([]);
+  });
+
+  describe("a site that changes where it is paid (TB.24c)", () => {
+    const OTHER = "0x00000000000000000000000000000000000000C3";
+    const to = (payTo: string, extra: Record<string, unknown> = {}) => {
+      const body = paying();
+      return {
+        ...body,
+        payment: {
+          ...body.payment,
+          ...extra,
+          requirements: { ...body.payment.requirements, payTo },
+        },
+      };
+    };
+    const codes = (r: { json(): { findings: { code: string }[] } }) =>
+      r.json().findings.map((f) => f.code);
+
+    it("warns when a managed key's site names another account than the one it was paid at", async () => {
+      const { store } = ledgerStore();
+      const a = await start(undefined, [], store);
+      await post(a, paying());
+      const res = await post(a, to(OTHER));
+      expect(res.json().decision).toBe("caution");
+      expect(codes(res)).toEqual(["X402_PAYEE_CHANGED"]);
+      expect(res.json().findings[0].values).toMatchObject({
+        origin: "https://shop.example",
+        recipient: OTHER,
+        previous: PAYEE.toLowerCase(),
+      });
+    });
+
+    it("does not let the agent's own list hide the change from Baret's ledger", async () => {
+      const { store } = ledgerStore();
+      const a = await start(undefined, [], store);
+      await post(a, paying());
+      const res = await post(a, to(OTHER, { previousPayees: [OTHER] }));
+      expect(codes(res)).toEqual(["X402_PAYEE_CHANGED"]);
+    });
+
+    it("reads the caller's list for a key without Baret's ledger", async () => {
+      const a = await start(undefined, ["k1"]);
+      const changed = await post(a, to(OTHER, { previousPayees: [PAYEE] }), "k1");
+      expect(codes(changed)).toEqual(["X402_PAYEE_CHANGED"]);
+      const same = await post(a, to(OTHER, { previousPayees: [OTHER.toLowerCase()] }), "k1");
+      expect(codes(same)).toEqual([]);
+    });
   });
 
   it("leaves owner keys stateless, with the caller's history", async () => {

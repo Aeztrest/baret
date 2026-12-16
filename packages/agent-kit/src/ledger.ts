@@ -23,7 +23,15 @@ export interface LedgerRecord extends SpendRecord {
 interface LedgerFile {
   version: 1;
   accounts: Record<string, LedgerRecord[]>;
+  /**
+   * Whom each account paid at each site, by `<network> <origin>` (TB.24c). Kept beyond the
+   * day the caps read: a payee change months later is still a change.
+   */
+  payees?: Record<string, Record<string, string[]>>;
 }
+
+/** The most payees kept per site, newest last. */
+const PAYEES_PER_SITE = 100;
 
 export function defaultLedgerPath(env: NodeJS.ProcessEnv): string {
   return env.BARET_SPEND_LEDGER ?? join(homedir(), ".baret", "spend.json");
@@ -76,6 +84,23 @@ export class SpendLedger {
     );
   }
 
+  /** The accounts `account` paid at `origin` on `network` before. */
+  async payees(account: string, network: string, origin: string): Promise<string[]> {
+    const file = await this.read();
+    return file.payees?.[account]?.[`${network} ${origin}`] ?? [];
+  }
+
+  /** Remembers that `account` paid `payTo` at `origin` on `network`. */
+  async addPayee(account: string, network: string, origin: string, payTo: string): Promise<void> {
+    const file = await this.read();
+    const sites = (file.payees ??= {})[account] ?? {};
+    const key = `${network} ${origin}`;
+    const known = (sites[key] ?? []).filter((p) => p.toLowerCase() !== payTo.toLowerCase());
+    sites[key] = [...known, payTo].slice(-PAYEES_PER_SITE);
+    file.payees[account] = sites;
+    await this.write(file);
+  }
+
   private async update(
     account: string,
     change: (rows: LedgerRecord[]) => LedgerRecord[],
@@ -85,6 +110,10 @@ export class SpendLedger {
     // Older than a day no cap reads it.
     const rows = change(file.accounts[account] ?? []).filter((r) => r.timestamp > now - DAY);
     file.accounts[account] = rows;
+    await this.write(file);
+  }
+
+  private async write(file: LedgerFile): Promise<void> {
     await mkdir(dirname(this.path), { recursive: true, mode: 0o700 });
     const tmp = `${this.path}.${process.pid}.tmp`;
     await writeFile(tmp, `${JSON.stringify(file, null, 2)}\n`, { mode: 0o600 });
@@ -116,6 +145,19 @@ export class SpendLedger {
         );
       if (!ok) throw new Error(`${this.path} holds a record that is not a payment`);
     }
+    const payees = file.payees ?? {};
+    const sitesOk =
+      typeof payees === "object" &&
+      payees !== null &&
+      Object.values(payees).every(
+        (sites) =>
+          typeof sites === "object" &&
+          sites !== null &&
+          Object.values(sites).every(
+            (list) => Array.isArray(list) && list.every((p) => typeof p === "string"),
+          ),
+      );
+    if (!sitesOk) throw new Error(`${this.path} holds a payee list that is not one`);
     return file as LedgerFile;
   }
 }
