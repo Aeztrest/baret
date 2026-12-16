@@ -14,7 +14,7 @@ import {
   type Verdict,
 } from "@baret/guard";
 import { FAMILIES, UsageError, wholeNumber } from "./families.js";
-import { defaultLedgerPath, SpendLedger } from "./ledger.js";
+import { defaultLedgerPath, type LedgerRecord, SpendLedger } from "./ledger.js";
 import {
   AgentWallet,
   GuardBlockedError,
@@ -34,8 +34,10 @@ Commands:
   baret analyze <call>                            Baret's answer on a call; nothing signed
   baret submit  <call>                            check, then sign and send when cleared
   baret pay <payment>                             pay through the agent's spend limit
-  baret x402 <url> [--max <base units>]           pay an HTTP 402 (x402 v1 or v2) when
-                                                  Baret clears it
+  baret x402 <url> [--max <base units>] [--payment-id <id>]
+                                                  pay an HTTP 402 (x402 v1 or v2) when
+                                                  Baret clears it; to retry a payment,
+                                                  give the paymentId it printed
   baret policy list                               the policy templates
 
   <call>     EVM:     --to <addr> [--data 0x..] [--value <base units>]
@@ -111,6 +113,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       token: { type: "string" },
       xdr: { type: "string" },
       max: { type: "string" },
+      "payment-id": { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -149,22 +152,25 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         const ledger = new SpendLedger(defaultLedgerPath(env));
         const now = Math.floor(Date.now() / 1000);
         const history = await ledger.history(wallet.account, now);
-        let counted: Parameters<SpendLedger["add"]>[1] | null = null;
+        let counted: LedgerRecord | null = null;
         const result = await payX402(sub, {
           wallet,
           ...check,
           history,
           now: () => now,
-          beforeSend: async (spend) => {
-            await ledger.add(wallet.account, spend);
-            counted = spend;
+          beforeSend: async (spend, paymentId) => {
+            const record = { ...spend, paymentId };
+            // A retry of a payment already counted adds nothing, and is not taken back.
+            if (await ledger.add(wallet.account, record)) counted = record;
           },
+          ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.max !== undefined ? { maxAmount: wholeNumber(values.max, "max") } : {}),
         });
         if (counted && !result.spend) await ledger.remove(wallet.account, counted);
         out({
           status: result.response.status,
           paid: result.spend,
+          paymentId: result.paymentId,
           receipt: result.receipt,
           decision: result.verdict?.decision ?? null,
         });

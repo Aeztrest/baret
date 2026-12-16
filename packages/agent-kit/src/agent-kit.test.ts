@@ -394,6 +394,75 @@ describe("payX402: after the payment", () => {
   });
 });
 
+describe("payX402: payment-identifier", () => {
+  const entry = { scheme: "exact", network: CHAIN, amount: "250000", payTo: PAY_TO, asset: USDC };
+  const offered = {
+    "payment-identifier": {
+      info: { required: false },
+      schema: { type: "object", properties: { id: { type: "string" } } },
+    },
+    other: { info: { x: 1 } },
+  };
+
+  function run(extensions: unknown, more: Record<string, unknown> = {}, status = 200) {
+    const sent: Record<string, unknown>[] = [];
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const header = new Headers(init?.headers).get("payment-signature");
+      if (header) {
+        sent.push(JSON.parse(Buffer.from(header, "base64").toString("utf8")));
+        return new Response("ok", { status });
+      }
+      const required = { x402Version: 2, accepts: [entry], ...(extensions ? { extensions } : {}) };
+      const h = Buffer.from(JSON.stringify(required)).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const result = payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+      ...more,
+    });
+    return { result, sent };
+  }
+
+  it("sends a fresh id when the seller offers the extension, keeping the rest as sent", async () => {
+    const { result, sent } = run(offered);
+    const r = await result;
+    expect(r.paymentId).toMatch(/^pay_[0-9a-f]{32}$/);
+    expect(sent[0]?.extensions).toEqual({
+      "payment-identifier": {
+        info: { required: false, id: r.paymentId },
+        schema: offered["payment-identifier"].schema,
+      },
+      other: { info: { x: 1 } },
+    });
+  });
+
+  it("reuses the id it is given, for a retry", async () => {
+    const id = "pay_0123456789abcdef0123";
+    const { result, sent } = run(offered, { paymentId: id });
+    expect((await result).paymentId).toBe(id);
+    expect(sent[0]?.extensions).toMatchObject({ "payment-identifier": { info: { id } } });
+  });
+
+  it("adds nothing for a seller that does not offer it", async () => {
+    const { result, sent } = run(undefined);
+    await result;
+    expect(sent[0]).not.toHaveProperty("extensions");
+  });
+
+  it("refuses a malformed id before anything is signed", async () => {
+    const { result, sent } = run(offered, { paymentId: "short" });
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("does not count a payment the seller refused as a reused id (409)", async () => {
+    expect((await run(offered, {}, 409).result).spend).toBeNull();
+  });
+});
+
 describe("SpendLedger", () => {
   const dir = mkdtempSync(join(tmpdir(), "baret-ledger-"));
   const A = `${CHAIN}:${signer.address}`;
@@ -414,6 +483,14 @@ describe("SpendLedger", () => {
     await ledger.remove(A, rec(NOW, "3"));
     expect((await ledger.history(A, NOW)).map((r) => r.amount)).toEqual(["2"]);
     expect(statSync(join(dir, "a", "spend.json")).mode & 0o077).toBe(0);
+  });
+
+  it("counts a retried payment once, and gives Baret only the payment fields", async () => {
+    const ledger = new SpendLedger(join(dir, "b", "spend.json"));
+    const paid = { ...rec(NOW, "5"), paymentId: "pay_aaaaaaaaaaaaaaaa" };
+    expect(await ledger.add(A, paid)).toBe(true);
+    expect(await ledger.add(A, { ...paid, timestamp: NOW + 30 })).toBe(false);
+    expect(await ledger.history(A, NOW + 30)).toEqual([rec(NOW, "5")]);
   });
 
   it("refuses a file it cannot read instead of counting from zero", async () => {

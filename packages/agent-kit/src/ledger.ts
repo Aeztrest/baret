@@ -15,9 +15,14 @@ import type { SpendRecord } from "@baret/guard";
 
 const DAY = 86_400;
 
+/** A payment as the ledger keeps it: with its `payment-identifier`, when it has one. */
+export interface LedgerRecord extends SpendRecord {
+  paymentId?: string;
+}
+
 interface LedgerFile {
   version: 1;
-  accounts: Record<string, SpendRecord[]>;
+  accounts: Record<string, LedgerRecord[]>;
 }
 
 export function defaultLedgerPath(env: NodeJS.ProcessEnv): string {
@@ -27,18 +32,34 @@ export function defaultLedgerPath(env: NodeJS.ProcessEnv): string {
 export class SpendLedger {
   constructor(readonly path: string) {}
 
-  /** The account's payments of the 24 hours before `now`. */
+  /** The account's payments of the 24 hours before `now`, as Baret reads them. */
   async history(account: string, now: number): Promise<SpendRecord[]> {
     const file = await this.read();
-    return (file.accounts[account] ?? []).filter((r) => r.timestamp > now - DAY);
+    return (file.accounts[account] ?? [])
+      .filter((r) => r.timestamp > now - DAY)
+      .map(({ asset, amount, timestamp }) => ({ asset, amount, timestamp }));
   }
 
-  async add(account: string, record: SpendRecord): Promise<void> {
-    await this.update(account, (rows) => [...rows, record], record.timestamp);
+  /**
+   * Counts a payment. A retry with the id of a payment already counted is the same
+   * payment: it is not counted twice. Returns whether it was added.
+   */
+  async add(account: string, record: LedgerRecord): Promise<boolean> {
+    let added = false;
+    await this.update(
+      account,
+      (rows) => {
+        if (record.paymentId && rows.some((r) => r.paymentId === record.paymentId)) return rows;
+        added = true;
+        return [...rows, record];
+      },
+      record.timestamp,
+    );
+    return added;
   }
 
   /** Takes back one record added for a payment the server refused. */
-  async remove(account: string, record: SpendRecord): Promise<void> {
+  async remove(account: string, record: LedgerRecord): Promise<void> {
     await this.update(
       account,
       (rows) => {
@@ -46,7 +67,8 @@ export class SpendLedger {
           (r) =>
             r.asset === record.asset &&
             r.amount === record.amount &&
-            r.timestamp === record.timestamp,
+            r.timestamp === record.timestamp &&
+            r.paymentId === record.paymentId,
         );
         return i < 0 ? rows : [...rows.slice(0, i), ...rows.slice(i + 1)];
       },
@@ -56,7 +78,7 @@ export class SpendLedger {
 
   private async update(
     account: string,
-    change: (rows: SpendRecord[]) => SpendRecord[],
+    change: (rows: LedgerRecord[]) => LedgerRecord[],
     now: number,
   ): Promise<void> {
     const file = await this.read();
@@ -89,7 +111,8 @@ export class SpendLedger {
             typeof r?.asset === "string" &&
             typeof r.amount === "string" &&
             /^\d+$/.test(r.amount) &&
-            Number.isInteger(r.timestamp),
+            Number.isInteger(r.timestamp) &&
+            (r.paymentId === undefined || typeof r.paymentId === "string"),
         );
       if (!ok) throw new Error(`${this.path} holds a record that is not a payment`);
     }
