@@ -14,7 +14,7 @@ const agent = new AgentWallet({
     signer: localSigner(process.env.BARET_AGENT_PRIVATE_KEY as `0x${string}`),
     rpcUrl: "https://testnet-rpc.monad.xyz",
   }),
-  baretUrl: "https://baret-api-staging.onrender.com",
+  baretUrl: "https://api.usebaret.com",
   rules: { policyTemplate: "balanced" },
 });
 

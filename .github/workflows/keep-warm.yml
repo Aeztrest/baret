@@ -29,7 +29,7 @@ jobs:
         run: echo "open=$([ "$(date -u +%Y%m%d)" -le 20261130 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: GET /health
         if: steps.window.outputs.open == 'true' || github.event_name == 'workflow_dispatch'
-        run: curl -fsS --max-time 120 https://baret-api-staging.onrender.com/health -o /dev/null -w "%{http_code} in %{time_total}s\n" || true
+        run: curl -fsS --max-time 120 https://api.usebaret.com/health -o /dev/null -w "%{http_code} in %{time_total}s\n" || true
       - name: Check for the Agent Market token
         id: market
         env:
