@@ -14,6 +14,7 @@ import {
   type xdr,
 } from "@stellar/stellar-sdk";
 import { PASSPHRASES } from "../engine/decode.js";
+import { type ContractEvent, tokenEvent } from "../engine/soroban.js";
 import {
   AUTH_VALID_LEDGERS,
   MAX_INCLUSION_BID,
@@ -124,6 +125,80 @@ export function stellarX402Offer(
   return null;
 }
 
+/** What the chain says about a seller's settlement transaction (agent-kit's SettlementCheck). */
+export type StellarSettlementCheck =
+  | { status: "confirmed"; amount: string }
+  | { status: "pending" }
+  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "unavailable"; reason: string };
+
+/** The part of the RPC the settlement check reads. */
+export interface SettlementRpc {
+  getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse>;
+}
+
+/**
+ * Reads an x402 settlement on Stellar (TB.24d-1): the transaction the seller's receipt
+ * names must have succeeded and its `transfer` events on the asset's contract, from the
+ * payer to `payTo`, must sum to exactly the amount. Never throws.
+ */
+export async function stellarSettlement(
+  server: SettlementRpc,
+  payer: string,
+  accept: { asset: string; payTo: string; amount: string },
+  transaction: string,
+): Promise<StellarSettlementCheck> {
+  if (!/^[0-9a-fA-F]{64}$/.test(transaction)) {
+    return { status: "mismatch", reason: "the receipt names no transaction hash" };
+  }
+  let res: rpc.Api.GetTransactionResponse;
+  try {
+    res = await server.getTransaction(transaction.toLowerCase());
+  } catch (err) {
+    return { status: "unavailable", reason: (err as Error).message.slice(0, 200) };
+  }
+  if (res.status === rpc.Api.GetTransactionStatus.NOT_FOUND) return { status: "pending" };
+  if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) {
+    return { status: "mismatch", reason: "the transaction failed" };
+  }
+  const events: ContractEvent[] = [];
+  for (const ev of res.events.contractEventsXdr.flat()) {
+    if (!ev.contractId || ev.body.type !== "v0") continue;
+    events.push({
+      contract: StrKey.encodeContract(Buffer.from(ev.contractId.value)),
+      topics: [...ev.body.v0.topics],
+      data: ev.body.v0.data,
+    });
+  }
+  return settledBy(events, payer, accept);
+}
+
+/** The sum of the asset's transfers from the payer to `payTo` in `events`, judged. */
+export function settledBy(
+  events: readonly ContractEvent[],
+  payer: string,
+  accept: { asset: string; payTo: string; amount: string },
+): StellarSettlementCheck {
+  let paid = 0n;
+  for (const e of events) {
+    const t = tokenEvent(e);
+    if (t?.kind !== "transfer" || t.contract !== accept.asset) continue;
+    if (t.from === payer && t.to === accept.payTo) paid += t.amount;
+  }
+  const amount = paid.toString();
+  if (paid === 0n) {
+    return { status: "mismatch", reason: "the transaction moved nothing from the payer to payTo" };
+  }
+  if (paid !== BigInt(accept.amount)) {
+    return {
+      status: "mismatch",
+      reason: `the transaction moved ${amount}, not ${accept.amount}`,
+      amount,
+    };
+  }
+  return { status: "confirmed", amount };
+}
+
 export function stellarWallet(o: StellarWalletOptions) {
   const known = PASSPHRASES[o.chain];
   if (!known) throw new Error(`${o.chain} is not a Stellar network`);
@@ -227,6 +302,8 @@ export function stellarWallet(o: StellarWalletOptions) {
     },
     x402: {
       offer: (accepts: readonly unknown[]) => stellarX402Offer(o.chain, accepts),
+      settled: (offer: StellarX402Offer, transaction: string) =>
+        stellarSettlement(net.server, address, offer.accept, transaction),
       async authorize(offer: StellarX402Offer, _now: number) {
         if (o.smartWallet === undefined) {
           // The facilitator takes only address credentials; a payment out of the
