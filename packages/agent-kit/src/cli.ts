@@ -179,6 +179,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           receipt: result.receipt,
           signedOffer: result.signedOffer,
           signedReceipt: result.signedReceipt,
+          settlement: result.settlement,
           decision: result.verdict?.decision ?? null,
         });
         return result.response.ok ? EXIT.cleared : EXIT.error;

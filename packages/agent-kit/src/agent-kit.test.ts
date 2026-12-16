@@ -631,6 +631,34 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
     });
   });
 
+  it("reads the receipt's transaction on chain (TB.24d)", async () => {
+    const { client } = fakeClient();
+    const seen: string[] = [];
+    client.receipt = async (hash) => {
+      seen.push(hash);
+      return { status: "success", logs: [] };
+    };
+    const r = await run(
+      null,
+      { success: true, transaction: `0x${"cd".repeat(32)}` },
+      {
+        wallet: evmWallet({ chain: CHAIN, signer, client }),
+      },
+    ).result;
+    expect(seen).toEqual([`0x${"cd".repeat(32)}`]);
+    expect(r.settlement).toMatchObject({ status: "mismatch" });
+    expect(r.spend).not.toBeNull();
+    const off = await run(
+      null,
+      { success: true, transaction: `0x${"cd".repeat(32)}` },
+      {
+        wallet: evmWallet({ chain: CHAIN, signer, client }),
+        checkSettlement: false,
+      },
+    ).result;
+    expect(off.settlement).toBeNull();
+  });
+
   it("reports, without throwing, a receipt for another payer", async () => {
     const settle = {
       success: true,
