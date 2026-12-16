@@ -3,6 +3,7 @@ import {
   evmWallet,
   localSigner,
   paymentGuardPay,
+  permit2Approval,
   type X402Offer,
 } from "@baret/chain-evm/wallet";
 import {
@@ -40,6 +41,14 @@ export interface FamilyCli {
   call(flags: CallFlags): unknown;
   /** The family's spend-limit payment, as a call made by `wallet`. */
   pay(flags: PayFlags, wallet: AnyWallet): unknown;
+  /**
+   * The bounded token approval x402 `upto` needs (EVM: to Permit2), with the allowance
+   * Baret should see for it; absent where the family has none.
+   */
+  permit2Approve?(
+    flags: PayFlags,
+    chain: ChainConfig,
+  ): { call: unknown; spender: string; asset: string; amount: bigint };
 }
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
@@ -72,6 +81,15 @@ const evm: FamilyCli = {
     });
     // The CLI hands calls and offers back to the same wallet that made them.
     return wallet as unknown as ChainWallet<unknown> & X402Wallet<never>;
+  },
+  permit2Approve(flags, chain) {
+    const token = evmAddress(flags.token, "token");
+    const amount = wholeNumber(flags.amount, "amount");
+    try {
+      return { ...permit2Approval(chain.id, token, amount), amount };
+    } catch (err) {
+      throw new UsageError((err as Error).message);
+    }
   },
   call(flags): EvmCall {
     if (flags.data !== undefined && !HEX.test(flags.data)) {

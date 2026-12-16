@@ -7,6 +7,7 @@ import {
   evmWallet,
   localSigner,
   offerReceiptTypedData,
+  permit2Approval,
 } from "@baret/chain-evm/wallet";
 import {
   type AnalyzeRequest,
@@ -17,6 +18,7 @@ import {
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { recoverTypedDataAddress } from "viem";
 import { describe, expect, it, vi } from "vitest";
+import { approvalMismatch } from "./approval.js";
 import { main } from "./cli.js";
 import { SpendLedger } from "./ledger.js";
 import {
@@ -918,6 +920,78 @@ describe("SpendLedger", () => {
     await expect(new SpendLedger(path).history(A, NOW)).rejects.toThrow();
     writeFileSync(path, JSON.stringify({ version: 1, accounts: { [A]: [{ amount: "x" }] } }));
     await expect(new SpendLedger(path).history(A, NOW)).rejects.toThrow(/not a payment/);
+  });
+});
+
+describe("the Permit2 approval for x402 upto (TB.24e-1)", () => {
+  const AMOUNT = 5_000_000n;
+  const approval = permit2Approval(CHAIN, USDC, AMOUNT);
+  const expected = { ...approval, amount: AMOUNT };
+  const allowance = (over: Record<string, unknown> = {}) => ({
+    owner: `${CHAIN}:${signer.address}`,
+    spender: approval.spender,
+    asset: { id: approval.asset, kind: "fungible" as const, symbol: "USDC", decimals: 6 },
+    amount: AMOUNT.toString(),
+    unlimited: false,
+    scope: "token" as const,
+    via: "transaction" as const,
+    expiresAt: null,
+    ...over,
+  });
+  const granted = {
+    code: "APPROVAL_GRANTED" as const,
+    severity: "low" as const,
+    values: {},
+    blocking: false,
+  };
+  const caution = (allowances: unknown[], findings: unknown[] = [granted]) =>
+    verdict({ decision: "caution", findings, allowances } as Partial<Verdict>);
+
+  it("approves the token to Permit2 for a bounded amount, never unlimited", () => {
+    expect(approval.call.to).toBe(USDC);
+    expect(approval.call.data?.slice(0, 10)).toBe("0x095ea7b3");
+    expect(approval.spender.toLowerCase()).toBe(
+      `${CHAIN}:0x000000000022d473030f116ddee9f6b43ac78ba3`,
+    );
+    expect(() => permit2Approval(CHAIN, USDC, 2n ** 96n)).toThrow(/bounded/);
+  });
+
+  it("accepts a Caution only when Baret saw exactly this approval", () => {
+    expect(approvalMismatch(caution([allowance()]), expected)).toBeNull();
+    expect(approvalMismatch(verdict(), expected)).toBeNull();
+    expect(approvalMismatch(caution([allowance({ amount: "6000000" })]), expected)).toMatch(
+      /6000000/,
+    );
+    expect(approvalMismatch(caution([allowance({ unlimited: true })]), expected)).toMatch(
+      /unlimited/,
+    );
+    expect(approvalMismatch(caution([allowance({ spender: `${CHAIN}:${TO}` })]), expected)).toMatch(
+      /is to/,
+    );
+    expect(approvalMismatch(caution([allowance(), allowance()]), expected)).toMatch(/exactly one/);
+    expect(
+      approvalMismatch(
+        caution([allowance()], [granted, { ...granted, code: "REPUTATION_FRESH_ACCOUNT" }]),
+        expected,
+      ),
+    ).toMatch(/REPUTATION_FRESH_ACCOUNT/);
+  });
+
+  it("the CLI refuses a missing or unlimited amount, and a chain without it", async () => {
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const env = { BARET_AGENT_PRIVATE_KEY: KEY };
+    expect(await main(["approve-permit2", "--token", USDC], env)).toBe(2);
+    expect(
+      await main(["approve-permit2", "--token", USDC, "--amount", (2n ** 96n).toString()], env),
+    ).toBe(2);
+    expect(
+      await main(["approve-permit2", "--token", USDC, "--amount", "1"], {
+        BARET_CHAIN: "stellar:testnet",
+        BARET_AGENT_PRIVATE_KEY: Keypair.random().secret(),
+      }),
+    ).toBe(2);
+    expect(err.mock.calls.flat().join(" ")).toMatch(/whole number[\s\S]*bounded[\s\S]*no Permit2/);
+    err.mockRestore();
   });
 });
 
