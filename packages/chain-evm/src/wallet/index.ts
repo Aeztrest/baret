@@ -523,6 +523,39 @@ export async function offerReceiptSigner(
 // PaymentGuard: the on-chain spend limit (contracts/evm).
 
 /** The part of PaymentGuard an agent calls. */
+const APPROVE_ABI = parseAbi(["function approve(address spender, uint256 amount) returns (bool)"]);
+
+/** At or above this an allowance is unlimited for Baret (the engine's threshold): never asked here. */
+const UNLIMITED = 2n ** 96n;
+
+/**
+ * The one-time ERC-20 approval x402 `upto` needs (TB.24e-1): `token` lets the chain's
+ * Permit2 move at most `amount`. Bounded on purpose: an unlimited approval is refused.
+ * Returns the call and the allowance Baret should report for it.
+ */
+export function permit2Approval(
+  chain: Caip2,
+  token: string,
+  amount: bigint,
+): { call: EvmCall; spender: string; asset: Caip19 } {
+  const contracts = uptoContracts(chain);
+  if (!contracts) throw new Error(`no Permit2 in the chain file of ${chain}`);
+  if (!isAddress(token)) throw new Error("the token is not a 0x address");
+  if (amount < 0n || amount >= UNLIMITED) throw new Error("the approval must be a bounded amount");
+  return {
+    call: {
+      to: getAddress(token),
+      data: encodeFunctionData({
+        abi: APPROVE_ABI,
+        functionName: "approve",
+        args: [contracts.permit2, amount],
+      }),
+    },
+    spender: `${chain}:${contracts.permit2}`,
+    asset: `${chain}/erc20:${getAddress(token)}`,
+  };
+}
+
 export const PAYMENT_GUARD_ABI = parseAbi([
   "function pay(address merchant, uint256 amount, bytes32 ref)",
   "function available(address merchant) view returns (uint256)",

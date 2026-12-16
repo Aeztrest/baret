@@ -13,6 +13,7 @@ import {
   type PolicyTemplateName,
   type Verdict,
 } from "@baret/guard";
+import { onlyThisApproval } from "./approval.js";
 import { FAMILIES, UsageError, wholeNumber } from "./families.js";
 import { defaultLedgerPath, type LedgerRecord, SpendLedger } from "./ledger.js";
 import {
@@ -38,6 +39,10 @@ Commands:
                                                   pay an HTTP 402 (x402 v1 or v2) when
                                                   Baret clears it; to retry a payment,
                                                   give the paymentId it printed
+  baret approve-permit2 --token <addr> --amount <base units>
+                                                  EVM: let Permit2 move at most this much
+                                                  of the token, once, for x402 upto; signed
+                                                  only if Baret sees exactly that approval
   baret policy list                               the policy templates
 
   <call>     EVM:     --to <addr> [--data 0x..] [--value <base units>]
@@ -127,7 +132,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       out(POLICY_TEMPLATE_NAMES);
       return EXIT.cleared;
     }
-    const { family, wallet, check } = setup(env);
+    const { chain, family, wallet, check } = setup(env);
     const agent = new AgentWallet({ wallet, ...check });
     switch (command) {
       case "address":
@@ -145,6 +150,22 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           : family.pay(values, wallet));
         const { hash, verdict } = await agent.guardedSubmit(call);
         out({ hash, decision: verdict.decision, findings: verdict.findings });
+        return EXIT.cleared;
+      }
+      case "approve-permit2": {
+        if (!family.permit2Approve) {
+          throw new UsageError(`${wallet.chain}: x402 upto needs no Permit2 approval here`);
+        }
+        const approval = family.permit2Approve(values, chain);
+        // An approval is a Caution; this one is signed only if Baret saw exactly it.
+        const approver = new AgentWallet({
+          wallet,
+          ...check,
+          allowCaution: true,
+          reviewer: onlyThisApproval(approval),
+        });
+        const { hash, verdict } = await approver.guardedSubmit(approval.call);
+        out({ hash, decision: verdict.decision, allowances: verdict.allowances });
         return EXIT.cleared;
       }
       case "x402": {
