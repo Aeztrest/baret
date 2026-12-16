@@ -631,6 +631,34 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
     });
   });
 
+  it("reads the receipt's transaction on chain (TB.24d)", async () => {
+    const { client } = fakeClient();
+    const seen: string[] = [];
+    client.receipt = async (hash) => {
+      seen.push(hash);
+      return { status: "success", logs: [] };
+    };
+    const r = await run(
+      null,
+      { success: true, transaction: `0x${"cd".repeat(32)}` },
+      {
+        wallet: evmWallet({ chain: CHAIN, signer, client }),
+      },
+    ).result;
+    expect(seen).toEqual([`0x${"cd".repeat(32)}`]);
+    expect(r.settlement).toMatchObject({ status: "mismatch" });
+    expect(r.spend).not.toBeNull();
+    const off = await run(
+      null,
+      { success: true, transaction: `0x${"cd".repeat(32)}` },
+      {
+        wallet: evmWallet({ chain: CHAIN, signer, client }),
+        checkSettlement: false,
+      },
+    ).result;
+    expect(off.settlement).toBeNull();
+  });
+
   it("reports, without throwing, a receipt for another payer", async () => {
     const settle = {
       success: true,
@@ -639,6 +667,77 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
     const r = await run(null, settle).result;
     expect(r.signedReceipt).toMatchObject({ status: "invalid" });
     expect(r.spend).not.toBeNull();
+  });
+});
+
+describe("payX402: upto (TB.24e)", () => {
+  const FACILITATOR = "0x3333333333333333333333333333333333333333";
+  const upto = {
+    scheme: "upto",
+    network: CHAIN,
+    amount: "500000",
+    payTo: PAY_TO,
+    asset: USDC,
+    maxTimeoutSeconds: 60,
+    extra: { facilitatorAddress: FACILITATOR },
+  };
+
+  function run(settle: Record<string, unknown> | null, more: Record<string, unknown> = {}) {
+    const sent: Record<string, unknown>[] = [];
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const header = new Headers(init?.headers).get("payment-signature");
+      if (header) {
+        sent.push(JSON.parse(Buffer.from(header, "base64").toString("utf8")));
+        const headers: Record<string, string> = {};
+        if (settle)
+          headers["payment-response"] = Buffer.from(JSON.stringify(settle)).toString("base64");
+        return new Response("ok", { status: 200, headers });
+      }
+      const h = Buffer.from(JSON.stringify({ x402Version: 2, accepts: [upto] })).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const result = payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+      checkSettlement: false,
+      ...more,
+    });
+    return { result, sent };
+  }
+
+  it("does not sign a ceiling the caller did not bound", async () => {
+    const { result, sent } = run(null);
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("refuses a ceiling above the caller's bound", async () => {
+    await expect(run(null, { maxAmount: 499_999n }).result).rejects.toBeInstanceOf(X402Error);
+  });
+
+  it("signs the ceiling through Permit2 and counts what the seller charged", async () => {
+    const { result, sent } = run(
+      { success: true, transaction: "0xabc", amount: "120000" },
+      {
+        maxAmount: 500_000n,
+      },
+    );
+    const r = await result;
+    expect(r.requirements?.scheme).toBe("upto");
+    expect(sent[0]?.payload).toMatchObject({
+      permit2Authorization: { from: signer.address, permitted: { amount: "500000" } },
+    });
+    expect(r.spend?.amount).toBe("120000");
+  });
+
+  it("counts the ceiling when the seller says nothing, or claims more than it", async () => {
+    expect((await run({ success: true }, { maxAmount: 500_000n }).result).spend?.amount).toBe(
+      "500000",
+    );
+    const over = run({ success: true, amount: "900000" }, { maxAmount: 500_000n });
+    expect((await over.result).spend?.amount).toBe("500000");
   });
 });
 

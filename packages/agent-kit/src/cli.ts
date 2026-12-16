@@ -167,7 +167,14 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.max !== undefined ? { maxAmount: wholeNumber(values.max, "max") } : {}),
         });
-        if (counted && !result.spend) await ledger.remove(wallet.account, counted);
+        // Set inside beforeSend, which TypeScript does not follow.
+        const before = counted as LedgerRecord | null;
+        if (before && !result.spend) await ledger.remove(wallet.account, before);
+        if (before && result.spend && result.spend.amount !== before.amount) {
+          // upto: the ceiling was counted; the charge replaces it.
+          await ledger.remove(wallet.account, before);
+          await ledger.add(wallet.account, { ...before, amount: result.spend.amount });
+        }
         if (result.spend && result.requirements) {
           const { network, payTo } = result.requirements;
           await ledger.addPayee(wallet.account, network, new URL(sub).origin, payTo);
@@ -179,6 +186,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           receipt: result.receipt,
           signedOffer: result.signedOffer,
           signedReceipt: result.signedReceipt,
+          settlement: result.settlement,
           decision: result.verdict?.decision ?? null,
         });
         return result.response.ok ? EXIT.cleared : EXIT.error;
