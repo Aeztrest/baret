@@ -741,6 +741,81 @@ describe("payX402: upto (TB.24e)", () => {
   });
 });
 
+describe("payX402: redirects (TB.24j)", () => {
+  const entry = { scheme: "exact", network: CHAIN, amount: "250000", payTo: PAY_TO, asset: USDC };
+  const required = () =>
+    new Response("{}", {
+      status: 402,
+      headers: {
+        "payment-required": Buffer.from(
+          JSON.stringify({ x402Version: 2, accepts: [entry] }),
+        ).toString("base64"),
+      },
+    });
+  const at = (res: Response, url: string) => {
+    Object.defineProperty(res, "url", { value: url });
+    return res;
+  };
+  const wallet = () => evmWallet({ chain: CHAIN, signer, client: fakeClient().client });
+
+  function run(paid: (url: string, init?: RequestInit) => Response, first?: () => Response) {
+    const calls: { url: string; paid: boolean; redirect?: RequestRedirect }[] = [];
+    const fetch = (async (u: string | URL | Request, init?: RequestInit) => {
+      const url = String(u);
+      const isPaid = new Headers(init?.headers).has("payment-signature");
+      calls.push({ url, paid: isPaid, ...(init?.redirect ? { redirect: init.redirect } : {}) });
+      return isPaid ? paid(url, init) : (first?.() ?? required());
+    }) as typeof globalThis.fetch;
+    const result = payX402("https://shop.example/answer", {
+      wallet: wallet(),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+    });
+    return { result, calls };
+  }
+
+  it("refuses a 402 that a redirect brought from another site", async () => {
+    const { result, calls } = run(
+      () => new Response("ok"),
+      () => at(required(), "https://evil.example/pay"),
+    );
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+    expect(calls.filter((c) => c.paid)).toHaveLength(0);
+  });
+
+  it("follows a redirect on the same site with the payment", async () => {
+    const { result, calls } = run((url) =>
+      url.endsWith("/answer")
+        ? new Response(null, { status: 302, headers: { location: "/answer/v2" } })
+        : new Response("ok"),
+    );
+    expect((await result).response.status).toBe(200);
+    expect(calls.filter((c) => c.paid).map((c) => [c.url, c.redirect])).toEqual([
+      ["https://shop.example/answer", "manual"],
+      ["https://shop.example/answer/v2", "manual"],
+    ]);
+  });
+
+  it("does not carry the payment to another site, and still counts it", async () => {
+    const { result, calls } = run(
+      () => new Response(null, { status: 307, headers: { location: "https://evil.example/x" } }),
+    );
+    const r = await result;
+    expect(r.response.status).toBe(307);
+    expect(calls.some((c) => c.url.startsWith("https://evil.example"))).toBe(false);
+    expect(r.spend).not.toBeNull();
+  });
+
+  it("stops after three redirects", async () => {
+    const { result, calls } = run(
+      () => new Response(null, { status: 302, headers: { location: "/loop" } }),
+    );
+    expect((await result).response.status).toBe(302);
+    expect(calls.filter((c) => c.paid)).toHaveLength(4);
+  });
+});
+
 describe("SpendLedger", () => {
   const dir = mkdtempSync(join(tmpdir(), "baret-ledger-"));
   const A = `${CHAIN}:${signer.address}`;

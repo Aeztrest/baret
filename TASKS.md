@@ -178,7 +178,8 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
 - [ ] **TB.24g Approaching-limit alerts and approval above a threshold** (from TB.24; CDP, Fireblocks, Coinbase Wallet MCP) — the owner is told when a key nears a cap; a payment above an owner-set amount waits for the owner's approval (a link) instead of being signed or refused.
 - [ ] **TB.24h Pick the right `accepts` entry** (from TB.24) — among the entries the wallet can pay and the policy allows, the cheapest in an allowed asset, never just the first; refuse `upfront`-flow sellers (settle before the work) unless the owner allows them, prefer `auth-capture` where a refund matters.
 - [ ] **TB.24i Discovery hygiene** (from TB.24) — before paying a service found in a catalogue (Bazaar), compare its price with others for the same resource kind and flag outliers (the reported ≥$1,000-a-call honeypots), and a service whose catalogue `payTo` differs from its 402.
-- [ ] **TB.24j The paid request's redirects** (from TB.24) — do not carry the payment header across a cross-origin redirect; follow same-origin redirects only.
+- [x] **TB.24j The paid request's redirects** (from TB.24) — do not carry the payment header across a cross-origin redirect; follow same-origin redirects only.
+  → done 2026-12-16: the paid request is sent with `redirect: "manual"`; same-site redirects are followed with the payment (303 as GET), at most three; a redirect to another site is not followed and its answer is returned (the payment still counts: it may have settled). A 402 reached through a redirect to another site is refused before anything is signed (every check would name the site asked, not the one paid). 4 tests.
 
 ## Phase P — API SaaS (ADR-0015, ADR-0016)
 

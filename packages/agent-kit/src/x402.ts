@@ -197,6 +197,11 @@ export async function payX402<Offer extends X402OfferLike>(
       settlement: null,
     };
   }
+  // The 402 must come from the site asked: a redirect to another site would have the agent
+  // pay that site while every check names this one.
+  if (first.url && originOf(first.url) !== new URL(url).origin) {
+    throw new X402Error(`the 402 came from ${originOf(first.url)}, not ${new URL(url).origin}`);
+  }
   const paymentId = options.paymentId ?? newPaymentId();
   if (!PAYMENT_ID.test(paymentId)) {
     throw new X402Error("a payment id is 16 to 128 letters, digits, '-' or '_'");
@@ -272,7 +277,7 @@ export async function payX402<Offer extends X402OfferLike>(
     timestamp: now,
   };
   await options.beforeSend?.(spend, paymentId);
-  const response = await doFetch(url, { ...options.init, headers });
+  const response = await paidFetch(doFetch, url, { ...options.init, headers });
   const settlement = settlementOf(response);
   const receipt = receiptOf(settlement);
   // 409: the id was used for another payment; the seller did not take this one.
@@ -314,6 +319,33 @@ export async function payX402<Offer extends X402OfferLike>(
       binding,
     ),
   };
+}
+
+const REDIRECTS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 3;
+
+/**
+ * The paid request (TB.24j). Redirects are followed by hand: on the same site, with the
+ * payment (the seller may need it again; the signed payload settles once), at most three;
+ * to another site, not at all, so the payment header never reaches a site it was not
+ * made for. The redirect answer is then returned as it is.
+ */
+async function paidFetch(doFetch: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+  const origin = new URL(url).origin;
+  let at = url;
+  let req: RequestInit = { ...init, redirect: "manual" };
+  for (let hop = 0; ; hop++) {
+    const res = await doFetch(at, req);
+    const location = res.headers.get("location");
+    if (!REDIRECTS.has(res.status) || !location || hop === MAX_REDIRECTS) return res;
+    const next = new URL(location, at);
+    if (next.origin !== origin) return res;
+    at = next.href;
+    if (res.status === 303) {
+      const { body: _body, ...rest } = req;
+      req = { ...rest, method: "GET" };
+    }
+  }
 }
 
 const PAYMENT_ID = /^[A-Za-z0-9_-]{16,128}$/;
