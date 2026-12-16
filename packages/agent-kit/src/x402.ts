@@ -35,7 +35,11 @@ export interface X402OfferLike {
 /** The family half of an x402 payment. */
 export interface X402Payer<Offer extends X402OfferLike> {
   /** The entry of the 402's `accepts` this wallet can pay, or null. */
-  offer(accepts: readonly unknown[]): Offer | null;
+  /**
+   * The entry of the 402's `accepts` this wallet can pay, or null. `upto` entries (a
+   * ceiling the seller charges up to) only when `allow.upto`.
+   */
+  offer(accepts: readonly unknown[], allow?: { upto?: boolean }): Offer | null;
   /**
    * The message for an entry: its `/v1/analyze` request, and how to sign it into the
    * scheme's `payload` (EVM: `{ signature, authorization }`; Stellar: `{ transaction }`).
@@ -45,7 +49,7 @@ export interface X402Payer<Offer extends X402OfferLike> {
    * What the chain says about the settlement transaction the seller's receipt names
    * (TB.24d). Families without it leave `settlement` null.
    */
-  settled?(offer: Offer, transaction: string): Promise<SettlementCheck>;
+  settled?(offer: Offer, transaction: string, charged?: string): Promise<SettlementCheck>;
 }
 
 /** What the chain says about a seller's settlement transaction. */
@@ -71,7 +75,11 @@ export class X402Error extends Error {
 
 export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
   wallet: X402Wallet<Offer>;
-  /** The most this call may pay, in base units. A 402 asking more is not signed. */
+  /**
+   * The most this call may pay, in base units. A 402 asking more is not signed. Setting it
+   * also lets the wallet sign `upto` (a ceiling the seller charges up to, TB.24e) when the
+   * 402 offers no `exact`: the ceiling it signs is then the 402's, at most this.
+   */
   maxAmount?: bigint;
   /**
    * The agent's payments of the last 24 hours, for the hourly and daily caps. Left out,
@@ -150,6 +158,8 @@ export interface X402Receipt {
   network?: string;
   payer?: string;
   errorReason?: string;
+  /** upto: what the seller charged, in base units (at most the signed ceiling). */
+  amount?: string;
 }
 
 /**
@@ -197,8 +207,9 @@ export async function payX402<Offer extends X402OfferLike>(
     // A 402 that names another site's resource is asking to be paid for something else.
     throw new X402Error(`the 402 is for ${resourceUrl}, not for ${new URL(url).origin}`);
   }
-  const offer = wallet.x402.offer(required.accepts);
-  if (!offer) throw new X402Error(`the 402 offers no "exact" payment on ${wallet.chain}`);
+  const offer = wallet.x402.offer(required.accepts, { upto: options.maxAmount !== undefined });
+  if (!offer)
+    throw new X402Error(`the 402 offers no payment this wallet can make on ${wallet.chain}`);
   const { requirements } = offer;
   const amount = BigInt(requirements.amount);
   if (options.maxAmount !== undefined && amount > options.maxAmount) {
@@ -266,11 +277,20 @@ export async function payX402<Offer extends X402OfferLike>(
   const receipt = receiptOf(settlement);
   // 409: the id was used for another payment; the seller did not take this one.
   const refused = response.status === 402 || response.status === 409 || receipt?.success === false;
+  // upto: the seller's word on what it charged counts, never above the signed ceiling; no
+  // word counts the ceiling.
+  const charged =
+    requirements.scheme === "upto" &&
+    receipt?.amount !== undefined &&
+    BigInt(receipt.amount) <= BigInt(requirements.amount)
+      ? receipt.amount
+      : undefined;
+  const paid: SpendRecord = charged !== undefined ? { ...spend, amount: charged } : spend;
   return {
     response,
     requirements,
     verdict,
-    spend: refused ? null : spend,
+    spend: refused ? null : paid,
     paymentId,
     receipt,
     signedOffer,
@@ -279,7 +299,7 @@ export async function payX402<Offer extends X402OfferLike>(
       receipt?.success &&
       receipt.transaction &&
       wallet.x402.settled
-        ? await wallet.x402.settled(offer, receipt.transaction)
+        ? await wallet.x402.settled(offer, receipt.transaction, charged)
         : null,
     signedReceipt: await checkReceipt(
       settlement,
@@ -348,6 +368,7 @@ function receiptOf(r: Record<string, unknown> | null): X402Receipt | null {
     ...text("network"),
     ...text("payer"),
     ...text("errorReason"),
+    ...(typeof r.amount === "string" && /^\d+$/.test(r.amount) ? { amount: r.amount } : {}),
   };
 }
 
