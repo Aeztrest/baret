@@ -7,11 +7,15 @@
 
 export {
   agentKey,
+  type SettlementRpc,
   type StellarCall,
+  type StellarSettlementCheck,
   type StellarWallet,
   type StellarWalletOptions,
   type StellarX402Accept,
   type StellarX402Offer,
+  settledBy,
+  stellarSettlement,
   stellarWallet,
   stellarX402Offer,
   usdcContract,
