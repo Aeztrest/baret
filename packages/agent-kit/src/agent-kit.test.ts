@@ -672,6 +672,150 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
   });
 });
 
+describe("payX402: JWS offers and receipts (TB.24b-1)", () => {
+  const URL_ = "https://shop.example/answer";
+  const entry = { scheme: "exact", network: CHAIN, amount: "250000", payTo: PAY_TO, asset: USDC };
+  const terms = {
+    version: 1,
+    resourceUrl: URL_,
+    scheme: "exact",
+    network: CHAIN,
+    asset: USDC,
+    payTo: PAY_TO,
+    amount: "250000",
+    validUntil: NOW + 300,
+  };
+  const b64 = (v: unknown) => Buffer.from(JSON.stringify(v)).toString("base64url");
+
+  async function keys() {
+    const { generateKeyPairSync } = await import("node:crypto");
+    const k1 = generateKeyPairSync("ec", { namedCurve: "secp256k1" });
+    const ed = generateKeyPairSync("ed25519");
+    return {
+      k1: { priv: k1.privateKey, jwk: k1.publicKey.export({ format: "jwk" }) },
+      ed: { priv: ed.privateKey, jwk: ed.publicKey.export({ format: "jwk" }) },
+    };
+  }
+
+  async function jws(
+    alg: "ES256K" | "EdDSA",
+    kid: string,
+    priv: import("node:crypto").KeyObject,
+    claims: unknown,
+  ) {
+    const { sign } = await import("node:crypto");
+    const input = `${b64({ alg, kid })}.${b64(claims)}`;
+    const sig =
+      alg === "EdDSA"
+        ? sign(null, Buffer.from(input), priv)
+        : sign("sha256", Buffer.from(input), { key: priv, dsaEncoding: "ieee-p1363" });
+    return `${input}.${sig.toString("base64url")}`;
+  }
+
+  function run(
+    offer: string,
+    binding: Record<string, unknown>,
+    settle: Record<string, unknown> | null = null,
+  ) {
+    let paid = 0;
+    const fetch = (async (_u: string | URL | Request, init?: RequestInit) => {
+      if (new Headers(init?.headers).get("payment-signature")) {
+        paid += 1;
+        const headers: Record<string, string> = {};
+        if (settle)
+          headers["payment-response"] = Buffer.from(JSON.stringify(settle)).toString("base64");
+        return new Response("ok", { headers });
+      }
+      const required = {
+        x402Version: 2,
+        accepts: [entry],
+        extensions: {
+          "offer-receipt": { info: { offers: [{ format: "jws", signature: offer }] } },
+        },
+      };
+      const h = Buffer.from(JSON.stringify(required)).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const result = payX402(URL_, {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+      binding: { resolveTxt: async () => [], ...binding },
+      checkSettlement: false,
+    });
+    return { result, paid: () => paid };
+  }
+
+  const didDoc = (kid: string, jwk: unknown) =>
+    (async (u: string | URL | Request) =>
+      String(u) === "https://shop.example/.well-known/did.json"
+        ? Response.json({ verificationMethod: [{ id: kid, publicKeyJwk: jwk }] })
+        : new Response(null, { status: 404 })) as typeof globalThis.fetch;
+
+  it("verifies an ES256K offer whose key is in the site's did.json", async () => {
+    const { k1 } = await keys();
+    const kid = "did:web:shop.example#key-1";
+    const r = await run(await jws("ES256K", kid, k1.priv, terms), { fetch: didDoc(kid, k1.jwk) })
+      .result;
+    expect(r.signedOffer).toEqual({ status: "verified", signer: kid, binding: "did:web" });
+  });
+
+  it("verifies an EdDSA offer whose did:jwk the site's DNS lists", async () => {
+    const { ed } = await keys();
+    const did = `did:jwk:${b64(ed.jwk)}`;
+    const r = await run(await jws("EdDSA", `${did}#0`, ed.priv, terms), {
+      resolveTxt: async (n: string) =>
+        n === "_controllers.shop.example" ? [[`v=1;controller=${did}`]] : [],
+    }).result;
+    expect(r.signedOffer).toMatchObject({ status: "verified", binding: "dns" });
+  });
+
+  it.each([
+    ["a key of another domain", "did:web:evil.example#key-1", false],
+    ["a key the site does not list", "did:web:shop.example#key-2", false],
+    ["a payload changed after signing", "did:web:shop.example#key-1", true],
+  ])("refuses an offer signed with %s, before paying", async (_n, kid, tamper) => {
+    const { k1 } = await keys();
+    let offer = await jws("ES256K", kid, k1.priv, terms);
+    if (tamper) {
+      const [h, , s] = offer.split(".");
+      offer = `${h}.${b64({ ...terms, validUntil: NOW + 301 })}.${s}`;
+    }
+    const { result, paid } = run(offer, { fetch: didDoc("did:web:shop.example#key-1", k1.jwk) });
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+    expect(paid()).toBe(0);
+  });
+
+  it("verifies a JWS receipt", async () => {
+    const { k1 } = await keys();
+    const kid = "did:web:shop.example#key-1";
+    const receipt = await jws("ES256K", kid, k1.priv, {
+      version: 1,
+      network: CHAIN,
+      resourceUrl: URL_,
+      payer: signer.address,
+      issuedAt: NOW,
+      transaction: "0xabc",
+    });
+    const settle = {
+      success: true,
+      extensions: { "offer-receipt": { info: { receipt: { format: "jws", signature: receipt } } } },
+    };
+    const r = await run(
+      await jws("ES256K", kid, k1.priv, terms),
+      { fetch: didDoc(kid, k1.jwk) },
+      settle,
+    ).result;
+    expect(r.signedReceipt).toEqual({
+      status: "verified",
+      signer: kid,
+      binding: "did:web",
+      transaction: "0xabc",
+    });
+  });
+});
+
 describe("payX402: upto (TB.24e)", () => {
   const FACILITATOR = "0x3333333333333333333333333333333333333333";
   const upto = {

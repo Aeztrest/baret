@@ -15,7 +15,9 @@ import {
  * is not the site's, has expired, or names other terms than the entry being paid means
  * the 402 is not the seller's own word. A seller that signs none of its offers is left
  * to the other checks. Receipts are checked after paying and only reported: the payment
- * has already happened. EIP-712 is verified; JWS is reported as not checked (TB.24b).
+ * has already happened. Both formats are verified: EIP-712 (TB.24b) and compact JWS with
+ * ES256K or EdDSA, whose `kid` is the site's own `did:web` key or a `did:jwk` the site's
+ * DNS lists (TB.24b-1).
  */
 
 export type Binding = "payTo" | "did:web" | "dns";
@@ -84,9 +86,10 @@ export async function checkOffer(
       "the seller signs its offers, but not the terms of the entry it would be paid by",
     );
   }
-  const eip712 = terms.find(({ o }) => o.format === "eip712");
-  if (!eip712) return { status: "unchecked", format: terms[0]?.o.format ?? "unknown" };
-  const payload = eip712.p as SignedOfferPayload;
+  const chosen =
+    terms.find(({ o }) => o.format === "eip712") ?? terms.find(({ o }) => o.format === "jws");
+  if (!chosen) return { status: "unchecked", format: terms[0]?.o.format ?? "unknown" };
+  const payload = chosen.p as SignedOfferPayload;
 
   if (payload.version !== 1) throw new OfferRejected(`signed offer version ${payload.version}`);
   if (payload.validUntil !== 0 && now > payload.validUntil) {
@@ -96,11 +99,9 @@ export async function checkOffer(
   if (originOf(payload.resourceUrl) !== origin) {
     throw new OfferRejected(`the signed offer is for ${payload.resourceUrl}, not ${origin}`);
   }
-  const signer = await offerReceiptSigner("offer", payload, eip712.o.signature);
-  if (!signer) throw new OfferRejected("the offer's signature does not verify");
-  const binding = await bindingOf(signer, payload.payTo, origin, deps);
-  if (!binding) throw new OfferRejected(`the offer's key ${signer} is not shown to be ${origin}'s`);
-  return { status: "verified", signer, binding };
+  const v = await verifySigned("offer", chosen.o, payload, payload.payTo, origin, deps);
+  if (typeof v === "string") throw new OfferRejected(`the offer: ${v}`);
+  return { status: "verified", ...v };
 }
 
 /** Checks the seller's signed receipt in its settlement answer. Never throws. */
@@ -111,8 +112,12 @@ export async function checkReceipt(
 ): Promise<ReceiptCheck> {
   const receipt = infoOf(settlement?.extensions)?.receipt;
   if (!isSigned(receipt)) return { status: "none" };
-  if (receipt.format !== "eip712") return { status: "unchecked", format: receipt.format };
-  const p = receiptPayload(receipt.payload);
+  if (receipt.format !== "eip712" && receipt.format !== "jws") {
+    return { status: "unchecked", format: receipt.format };
+  }
+  const p = receiptPayload(
+    receipt.format === "jws" ? jwsPayload(receipt.signature) : receipt.payload,
+  );
   if (!p) return { status: "invalid", reason: "the receipt is not a receipt" };
   const origin = new URL(expected.url).origin;
   const wrong =
@@ -128,17 +133,142 @@ export async function checkReceipt(
               ? "the receipt's issuedAt is far from now"
               : null;
   if (wrong) return { status: "invalid", reason: wrong };
-  const signer = await offerReceiptSigner("receipt", p, receipt.signature);
-  if (!signer) return { status: "invalid", reason: "the receipt's signature does not verify" };
-  const binding = await bindingOf(signer, expected.payTo, origin, deps);
-  if (!binding)
-    return { status: "invalid", reason: `the receipt's key ${signer} is not the site's` };
+  const v = await verifySigned("receipt", receipt, p, expected.payTo, origin, deps);
+  if (typeof v === "string") return { status: "invalid", reason: `the receipt: ${v}` };
   return {
     status: "verified",
-    signer,
-    binding,
+    ...v,
     transaction: p.transaction === "" ? null : p.transaction,
   };
+}
+
+/**
+ * Who signed `signed` and why that key speaks for the site, or the reason it does not.
+ * EIP-712: the recovered address, bound by payTo, did.json or DNS. JWS: the `kid`, whose
+ * key is in the site's own did.json (`did:web:<host>`) or is a `did:jwk` the site's DNS
+ * lists; the signature is checked with that key.
+ */
+async function verifySigned(
+  kind: "offer" | "receipt",
+  signed: Signed,
+  payload: SignedOfferPayload | SignedReceiptPayload,
+  payTo: string,
+  origin: string,
+  deps: BindingDeps,
+): Promise<{ signer: string; binding: Binding } | string> {
+  if (signed.format === "jws") return verifyJws(signed.signature, origin, deps);
+  const signer = await offerReceiptSigner(kind, payload, signed.signature);
+  if (!signer) return "the signature does not verify";
+  const binding = await bindingOf(signer, payTo, origin, deps);
+  if (!binding) return `the key ${signer} is not shown to be ${origin}'s`;
+  return { signer, binding };
+}
+
+const JWS_ALGS: Record<string, { kty: string; crv: string }> = {
+  ES256K: { kty: "EC", crv: "secp256k1" },
+  EdDSA: { kty: "OKP", crv: "Ed25519" },
+};
+
+async function verifyJws(
+  compact: string,
+  origin: string,
+  deps: BindingDeps,
+): Promise<{ signer: string; binding: Binding } | string> {
+  const [h, p, sig, extra] = compact.split(".");
+  if (!h || !p || !sig || extra !== undefined) return "not a compact JWS";
+  const header = decodeJson(h) as { alg?: unknown; kid?: unknown } | null;
+  const alg = typeof header?.alg === "string" ? header.alg : "";
+  const kid = typeof header?.kid === "string" ? header.kid : "";
+  const want = JWS_ALGS[alg];
+  if (!want) return `JWS algorithm ${alg || "none"} is not accepted`;
+  const found = await jwsKey(kid, origin, deps);
+  if (typeof found === "string") return found;
+  const { jwk, binding } = found;
+  if (jwk.kty !== want.kty || jwk.crv !== want.crv) return `the key of ${kid} is not ${alg}`;
+  try {
+    const { createPublicKey, verify } = await import("node:crypto");
+    const key = createPublicKey({ key: jwk as never, format: "jwk" });
+    const data = Buffer.from(`${h}.${p}`);
+    const signature = Buffer.from(sig, "base64url");
+    const ok =
+      alg === "EdDSA"
+        ? verify(null, data, key, signature)
+        : verify("sha256", data, { key, dsaEncoding: "ieee-p1363" }, signature);
+    return ok ? { signer: kid, binding } : "the signature does not verify";
+  } catch {
+    return "the signature does not verify";
+  }
+}
+
+type Jwk = { kty?: unknown; crv?: unknown; [k: string]: unknown };
+
+/** The public key `kid` names, and how it is the site's; a reason when it is not. */
+async function jwsKey(
+  kid: string,
+  origin: string,
+  deps: BindingDeps,
+): Promise<{ jwk: Jwk; binding: Binding } | string> {
+  const host = new URL(origin).hostname;
+  if (kid.startsWith("did:web:")) {
+    const [did, fragment] = kid.split("#");
+    // did:web:<host> only: a key of another domain's document is not this site's.
+    if (did !== `did:web:${encodeURIComponent(host)}` || !fragment) {
+      return `the key ${kid} is not ${origin}'s`;
+    }
+    try {
+      const res = await deps.fetch(`${origin}/.well-known/did.json`, { redirect: "error" });
+      if (!res.ok) return `${origin} publishes no DID document`;
+      const doc = (await res.json()) as { verificationMethod?: unknown };
+      const methods = Array.isArray(doc.verificationMethod) ? doc.verificationMethod : [];
+      const m = methods.find((x: unknown) => {
+        const id = (x as { id?: unknown })?.id;
+        return id === kid || id === `#${fragment}`;
+      }) as { publicKeyJwk?: unknown } | undefined;
+      const jwk = m?.publicKeyJwk;
+      if (typeof jwk !== "object" || jwk === null) return `${origin}'s DID document has no ${kid}`;
+      return { jwk: jwk as Jwk, binding: "did:web" };
+    } catch {
+      return `${origin}'s DID document could not be read`;
+    }
+  }
+  if (kid.startsWith("did:jwk:")) {
+    const did = kid.split("#")[0] ?? "";
+    const jwk = decodeJson(did.slice("did:jwk:".length)) as Jwk | null;
+    if (!jwk) return `${kid} holds no key`;
+    const listed = await dnsControllers(host, deps.resolveTxt ?? nodeResolveTxt);
+    if (!listed.includes(did)) return `the key ${did.slice(0, 40)}… is not in ${host}'s DNS`;
+    return { jwk, binding: "dns" };
+  }
+  return `JWS key ${kid || "(none)"} cannot be resolved`;
+}
+
+/** The `controller=` values of the site's `_controllers.<host>` TXT records; none on failure. */
+async function dnsControllers(
+  host: string,
+  resolveTxt: (name: string) => Promise<string[][]>,
+): Promise<string[]> {
+  try {
+    const records = await resolveTxt(`_controllers.${host}`);
+    return records.flatMap((chunks) => {
+      const fields = chunks
+        .join("")
+        .split(";")
+        .map((f) => f.trim());
+      if (fields[0] !== "v=1") return [];
+      return fields.filter((f) => f.startsWith("controller=")).map((f) => f.slice(11));
+    });
+  } catch {
+    return [];
+  }
+}
+
+function decodeJson(b64url: string): unknown {
+  try {
+    const b64 = b64url.replaceAll("-", "+").replaceAll("_", "/");
+    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -255,13 +385,7 @@ function receiptPayload(raw: unknown): SignedReceiptPayload | null {
 
 function jwsPayload(compact: string): unknown {
   const part = compact.split(".")[1];
-  if (!part) return null;
-  try {
-    const b64 = part.replaceAll("-", "+").replaceAll("_", "/");
-    return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
-  } catch {
-    return null;
-  }
+  return part ? decodeJson(part) : null;
 }
 
 /** EVM addresses compare without case; anything else exactly. */
