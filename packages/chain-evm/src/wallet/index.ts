@@ -61,6 +61,13 @@ export interface EvmChainClient {
   /** Fills in nonce, gas limit and fees for a call from `from`. */
   prepare(from: Address, call: EvmCall): Promise<TransactionSerializable>;
   send(raw: Hex): Promise<Hex>;
+  /** A mined transaction's status and logs; null while it is not mined. Optional for fakes. */
+  receipt?(hash: Hex): Promise<EvmReceipt | null>;
+}
+
+export interface EvmReceipt {
+  status: "success" | "reverted";
+  logs: { address: Address; topics: readonly Hex[]; data: Hex }[];
 }
 
 export function chainIdOf(chain: Caip2): number {
@@ -95,7 +102,78 @@ export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
       };
     },
     send: (raw) => client.sendRawTransaction({ serializedTransaction: raw }),
+    async receipt(hash) {
+      try {
+        const r = await client.getTransactionReceipt({ hash });
+        return {
+          status: r.status,
+          logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })),
+        };
+      } catch (err) {
+        if ((err as Error).name === "TransactionReceiptNotFoundError") return null;
+        throw err;
+      }
+    },
   };
+}
+
+// ---------------------------------------------------------------------------
+// x402 settlement, read on chain (TB.24d): the seller's receipt names a transaction; it
+// settled the payment only if that transaction moved the asset from the payer to `payTo`.
+
+/** What the chain says about a seller's settlement transaction. */
+export type SettlementCheck =
+  | { status: "confirmed"; amount: string }
+  | { status: "pending" }
+  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "unavailable"; reason: string };
+
+const TRANSFER_TOPIC = keccak256(stringToHex("Transfer(address,address,uint256)"));
+
+export async function evmSettlement(
+  client: EvmChainClient,
+  payer: Address,
+  requirements: PaymentRequirements,
+  transaction: string,
+): Promise<SettlementCheck> {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(transaction)) {
+    return { status: "mismatch", reason: "the receipt names no transaction hash" };
+  }
+  if (!client.receipt) return { status: "unavailable", reason: "no RPC to read the chain" };
+  const token = /\/erc20:(0x[0-9a-fA-F]{40})$/.exec(requirements.asset)?.[1];
+  if (!token) return { status: "unavailable", reason: "the asset is not an ERC-20" };
+  let r: EvmReceipt | null;
+  try {
+    r = await client.receipt(transaction as Hex);
+  } catch (err) {
+    return { status: "unavailable", reason: (err as Error).message.slice(0, 200) };
+  }
+  if (!r) return { status: "pending" };
+  if (r.status !== "success") return { status: "mismatch", reason: "the transaction reverted" };
+  const topicOf = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
+  let paid = 0n;
+  for (const l of r.logs) {
+    if (
+      l.address.toLowerCase() === token.toLowerCase() &&
+      l.topics[0] === TRANSFER_TOPIC &&
+      l.topics[1]?.toLowerCase() === topicOf(payer) &&
+      l.topics[2]?.toLowerCase() === topicOf(requirements.payTo)
+    ) {
+      paid += BigInt(l.data);
+    }
+  }
+  const amount = paid.toString();
+  if (paid === 0n) {
+    return { status: "mismatch", reason: "the transaction moved nothing from the payer to payTo" };
+  }
+  if (paid !== BigInt(requirements.amount)) {
+    return {
+      status: "mismatch",
+      reason: `the transaction moved ${amount}, not ${requirements.amount}`,
+      amount,
+    };
+  }
+  return { status: "confirmed", amount };
 }
 
 // ---------------------------------------------------------------------------
@@ -396,6 +474,8 @@ export function evmWallet(options: EvmWalletOptions) {
           sign: async () => x402Payload(auth.typed, await signer.signTypedData(auth.typed)),
         };
       },
+      settled: (offer: X402Offer, transaction: string) =>
+        evmSettlement(rpc(), from, offer.requirements, transaction),
     },
   };
 }

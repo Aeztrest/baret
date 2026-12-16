@@ -41,7 +41,19 @@ export interface X402Payer<Offer extends X402OfferLike> {
    * scheme's `payload` (EVM: `{ signature, authorization }`; Stellar: `{ transaction }`).
    */
   authorize(offer: Offer, now: number): Promise<{ request: unknown; sign(): Promise<unknown> }>;
+  /**
+   * What the chain says about the settlement transaction the seller's receipt names
+   * (TB.24d). Families without it leave `settlement` null.
+   */
+  settled?(offer: Offer, transaction: string): Promise<SettlementCheck>;
 }
+
+/** What the chain says about a seller's settlement transaction. */
+export type SettlementCheck =
+  | { status: "confirmed"; amount: string }
+  | { status: "pending" }
+  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "unavailable"; reason: string };
 
 export interface X402Wallet<Offer extends X402OfferLike> {
   readonly chain: Caip2;
@@ -89,6 +101,8 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * ledger replaces this list.
    */
   previousPayees?: (network: Caip2, origin: string) => Promise<readonly string[]>;
+  /** Read the receipt's settlement transaction on chain (default true). */
+  checkSettlement?: boolean;
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -118,6 +132,14 @@ export interface X402Result {
    * since the payment has already been sent. Null when nothing was paid.
    */
   signedReceipt: ReceiptCheck | null;
+  /**
+   * The settlement read on chain from `receipt.transaction` (TB.24d): `confirmed` when it
+   * moved exactly the amount from the payer to `payTo`; `mismatch` when the receipt
+   * names a transaction that did not; `pending` when it is not mined yet. Reported, not
+   * thrown: the payment was already sent. Null: no transaction named, or the family
+   * cannot read it, or `checkSettlement: false`.
+   */
+  settlement: SettlementCheck | null;
 }
 
 /** What the seller says happened to the payment. Its word, not checked on chain. */
@@ -162,6 +184,7 @@ export async function payX402<Offer extends X402OfferLike>(
       receipt: null,
       signedOffer: null,
       signedReceipt: null,
+      settlement: null,
     };
   }
   const paymentId = options.paymentId ?? newPaymentId();
@@ -251,6 +274,13 @@ export async function payX402<Offer extends X402OfferLike>(
     paymentId,
     receipt,
     signedOffer,
+    settlement:
+      options.checkSettlement !== false &&
+      receipt?.success &&
+      receipt.transaction &&
+      wallet.x402.settled
+        ? await wallet.x402.settled(offer, receipt.transaction)
+        : null,
     signedReceipt: await checkReceipt(
       settlement,
       {
