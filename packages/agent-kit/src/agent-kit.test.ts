@@ -2,7 +2,12 @@ import { mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { evmRequestSchema } from "@baret/chain-evm/engine";
-import { type EvmChainClient, evmWallet, localSigner } from "@baret/chain-evm/wallet";
+import {
+  type EvmChainClient,
+  evmWallet,
+  localSigner,
+  offerReceiptTypedData,
+} from "@baret/chain-evm/wallet";
 import {
   type AnalyzeRequest,
   analyzeRequestSchema,
@@ -460,6 +465,160 @@ describe("payX402: payment-identifier", () => {
 
   it("does not count a payment the seller refused as a reused id (409)", async () => {
     expect((await run(offered, {}, 409).result).spend).toBeNull();
+  });
+});
+
+describe("payX402: signed offers and receipts (offer-receipt)", () => {
+  const seller = localSigner(`0x${"3".repeat(64)}`);
+  const other = localSigner(`0x${"4".repeat(64)}`);
+  const URL_ = "https://shop.example/answer";
+  const entry = {
+    scheme: "exact",
+    network: CHAIN,
+    amount: "250000",
+    payTo: seller.address,
+    asset: USDC,
+    maxTimeoutSeconds: 60,
+  };
+  const terms = {
+    version: 1,
+    resourceUrl: URL_,
+    scheme: "exact",
+    network: CHAIN,
+    asset: USDC,
+    payTo: seller.address,
+    amount: "250000",
+    validUntil: NOW + 300,
+  };
+
+  async function offer(over: Partial<typeof terms> = {}, by = seller) {
+    const payload = { ...terms, ...over };
+    const signature = await by.signTypedData(offerReceiptTypedData("offer", payload));
+    return { format: "eip712", acceptIndex: 0, payload, signature };
+  }
+
+  async function receipt(over: Record<string, unknown> = {}, by = seller) {
+    const payload = {
+      version: 1,
+      network: CHAIN,
+      resourceUrl: URL_,
+      payer: signer.address,
+      issuedAt: NOW,
+      transaction: "0xabc",
+      ...over,
+    };
+    const signature = await by.signTypedData(offerReceiptTypedData("receipt", payload as never));
+    return { format: "eip712", payload, signature };
+  }
+
+  function run(
+    offers: unknown[] | null,
+    settle: Record<string, unknown> | null = null,
+    more: Record<string, unknown> = {},
+  ) {
+    let paid = 0;
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      if (new Headers(init?.headers).get("payment-signature")) {
+        paid += 1;
+        const headers: Record<string, string> = {};
+        if (settle)
+          headers["payment-response"] = Buffer.from(JSON.stringify(settle)).toString("base64");
+        return new Response("ok", { status: 200, headers });
+      }
+      const required = {
+        x402Version: 2,
+        accepts: [entry],
+        ...(offers ? { extensions: { "offer-receipt": { info: { offers } } } } : {}),
+      };
+      const h = Buffer.from(JSON.stringify(required)).toString("base64");
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const result = payX402(URL_, {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      guard: { evaluate: async () => verdict() },
+      binding: { resolveTxt: async () => [] },
+      ...more,
+    });
+    return { result, paid: () => paid };
+  }
+
+  it("pays a seller that signs no offers, and says so", async () => {
+    expect((await run(null).result).signedOffer).toEqual({ status: "none" });
+  });
+
+  it("verifies an offer signed by the payee", async () => {
+    const r = await run([await offer()]).result;
+    expect(r.signedOffer).toEqual({ status: "verified", signer: seller.address, binding: "payTo" });
+  });
+
+  it.each([
+    ["signed for another amount", () => offer({ amount: "1" })],
+    ["signed by a key that is not the site's", () => offer({}, other)],
+    ["expired", () => offer({ validUntil: NOW - 1 })],
+    ["for another site", () => offer({ resourceUrl: "https://evil.example/answer" })],
+  ])("refuses an offer %s before anything is signed", async (_name, make) => {
+    const { result, paid } = run([await make()]);
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+    expect(paid()).toBe(0);
+  });
+
+  it("refuses a forged signature", async () => {
+    const o = await offer();
+    const { result } = run([{ ...o, signature: `0x${"1".repeat(130)}` }]);
+    await expect(result).rejects.toBeInstanceOf(X402Error);
+  });
+
+  it("accepts a key the site lists in its did.json", async () => {
+    const didFetch = (async (u: string | URL | Request) =>
+      String(u).endsWith("/.well-known/did.json")
+        ? Response.json({
+            verificationMethod: [{ blockchainAccountId: `eip155:1:${other.address}` }],
+          })
+        : new Response(null, { status: 404 })) as typeof globalThis.fetch;
+    const r = await run([await offer({}, other)], null, {
+      binding: { fetch: didFetch, resolveTxt: async () => [] },
+    }).result;
+    expect(r.signedOffer).toMatchObject({ status: "verified", binding: "did:web" });
+  });
+
+  it("accepts a key the site lists in DNS", async () => {
+    const r = await run([await offer({}, other)], null, {
+      binding: {
+        resolveTxt: async (name: string) =>
+          name === "_controllers.shop.example"
+            ? [[`v=1;controller=did:pkh:eip155:1:${other.address}`]]
+            : [],
+      },
+    }).result;
+    expect(r.signedOffer).toMatchObject({ status: "verified", binding: "dns" });
+  });
+
+  it("verifies the seller's receipt", async () => {
+    const settle = {
+      success: true,
+      transaction: "0xabc",
+      network: CHAIN,
+      extensions: { "offer-receipt": { info: { receipt: await receipt() } } },
+    };
+    const r = await run([await offer()], settle).result;
+    expect(r.signedReceipt).toEqual({
+      status: "verified",
+      signer: seller.address,
+      binding: "payTo",
+      transaction: "0xabc",
+    });
+  });
+
+  it("reports, without throwing, a receipt for another payer", async () => {
+    const settle = {
+      success: true,
+      extensions: { "offer-receipt": { info: { receipt: await receipt({ payer: TO }) } } },
+    };
+    const r = await run(null, settle).result;
+    expect(r.signedReceipt).toMatchObject({ status: "invalid" });
+    expect(r.spend).not.toBeNull();
   });
 });
 

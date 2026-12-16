@@ -9,6 +9,7 @@ import {
   isAddress,
   keccak256,
   parseAbi,
+  recoverTypedDataAddress,
   stringToHex,
   type TransactionSerializable,
   toHex,
@@ -225,6 +226,95 @@ export function x402Payload(
   signature: Hex,
 ): { signature: Hex; authorization: TypedMessage["message"] } {
   return { signature, authorization: typed.message };
+}
+
+// ---------------------------------------------------------------------------
+// x402 `offer-receipt` (specs/extensions/extension-offer-and-receipt.md, v0.6): offers
+// and receipts a seller signs with EIP-712. The domain is fixed (chainId 1, no
+// contract) whatever network the payment is on; the types are the spec's, never sent.
+
+const OFFER_TYPES = {
+  Offer: [
+    { name: "version", type: "uint256" },
+    { name: "resourceUrl", type: "string" },
+    { name: "scheme", type: "string" },
+    { name: "network", type: "string" },
+    { name: "asset", type: "string" },
+    { name: "payTo", type: "string" },
+    { name: "amount", type: "string" },
+    { name: "validUntil", type: "uint256" },
+  ],
+};
+
+const RECEIPT_TYPES = {
+  Receipt: [
+    { name: "version", type: "uint256" },
+    { name: "network", type: "string" },
+    { name: "resourceUrl", type: "string" },
+    { name: "payer", type: "string" },
+    { name: "issuedAt", type: "uint256" },
+    { name: "transaction", type: "string" },
+  ],
+};
+
+export interface SignedOfferPayload {
+  version: number;
+  resourceUrl: string;
+  scheme: string;
+  network: string;
+  asset: string;
+  payTo: string;
+  amount: string;
+  /** Unix seconds; 0: no expiry. */
+  validUntil: number;
+}
+
+export interface SignedReceiptPayload {
+  version: number;
+  network: string;
+  resourceUrl: string;
+  payer: string;
+  /** Unix seconds. */
+  issuedAt: number;
+  /** "": none. */
+  transaction: string;
+}
+
+/** The typed data a seller signs for an offer or a receipt. */
+export function offerReceiptTypedData(kind: "offer", payload: SignedOfferPayload): TypedMessage;
+export function offerReceiptTypedData(kind: "receipt", payload: SignedReceiptPayload): TypedMessage;
+export function offerReceiptTypedData(
+  kind: "offer" | "receipt",
+  payload: SignedOfferPayload | SignedReceiptPayload,
+): TypedMessage {
+  return {
+    domain: { name: kind === "offer" ? "x402 offer" : "x402 receipt", version: "1", chainId: 1 },
+    types: kind === "offer" ? OFFER_TYPES : RECEIPT_TYPES,
+    primaryType: kind === "offer" ? "Offer" : "Receipt",
+    message: payload as unknown as Record<string, unknown>,
+  };
+}
+
+/**
+ * The address that signed an offer or a receipt, or null when the signature does not
+ * recover (malformed, wrong length). Who that address is allowed to speak for is the
+ * caller's question (key binding).
+ */
+export async function offerReceiptSigner(
+  kind: "offer" | "receipt",
+  payload: SignedOfferPayload | SignedReceiptPayload,
+  signature: string,
+): Promise<Address | null> {
+  if (!/^0x[0-9a-fA-F]{130}$/.test(signature)) return null;
+  try {
+    const typed = offerReceiptTypedData(kind as "offer", payload as SignedOfferPayload);
+    return await recoverTypedDataAddress({
+      ...(typed as Parameters<typeof recoverTypedDataAddress>[0]),
+      signature: signature as Hex,
+    });
+  } catch {
+    return null;
+  }
 }
 
 // ---------------------------------------------------------------------------

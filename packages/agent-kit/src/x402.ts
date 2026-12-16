@@ -1,4 +1,12 @@
 import type { Caip2, PaymentRequirements, SpendRecord, Verdict } from "@baret/guard";
+import {
+  type BindingDeps,
+  checkOffer,
+  checkReceipt,
+  type OfferCheck,
+  OfferRejected,
+  type ReceiptCheck,
+} from "./offer-receipt.js";
 import { type CheckOptions, guardOf, requireCleared, rulesOf } from "./wallet.js";
 
 /**
@@ -70,6 +78,11 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * then answers from its cache instead of charging again. Default: a fresh `pay_…` id.
    */
   paymentId?: string;
+  /**
+   * Lookups for `offer-receipt` key binding (the site's `/.well-known/did.json` and DNS
+   * `_controllers.<host>`). Default: this call's `fetch` and Node's resolver.
+   */
+  binding?: Partial<BindingDeps>;
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -92,6 +105,13 @@ export interface X402Result {
   paymentId: string | null;
   /** The server's settlement receipt (`PAYMENT-RESPONSE`, v1 `X-PAYMENT-RESPONSE`); null: none. */
   receipt: X402Receipt | null;
+  /** The seller's signed offer for the entry paid (`offer-receipt`), as checked before signing. */
+  signedOffer: OfferCheck | null;
+  /**
+   * The seller's signed receipt, checked after paying: `invalid` is reported, not thrown,
+   * since the payment has already been sent. Null when nothing was paid.
+   */
+  signedReceipt: ReceiptCheck | null;
 }
 
 /** What the seller says happened to the payment. Its word, not checked on chain. */
@@ -134,6 +154,8 @@ export async function payX402<Offer extends X402OfferLike>(
       spend: null,
       paymentId: null,
       receipt: null,
+      signedOffer: null,
+      signedReceipt: null,
     };
   }
   const paymentId = options.paymentId ?? newPaymentId();
@@ -155,6 +177,21 @@ export async function payX402<Offer extends X402OfferLike>(
   }
 
   const now = (options.now ?? (() => Math.floor(Date.now() / 1000)))();
+  const binding: BindingDeps = { fetch: doFetch, ...options.binding };
+  let signedOffer: OfferCheck;
+  try {
+    signedOffer = await checkOffer(
+      required.extensions,
+      offer.accept as unknown as Record<string, unknown>,
+      wallet.chain,
+      url,
+      now,
+      binding,
+    );
+  } catch (e) {
+    if (e instanceof OfferRejected) throw new X402Error(e.message);
+    throw e;
+  }
   const auth = await wallet.x402.authorize(offer, now);
   const verdict = await guardOf(options).evaluate({
     chain: wallet.chain,
@@ -193,7 +230,8 @@ export async function payX402<Offer extends X402OfferLike>(
   };
   await options.beforeSend?.(spend, paymentId);
   const response = await doFetch(url, { ...options.init, headers });
-  const receipt = receiptOf(response);
+  const settlement = settlementOf(response);
+  const receipt = receiptOf(settlement);
   // 409: the id was used for another payment; the seller did not take this one.
   const refused = response.status === 402 || response.status === 409 || receipt?.success === false;
   return {
@@ -203,6 +241,19 @@ export async function payX402<Offer extends X402OfferLike>(
     spend: refused ? null : spend,
     paymentId,
     receipt,
+    signedOffer,
+    signedReceipt: await checkReceipt(
+      settlement,
+      {
+        url,
+        network: wallet.chain,
+        // CAIP-10: the address is the last part.
+        payer: wallet.account.slice(wallet.account.lastIndexOf(":") + 1),
+        payTo: String((offer.accept as unknown as Record<string, unknown>).payTo),
+        now: (options.now ?? (() => Math.floor(Date.now() / 1000)))(),
+      },
+      binding,
+    ),
   };
 }
 
@@ -237,23 +288,28 @@ function originOf(url: string): string | null {
   }
 }
 
-function receiptOf(res: Response): X402Receipt | null {
+/** The seller's settlement answer as sent, or null when there is none or it is not JSON. */
+function settlementOf(res: Response): Record<string, unknown> | null {
   const header = res.headers.get("payment-response") ?? res.headers.get("x-payment-response");
   if (!header) return null;
   try {
-    const r = JSON.parse(fromBase64(header)) as Record<string, unknown>;
-    if (typeof r.success !== "boolean") return null;
-    const text = (k: string) => (typeof r[k] === "string" ? { [k]: r[k] as string } : {});
-    return {
-      success: r.success,
-      ...text("transaction"),
-      ...text("network"),
-      ...text("payer"),
-      ...text("errorReason"),
-    };
+    const r = JSON.parse(fromBase64(header)) as unknown;
+    return typeof r === "object" && r !== null ? (r as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+function receiptOf(r: Record<string, unknown> | null): X402Receipt | null {
+  if (typeof r?.success !== "boolean") return null;
+  const text = (k: string) => (typeof r[k] === "string" ? { [k]: r[k] as string } : {});
+  return {
+    success: r.success,
+    ...text("transaction"),
+    ...text("network"),
+    ...text("payer"),
+    ...text("errorReason"),
+  };
 }
 
 interface PaymentRequired {
