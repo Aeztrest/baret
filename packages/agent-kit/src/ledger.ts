@@ -93,7 +93,8 @@ export class SpendLedger {
   /** Remembers that `account` paid `payTo` at `origin` on `network`. */
   async addPayee(account: string, network: string, origin: string, payTo: string): Promise<void> {
     const file = await this.read();
-    const sites = (file.payees ??= {})[account] ?? {};
+    file.payees ??= {};
+    const sites = file.payees[account] ?? {};
     const key = `${network} ${origin}`;
     const known = (sites[key] ?? []).filter((p) => p.toLowerCase() !== payTo.toLowerCase());
     sites[key] = [...known, payTo].slice(-PAYEES_PER_SITE);
