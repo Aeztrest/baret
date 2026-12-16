@@ -29,15 +29,19 @@ const DEFAULT_CHAIN = "eip155:10143";
 export const HELP = `baret: an agent wallet that signs only what Baret clears.
 
 Commands:
-  baret address                                   the signer's address
-  baret analyze --to <addr> [--data 0x..] [--value <base units>]
-                                                  Baret's answer on a call; nothing signed
-  baret submit  --to <addr> [--data 0x..] [--value <base units>]
-                                                  check, then sign and send when cleared
-  baret pay --vault <addr> --merchant <addr> --amount <base units> --ref <text>
-                                                  pay through the agent's spend-limit vault
-  baret x402 <url> [--max <base units>]           pay an HTTP 402 when Baret clears it
+  baret address                                   the account the wallet protects
+  baret analyze <call>                            Baret's answer on a call; nothing signed
+  baret submit  <call>                            check, then sign and send when cleared
+  baret pay <payment>                             pay through the agent's spend limit
+  baret x402 <url> [--max <base units>]           pay an HTTP 402 (x402 v1 or v2) when
+                                                  Baret clears it
   baret policy list                               the policy templates
+
+  <call>     EVM:     --to <addr> [--data 0x..] [--value <base units>]
+             Stellar: --xdr <unsigned transaction, base64; source: the agent's key>
+  <payment>  EVM:     --vault <addr> --merchant <addr> --amount <base units> --ref <text>
+             Stellar: --merchant <G…|C…> --amount <base units> [--token <C…>, default USDC]
+                      out of BARET_STELLAR_WALLET
 
 Settings (environment or .env):
   BARET_CHAIN            CAIP-2 chain id (default ${DEFAULT_CHAIN}, Monad testnet)
@@ -45,8 +49,9 @@ Settings (environment or .env):
   BARET_API_KEY          your API key
   BARET_POLICY_TEMPLATE  strict, balanced (default) or permissive
   BARET_ALLOW_CAUTION    1 to sign on Caution (off: a Caution is for a person to read)
-  BARET_RPC_URL          RPC for nonce, gas and broadcast (default: the chain's public RPC)
-  BARET_AGENT_PRIVATE_KEY  the agent's key (EVM: 0x + 64 hex)
+  BARET_RPC_URL          RPC for preparing and sending (default: the chain's public RPC)
+  BARET_AGENT_PRIVATE_KEY  the agent's key (EVM: 0x + 64 hex; Stellar: an S… secret)
+  BARET_STELLAR_WALLET   Stellar: the smart wallet (C…) the key is a limited signer of
 
 Exit codes: 0 cleared (and, for submit, pay and x402, done); 1 not cleared, nothing
 signed; 2 any other error.`;
@@ -100,6 +105,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       merchant: { type: "string" },
       amount: { type: "string" },
       ref: { type: "string" },
+      token: { type: "string" },
+      xdr: { type: "string" },
       max: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
@@ -121,13 +128,15 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         console.log(wallet.address);
         return EXIT.cleared;
       case "analyze": {
-        const verdict = await agent.evaluate(family.call(values));
+        const verdict = await agent.evaluate(await family.call(values));
         out(verdict);
         return cleared(verdict, check.allowCaution) ? EXIT.cleared : EXIT.refused;
       }
       case "submit":
       case "pay": {
-        const call = command === "submit" ? family.call(values) : family.pay(values);
+        const call = await (command === "submit"
+          ? family.call(values)
+          : family.pay(values, wallet));
         const { hash, verdict } = await agent.guardedSubmit(call);
         out({ hash, decision: verdict.decision, findings: verdict.findings });
         return EXIT.cleared;

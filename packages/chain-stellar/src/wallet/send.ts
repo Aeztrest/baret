@@ -45,9 +45,9 @@ const TX_TIMEOUT_SECONDS = 120;
 /** Inclusion bid in stroops. Mainnet's median was 200 when 100 left a deploy unincluded. */
 const INCLUSION_FEE_STROOPS = 10_000;
 /** The most a transaction may bid above its resource fee (0.1 XLM). */
-const MAX_INCLUSION_BID = 1_000_000n;
+export const MAX_INCLUSION_BID = 1_000_000n;
 /** How long a wallet signature stays valid: about five minutes of ledgers. */
-const AUTH_VALID_LEDGERS = 60;
+export const AUTH_VALID_LEDGERS = 60;
 
 /**
  * Simulates the call, signs the wallet's authorisations with `auth`, simulates again
@@ -100,7 +100,12 @@ export async function sendSoroban(
   if (opts.dryRun) return null;
 
   ready.sign(source);
-  const sent = await net.server.sendTransaction(ready);
+  return submit(net, label, ready);
+}
+
+/** Sends a signed transaction and waits until it is in a ledger; throws when it failed. */
+export async function submit(net: StellarNet, label: string, tx: Transaction): Promise<Sent> {
+  const sent = await net.server.sendTransaction(tx);
   if (sent.status === "ERROR") {
     throw new Error(`${label}: rejected by the network (tx ${sent.hash})`);
   }
@@ -127,7 +132,7 @@ export async function readSoroban(
   return retval;
 }
 
-function txOf(net: StellarNet, account: Account, op: xdr.Operation): Transaction {
+export function txOf(net: StellarNet, account: Account, op: xdr.Operation): Transaction {
   // A copy: building increments the account's sequence number.
   const source = new (account.constructor as typeof Account)(
     account.accountId(),
@@ -142,7 +147,7 @@ function txOf(net: StellarNet, account: Account, op: xdr.Operation): Transaction
     .build();
 }
 
-async function simulate(
+export async function simulate(
   net: StellarNet,
   label: string,
   tx: Transaction,
@@ -157,7 +162,7 @@ async function simulate(
   return sim;
 }
 
-function resourceFeeOf(tx: Transaction): bigint {
+export function resourceFeeOf(tx: Transaction): bigint {
   const env = tx.toEnvelope();
   const ext = env.type === "envelopeTypeTx" ? env.v1.tx.ext : null;
   if (ext?.type !== "sorobanData")

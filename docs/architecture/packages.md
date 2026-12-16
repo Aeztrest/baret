@@ -58,7 +58,7 @@ baret/
 | `packages/core` | `@baret/core` | yes (dependency of guard) — **built** | Identifiers, units, Effects, findings, GuardPolicy v2 + templates + v1 migration, Verdict, chain config schema, adapter interfaces | `docs/architecture/engine.md` |
 | `packages/chains` | `@baret/chains` | no — **built** | Registry of supported chains, features, deployments; `enabledChains(env)`, `policyContext(chain)` | `docs/chains/README.md` |
 | `packages/chain-evm` | `@baret/chain-evm` | no — **in progress** | EVM decode/simulate/effects/detectors (`./engine`); signer, prepare/sign/send, x402 message, `PaymentGuard` call (`./wallet`, T2.8) (viem) | `docs/chains/evm.md` |
-| `packages/chain-stellar` | `@baret/chain-stellar` | no — **in progress** (engine T3.1, T3.1a; wallet T3.3 in part) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`); the smart-wallet spend limit and its `limits` CLI (`./wallet`, `scripts/`) | `docs/chains/stellar.md` |
+| `packages/chain-stellar` | `@baret/chain-stellar` | no — **in progress** (engine T3.1, T3.1a; wallet T3.3 in part, T3.5) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`); the smart-wallet spend limit and its `limits` CLI, and the agent wallet for `agent-kit` (`./wallet`, `scripts/`) | `docs/chains/stellar.md` |
 | `packages/chain-casper` | `@baret/chain-casper` | no | Casper adapter (`casper-js-sdk`) | `docs/chains/casper.md` |
 | `packages/chain-near` | `@baret/chain-near` | no — **engine built** (NEAR HACKATHON) | NEAR adapter: decode, preflight, effects, detectors (near-api-js) | `docs/chains/near.md` |
 | `packages/demo-evm` | `@baret/demo-evm` | no — **built** | Demo sites' EVM code: addresses from the registry, transaction and x402 builders, analyze bodies (ADR-0010) | `docs/architecture/frontend.md` |
@@ -69,7 +69,7 @@ baret/
 | `packages/providers` | `@baret/providers` | no | Optional data sources and LLM client | `docs/architecture/providers.md` |
 | `packages/store` | `@baret/store` | no — **built** (connection, migrations, API keys, usage, check log) | Postgres connection (node-postgres), SQL migrations under an advisory lock, a Zod schema per row: API keys, usage, plans, check log (ADR-0016) | `docs/architecture/api.md` §6 |
 | `packages/guard` | `@baret/guard` | **yes** — **built** (0.2.0, not yet published) | Client for `/v1/analyze`, verdict helpers; re-exports `@baret/core` | `docs/architecture/sdk.md` |
-| `packages/agent-kit` | `@baret/agent-kit` | **yes** (not yet; T2.6) — **built for EVM** (T2.8) | `AgentWallet`, x402 buyer, `baret` CLI; the family half from `chain-<family>/wallet` | `docs/architecture/sdk.md` |
+| `packages/agent-kit` | `@baret/agent-kit` | **yes** (not yet; T2.6) — **built for EVM** (T2.8) **and Stellar** (T3.5) | `AgentWallet`, x402 buyer, `baret` CLI; the family half from `chain-<family>/wallet` | `docs/architecture/sdk.md` |
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |
 | `packages/content` | `@baret/content` | no — **shared strings and the landing built** (other pages come with their apps) | Words for findings, policy rules, common screens | `docs/architecture/frontend.md` |
 | `packages/ui` | `@baret/ui` | no — **built** (ported) | Design tokens (Tailwind v4), shadcn-based components, Baret primitives | `docs/architecture/frontend.md` |

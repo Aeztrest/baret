@@ -755,6 +755,76 @@ describe("Stellar adapter: smart-wallet spend limit (MerchantSpendPolicy)", () =
   it("state that cannot be read fails closed", async () => {
     expect(reason(await run(STROOP, world({ broken: true })))).toBe("E_VAULT_UNREADABLE");
   });
+
+  describe("the wallet as the account (agent-kit's x402 payment)", () => {
+    /** The wallet's USDC in the SAC's `Balance(wallet)` entry; null: no entry. */
+    function holding(rpc: StellarRpc, usdc: bigint | null): StellarRpc {
+      const inner = rpc.contractData;
+      return {
+        ...rpc,
+        contractData: async (keys) => {
+          const vals = await inner(keys);
+          return keys.map((k, i) => {
+            const tag = k.key.type === "scvVec" ? k.key.vec?.[0] : undefined;
+            const isBalance = tag?.type === "scvSymbol" && tag.sym.toString() === "Balance";
+            if (!isBalance) return vals[i] ?? null;
+            if (k.contract !== SAC || usdc === null) return null;
+            const entry = (key: string, val: xdr.ScVal) =>
+              new xdr.ScMapEntry({ key: sym(key), val });
+            return xdr.ScVal.scvMap([
+              entry("amount", i128(usdc)),
+              entry("authorized", xdr.ScVal.scvBool(true)),
+              entry("clawback", xdr.ScVal.scvBool(false)),
+            ]);
+          });
+        },
+      };
+    }
+    const payment = (payTo = SHOP) => ({
+      origin: "https://shop.example",
+      spendHistory: [],
+      requirements: {
+        scheme: "exact",
+        network: "stellar:testnet",
+        payTo,
+        asset: `stellar:testnet/asset:USDC-${USDC_ISSUER}`,
+        amount: "4000000",
+      },
+    });
+    const x402 = (w: World, usdc: bigint | null, payTo = SHOP) =>
+      analyze(pay(4_000_000n, payTo), holding(rpcFor(w), usdc), {
+        spendPolicy: POLICY,
+        account: WALLET,
+        payment: payment(payTo),
+      });
+
+    it("pays what the 402 asked, priced from the wallet's SAC balance", async () => {
+      const r = await x402(world(), 10n * XLM);
+      expect(r.codes).toEqual([]);
+      expect(r.estimatedChanges).toContainEqual(
+        expect.objectContaining({
+          account: `stellar:testnet:${WALLET}`,
+          before: (10n * XLM).toString(),
+          delta: "-4000000",
+        }),
+      );
+    });
+
+    it("the wallet's own authorisation is not someone else's to sign", async () => {
+      const r = await x402(world(), 10n * XLM);
+      expect(r.codes).not.toContain("UNSIGNED_AUTH_ENTRY");
+    });
+
+    it("no balance to price it against: the loss rule cannot run (fail-closed)", async () => {
+      const r = await x402(world(), null);
+      expect(r.codes).toContain("LOSS_PERCENT_UNAVAILABLE");
+    });
+
+    it("the policy's refusal still stands", async () => {
+      const r = await x402(world({ allowance: null }), 10n * XLM);
+      expect(reason(r)).toBe("E_RECEIVER_NOT_ALLOWED");
+    });
+  });
 });
 
 describe("predictRefusal", () => {

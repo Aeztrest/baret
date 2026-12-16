@@ -4155,6 +4155,76 @@
         },
         "policyTemplate": "balanced"
       }
+    },
+    {
+      "id": "stellar-wallet-x402-within-limit",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "An x402 payment of 0.1 USDC out of the agent's smart wallet, the wallet as the account",
+      "why": "T3.5: built by agent-kit's Stellar wallet: the agent's key is the source, the wallet's auth entry unsigned; Baret reads the wallet's USDC from the SAC's Balance entry and the policy's allowance. The mandate ends 2027-01-14T21:13Z (T3.6): renew it before then, or the case answers E_MANDATE_EXPIRED.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": [
+          "SIMULATION_FAILED",
+          "X402_DESTINATION_MISMATCH",
+          "X402_AMOUNT_MISMATCH",
+          "X402_ASSET_NOT_ALLOWED",
+          "X402_SHAPE_INVALID",
+          "UNSIGNED_AUTH_ENTRY",
+          "LOSS_PERCENT_UNAVAILABLE"
+        ]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAD8/GSuce4taogqoFHyt4vp8/br9JP20l76z6pE+bv/JwAB9XID2+J2AAAAAwAAAAEAAAAAAAAAAAAAAABrIfZ8AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABIAAAAAAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAACgAAAAAAAAAAAAAAAAAPQkAAAAABAAAAAgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnXLeCwqvtsBSAAAAAAAAAAEAAAAAAAAAAa3vzlmu5Slo92Bh1JTCUlt1ZZ+kKWpl9JnvKeVkd+SWAAAACHRyYW5zZmVyAAAAAwAAABIAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAASAAAAAAAAAADJCnu+HGX7+ATL0FgXEyV8+fIryjyRQbZST89VU1zkAQAAAAoAAAAAAAAAAAAAAAAAD0JAAAAAAAAAAAEAAAAAAAAAAwAAAAYAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAUAAAAAQAAAAYAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAAUAAAAAQAAAAf9761kuWg3FH4cMz5R9Te2luq5JenxR+Y9WXwE48kD8AAAAAMAAAABAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAAAVVTREMAAAAAO5kROA7+mIugqJAOsc/kTzZvfb6Ua+0HckD39iTfFcUAAAAGAAAAAa3vzlmu5Slo92Bh1JTCUlt1ZZ+kKWpl9JnvKeVkd+SWAAAAEAAAAAEAAAACAAAADwAAAAdCYWxhbmNlAAAAABIAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAABAAAABgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABVy3gsKr7bAUgAAAAAAF977AAAAdAAAAZwAAAAAAAHOYgAAAAA="
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:CC5RDVZPOKYVEMTWS3VBZSMGQ5QLUVZ7JZHPFVF6YUPPW7AB5FQZ2SGN",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:pubnet",
+            "payTo": "GDEQU656DRS7X6AEZPIFQFYTEV6PT4RLZI6JCQNWKJH46VKTLTSAD3OU",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "1000000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "stellar-wallet-x402-over-cap",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "A 402 asks 0.6 USDC of the agent's smart wallet, above its per-payment cap",
+      "why": "T3.5: the 402's terms match the transfer, so only the wallet's policy refuses it; Baret predicts E_PER_TRANSFER_LIMIT before the agent signs. The mandate ends 2027-01-14T21:13Z (T3.6): renew it before then, or the case answers E_MANDATE_EXPIRED.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIMULATION_FAILED"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAD8/GSuce4taogqoFHyt4vp8/br9JP20l76z6pE+bv/JwAB9XID2+J2AAAAAwAAAAEAAAAAAAAAAAAAAABrIfZ8AAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABIAAAAAAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAACgAAAAAAAAAAAAAAAABbjYAAAAABAAAAAgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnSOuKtMfw9nZAAAAAAAAAAEAAAAAAAAAAa3vzlmu5Slo92Bh1JTCUlt1ZZ+kKWpl9JnvKeVkd+SWAAAACHRyYW5zZmVyAAAAAwAAABIAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAASAAAAAAAAAADJCnu+HGX7+ATL0FgXEyV8+fIryjyRQbZST89VU1zkAQAAAAoAAAAAAAAAAAAAAAAAW42AAAAAAAAAAAEAAAAAAAAAAwAAAAYAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAUAAAAAQAAAAYAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAAUAAAAAQAAAAf9761kuWg3FH4cMz5R9Te2luq5JenxR+Y9WXwE48kD8AAAAAMAAAABAAAAAMkKe74cZfv4BMvQWBcTJXz58ivKPJFBtlJPz1VTXOQBAAAAAVVTREMAAAAAO5kROA7+mIugqJAOsc/kTzZvfb6Ua+0HckD39iTfFcUAAAAGAAAAAa3vzlmu5Slo92Bh1JTCUlt1ZZ+kKWpl9JnvKeVkd+SWAAAAEAAAAAEAAAACAAAADwAAAAdCYWxhbmNlAAAAABIAAAABuxHXL3KxUjJ2luocyYaHYLpXP05O8tS+xR77fAHpYZ0AAAABAAAABgAAAAG7EdcvcrFSMnaW6hzJhodgulc/Tk7y1L7FHvt8AelhnQAAABUjrirTH8PZ2QAAAAAAF977AAAAdAAAAZwAAAAAAAHOYgAAAAA="
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:CC5RDVZPOKYVEMTWS3VBZSMGQ5QLUVZ7JZHPFVF6YUPPW7AB5FQZ2SGN",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:pubnet",
+            "payTo": "GDEQU656DRS7X6AEZPIFQFYTEV6PT4RLZI6JCQNWKJH46VKTLTSAD3OU",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "6000000"
+          },
+          "spendHistory": []
+        }
+      }
     }
   ]
 }

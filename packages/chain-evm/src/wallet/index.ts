@@ -207,16 +207,12 @@ export function x402Authorization(
   return { typed, request: { kind: "typed-data", typedData: { signer: from, ...typed } } };
 }
 
-/** The X-PAYMENT header (x402 v1) for a signed authorization. */
-export function x402PaymentHeader(accept: X402Accept, typed: TypedMessage, signature: Hex): string {
-  return btoa(
-    JSON.stringify({
-      x402Version: 1,
-      scheme: accept.scheme,
-      network: accept.network,
-      payload: { signature, authorization: typed.message },
-    }),
-  );
+/** The scheme's `payload` for a signed authorization, the same in x402 v1 and v2. */
+export function x402Payload(
+  typed: TypedMessage,
+  signature: Hex,
+): { signature: Hex; authorization: TypedMessage["message"] } {
+  return { signature, authorization: typed.message };
 }
 
 // ---------------------------------------------------------------------------
@@ -295,8 +291,7 @@ export function evmWallet(options: EvmWalletOptions) {
         const auth = x402Authorization(chain, from, offer, now);
         return {
           request: auth.request,
-          sign: async () =>
-            x402PaymentHeader(offer.accept, auth.typed, await signer.signTypedData(auth.typed)),
+          sign: async () => x402Payload(auth.typed, await signer.signTypedData(auth.typed)),
         };
       },
     },

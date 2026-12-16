@@ -26,11 +26,13 @@
   },
   "dependencies": {
     "@baret/chain-evm": "workspace:*",
+    "@baret/chain-stellar": "workspace:*",
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
     "@baret/guard": "workspace:*"
   },
   "devDependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
     "tsx": "4.23.15",
     "viem": "2.58.8"
   }

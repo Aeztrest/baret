@@ -172,6 +172,9 @@ importers:
       '@baret/chain-evm':
         specifier: workspace:*
         version: link:../chain-evm
+      '@baret/chain-stellar':
+        specifier: workspace:*
+        version: link:../chain-stellar
       '@baret/chains':
         specifier: workspace:*
         version: link:../chains
@@ -182,6 +185,9 @@ importers:
         specifier: workspace:*
         version: link:../guard
     devDependencies:
+      '@stellar/stellar-sdk':
+        specifier: 17.5.0
+        version: 17.5.0
       tsx:
         specifier: 4.23.15
         version: 4.23.15
