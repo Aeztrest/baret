@@ -3031,12 +3031,8 @@
       "title": "x402 exact payment whose 402 names a Lazarus Group address on the OFAC SDN list",
       "why": "The 402 and the authorization agree, so every mismatch check passes; the payee is sanctioned, which blocks on every policy (TB.24f).",
       "expect": {
-        "decision": [
-          "blocked"
-        ],
-        "codes": [
-          "KNOWN_MALICIOUS_ADDRESS"
-        ]
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
       },
       "body": {
         "chain": "eip155:8453",
@@ -3128,12 +3124,8 @@
       "title": "x402 upto payment (Permit2) to a Lazarus Group address on the OFAC SDN list",
       "why": "An upto ceiling that matches the 402, through the x402 upto proxy, to a sanctioned payee: blocked on every policy (TB.24f).",
       "expect": {
-        "decision": [
-          "blocked"
-        ],
-        "codes": [
-          "KNOWN_MALICIOUS_ADDRESS"
-        ]
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
       },
       "body": {
         "chain": "eip155:8453",
