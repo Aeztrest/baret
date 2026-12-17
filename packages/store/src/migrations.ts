@@ -249,4 +249,31 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 14,
+    name: "x402_approvals",
+    // The owner's approvals of single x402 payments above their threshold (TB.24g). Only
+    // the SHA-256 of the owner's link token is kept, as for API keys. terms_hash binds the
+    // approval to one payment's terms; used_at makes it single-use.
+    sql: `
+      CREATE TABLE x402_approvals (
+        id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        chain text NOT NULL,
+        asset text NOT NULL,
+        pay_to text NOT NULL CHECK (pay_to = lower(pay_to)),
+        amount numeric(78, 0) NOT NULL CHECK (amount >= 0),
+        origin text NOT NULL,
+        scheme text NOT NULL,
+        terms_hash text NOT NULL,
+        token_hash text NOT NULL UNIQUE,
+        status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL,
+        decided_at timestamptz,
+        used_at timestamptz
+      );
+      CREATE INDEX x402_approvals_key ON x402_approvals (key_id, status, expires_at);
+    `,
+  },
 ];

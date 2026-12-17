@@ -590,6 +590,14 @@ export const findings = {
     why: "The cap limits what a single request can take, however the request was written.",
     fix: "Raise the cap if this price is what you expected.",
   },
+  X402_APPROVAL_REQUIRED: {
+    emitter: "policy-engine",
+    values: ["origin", "actual", "cap", "asset"],
+    title: "Waiting for your approval",
+    body: "{origin} asked for {actual} {asset}. You approve every payment above {cap} {asset} yourself.",
+    why: "Above this amount you decide, not the agent. The payment is not signed until you approve exactly these terms.",
+    fix: "Approve it from the link Baret sends you, or lower the price the agent may pay.",
+  },
   X402_HOURLY_CAP_EXCEEDED: {
     emitter: "policy-engine",
     values: ["amount", "actual", "cap", "asset"],

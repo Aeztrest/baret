@@ -380,6 +380,38 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/v1/approvals": {
+        post: {
+          tags: ["Checks"],
+          operationId: "requestApproval",
+          summary:
+            "Ask the key's owner to approve one x402 payment above their `approveAbove` (TB.24g). Body: `{ payment }` as in /v1/analyze. Answer 201: `{ id, status, expiresAt, terms }`; the owner gets a one-time link, the caller never does",
+          responses: {
+            "201": { description: "Waiting for the owner" },
+            ...common,
+            "403": err("managed_key_required: approvals belong to a managed key"),
+            "429": err("approvals_waiting: too many requests wait for the owner, or rate_limited"),
+            "503": err("approval_unavailable (no channel reaches the owner) or store_unavailable"),
+          },
+        },
+      },
+      "/v1/approvals/{id}": {
+        get: {
+          tags: ["Checks"],
+          operationId: "approval",
+          summary:
+            "One approval of the calling key: `{ id, status: pending | approved | rejected | expired | used, expiresAt, terms }`. Approved: send its id as `payment.approval` to /v1/analyze, once",
+          parameters: [
+            { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          ],
+          responses: {
+            "200": { description: "The approval" },
+            ...common,
+            "403": err("managed_key_required"),
+            "404": err("not_found: no approval with this id for this key"),
+          },
+        },
+      },
       "/v1/chains": {
         get: {
           tags: ["Service"],

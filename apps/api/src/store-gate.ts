@@ -31,6 +31,8 @@ type Inner = Pick<
   | "ledgerView"
   | "recordPayment"
   | "keyPolicy"
+  | "approvalUsable"
+  | "consumeApproval"
 >;
 
 interface Log {
@@ -137,6 +139,14 @@ export class StoreGate {
 
   recordPayment(entry: LedgerEntry): Promise<void> {
     return Promise.resolve().then(() => this.inner().recordPayment(entry));
+  }
+
+  approvalUsable(keyId: string, id: string, termsHash: string): Promise<boolean> {
+    return Promise.resolve().then(() => this.inner().approvalUsable(keyId, id, termsHash));
+  }
+
+  consumeApproval(keyId: string, id: string, termsHash: string): Promise<boolean> {
+    return Promise.resolve().then(() => this.inner().consumeApproval(keyId, id, termsHash));
   }
 
   keyPolicy(keyId: string, chain: string): Promise<unknown> {

@@ -51,6 +51,8 @@ async function flakyStore(fails: number) {
       store.ledgerView(id, payee),
     recordPayment: (e: Parameters<Store["recordPayment"]>[0]) => store.recordPayment(e),
     keyPolicy: (id: string, chain: string) => store.keyPolicy(id, chain),
+    approvalUsable: (k: string, id: string, h: string) => store.approvalUsable(k, id, h),
+    consumeApproval: (k: string, id: string, h: string) => store.consumeApproval(k, id, h),
   };
   return { store, inner, migrate };
 }

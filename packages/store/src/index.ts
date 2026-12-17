@@ -60,4 +60,12 @@ export {
   usageRow,
   utcDay,
 } from "./usage.js";
+export {
+  APPROVAL_USE_SECONDS,
+  type Approval,
+  ApprovalLimitError,
+  type ApprovalStatus,
+  type ApprovalTerms,
+  MAX_PENDING_APPROVALS,
+} from "./x402-approvals.js";
 export type { LedgerEntry, LedgerView } from "./x402-ledger.js";

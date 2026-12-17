@@ -70,6 +70,7 @@ beforeEach(async (ctx) => {
     store,
     checkLog,
     threats: { store, ownOrigins: ["https://usebaret.com"] },
+    approvals: { store, notifier: null },
   });
 });
 afterEach(async () => {
@@ -505,7 +506,11 @@ describe("OpenAPI document", () => {
     for (const [path, ops] of Object.entries(doc.paths as Record<string, object>)) {
       for (const method of Object.keys(ops)) {
         expect(
-          app.hasRoute({ method: method.toUpperCase() as "GET", url: path }),
+          // OpenAPI writes a path parameter as {id}, Fastify as :id.
+          app.hasRoute({
+            method: method.toUpperCase() as "GET",
+            url: path.replace(/\{(\w+)\}/g, ":$1"),
+          }),
           `${method} ${path}`,
         ).toBe(true);
       }

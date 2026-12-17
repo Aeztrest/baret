@@ -107,6 +107,7 @@ export function createPolicy(name: PolicyTemplateName, chain: PolicyChainContext
     perTx: toBaseUnits(caps.perTx, a.decimals),
     perHour: toBaseUnits(caps.perHour, a.decimals),
     perDay: toBaseUnits(caps.perDay, a.decimals),
+    approveAbove: null,
   }));
   const floor = chain.native?.floors[name];
   if (chain.native && floor !== undefined) {
