@@ -1,4 +1,12 @@
-import type { Caip2, PaymentRequirements, SpendRecord, Verdict } from "@baret/guard";
+import {
+  type ApprovalView,
+  type Caip2,
+  type PaymentContext,
+  type PaymentRequirements,
+  type SpendRecord,
+  TransactionGuard,
+  type Verdict,
+} from "@baret/guard";
 import {
   type BindingDeps,
   checkOffer,
@@ -67,11 +75,45 @@ export interface X402Wallet<Offer extends X402OfferLike> {
 
 /** The 402 could not be paid: off the protocol, or over what the caller allows. Nothing was signed. */
 export class X402Error extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
     this.name = "X402Error";
   }
 }
+
+/** How an owner approval ended without one (TB.24g). */
+export type ApprovalOutcome = "rejected" | "expired" | "used" | "timeout" | "unavailable";
+
+/**
+ * The payment needed the owner's approval and did not get it. Nothing was signed.
+ * `approvalId` is the request's id when one was opened: on `timeout` it may still be
+ * approved, and passing it as `approval` then pays it.
+ */
+export class X402ApprovalError extends X402Error {
+  constructor(
+    public readonly outcome: ApprovalOutcome,
+    public readonly approvalId: string | null,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = "X402ApprovalError";
+  }
+}
+
+/** Waiting for the owner when Baret holds a payment for their approval (TB.24g). */
+export interface ApprovalWait {
+  /** The longest to wait, in ms. Default 15 minutes, as long as the owner has to decide. */
+  timeoutMs?: number;
+  /** How often to ask where the request stands, in ms. Default 5 s. */
+  pollMs?: number;
+  /** Called once the request is open: tell whoever runs the agent it waits on the owner. */
+  onRequested?: (approval: ApprovalView) => void;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** The approval half of the Baret client. */
+export type Approver = Pick<TransactionGuard, "requestApproval" | "approval">;
 
 export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
   wallet: X402Wallet<Offer>;
@@ -120,6 +162,22 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * a failed request is then already paid for. Default false: such entries are skipped.
    */
   allowUpfront?: boolean;
+  /**
+   * An owner approval already granted for this payment (TB.24g): its id. Baret clears a
+   * payment above the owner's `approveAbove` only with it, and only for the terms the
+   * owner saw, once.
+   */
+  approval?: string;
+  /**
+   * When Baret blocks the payment only because it waits on the owner
+   * (`X402_APPROVAL_REQUIRED`), ask the owner and wait for them; once approved, the 402 is
+   * read again and paid with the approval. Rejected, expired, timed out or not reachable:
+   * X402ApprovalError, nothing signed. Needs a managed API key. Left out, the payment is
+   * blocked like any other.
+   */
+  waitApproval?: ApprovalWait;
+  /** The approval calls. Default: `guard` when it has them, else a client for `baretUrl`. */
+  approver?: Approver;
   /** Read the receipt's settlement transaction on chain (default true). */
   checkSettlement?: boolean;
   /** Request options for both requests (method, body, headers). */
@@ -260,9 +318,21 @@ export async function payX402<Offer extends X402OfferLike>(
       requirements,
       ...(options.history ? { spendHistory: [...options.history] } : {}),
       ...(previousPayees?.length ? { previousPayees: previousPayees.slice(-100) } : {}),
+      ...(options.approval !== undefined ? { approval: options.approval } : {}),
     },
     ...rulesOf(options),
   });
+  if (options.waitApproval && options.approval === undefined && waitsOnOwner(verdict, options)) {
+    const approval = await ownerApproval(
+      approverOf(options),
+      { origin, requirements },
+      options.waitApproval,
+    );
+    // The wait may outlast the 402 and the authorization's validity: read it again, sign
+    // anew. Should the seller now ask other terms, the approval does not cover them.
+    const { waitApproval: _wait, ...rest } = options;
+    return payX402(url, { ...rest, approval, paymentId });
+  }
   requireCleared(verdict, wallet.chain, options);
 
   const payload = await auth.sign();
@@ -330,6 +400,81 @@ export async function payX402<Offer extends X402OfferLike>(
       binding,
     ),
   };
+}
+
+/**
+ * Whether the owner's approval is all that stands between the agent and the payment: the
+ * verdict blocks, every blocking finding is `X402_APPROVAL_REQUIRED`, and nothing else
+ * would stop it (a Caution does, unless the caller signs on Caution).
+ */
+function waitsOnOwner(verdict: Verdict, options: { allowCaution?: boolean }): boolean {
+  const approval = (f: Verdict["findings"][number]) => f.code === "X402_APPROVAL_REQUIRED";
+  return (
+    verdict.decision === "blocked" &&
+    verdict.findings.some(approval) &&
+    verdict.findings.every((f) => approval(f) || (!f.blocking && options.allowCaution === true))
+  );
+}
+
+function approverOf(options: X402Options<X402OfferLike>): Approver {
+  if (options.approver) return options.approver;
+  const guard = options.guard as Partial<Approver> | undefined;
+  if (guard?.requestApproval && guard.approval) return guard as Approver;
+  if (options.baretUrl) {
+    return new TransactionGuard({
+      baseUrl: options.baretUrl,
+      ...(options.baretApiKey ? { apiKey: options.baretApiKey } : {}),
+    });
+  }
+  throw new X402ApprovalError("unavailable", null, "waiting on the owner needs `baretUrl`");
+}
+
+/**
+ * Opens an approval request and waits until the owner decides: the request's id when
+ * they approve, X402ApprovalError otherwise. A read that fails is tried again until the
+ * wait is over: the approval is only read, never assumed.
+ */
+async function ownerApproval(
+  approver: Approver,
+  payment: PaymentContext,
+  wait: ApprovalWait,
+): Promise<string> {
+  let request: ApprovalView;
+  try {
+    request = await approver.requestApproval(payment);
+  } catch (cause) {
+    const why = cause instanceof Error ? cause.message : String(cause);
+    throw new X402ApprovalError("unavailable", null, `the owner could not be asked: ${why}`, {
+      cause,
+    });
+  }
+  wait.onRequested?.(request);
+  const sleep = wait.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const pollMs = Math.max(wait.pollMs ?? 5_000, 1);
+  const timeoutMs = wait.timeoutMs ?? 900_000;
+  let status = request.status;
+  for (let waited = 0; status === "pending"; waited += pollMs) {
+    if (waited >= timeoutMs) {
+      throw new X402ApprovalError(
+        "timeout",
+        request.id,
+        `the owner has not decided on ${request.id} yet; nothing was signed`,
+      );
+    }
+    await sleep(pollMs);
+    try {
+      const now = await approver.approval(request.id);
+      if (now.id === request.id) status = now.status;
+    } catch {
+      // Unread is still pending: keep waiting, never pay.
+    }
+  }
+  if (status === "approved") return request.id;
+  throw new X402ApprovalError(
+    status,
+    request.id,
+    `the owner's approval is ${status}; nothing was signed`,
+  );
 }
 
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);

@@ -142,3 +142,74 @@ describe("helpers", () => {
     ).toBeNull();
   });
 });
+
+describe("TransactionGuard: owner approvals (TB.24g-1)", () => {
+  const view = {
+    id: "6f1c2a52-6a54-4f3e-9d0b-5d0a0f6b9e11",
+    status: "pending",
+    expiresAt: "2027-01-15T08:15:00.000Z",
+    terms: {
+      chain: "eip155:10143",
+      asset: "eip155:10143/erc20:0x534b2f3A21130d7a60830c2Df862319e593943A3",
+      payTo: "0x2222222222222222222222222222222222222222",
+      amount: "5000000",
+      origin: "https://shop.example",
+      scheme: "exact",
+    },
+  };
+  const payment = {
+    origin: "https://shop.example",
+    requirements: {
+      scheme: "exact",
+      network: "eip155:10143",
+      asset: view.terms.asset,
+      amount: "5000000",
+      payTo: view.terms.payTo,
+    },
+  } as const;
+
+  function guard(response: () => Response) {
+    const calls: { url: string; method?: string; body?: unknown; key?: string | null }[] = [];
+    const g = new TransactionGuard({
+      baseUrl: "https://baret.test",
+      apiKey: "k1",
+      fetch: async (url, init) => {
+        calls.push({
+          url: String(url),
+          ...(init?.method ? { method: init.method } : {}),
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+          key: new Headers(init?.headers).get("x-api-key"),
+        });
+        return response();
+      },
+    });
+    return { g, calls };
+  }
+
+  it("opens a request with the payment and reads it back by id", async () => {
+    const { g, calls } = guard(() => Response.json(view, { status: 201 }));
+    expect(await g.requestApproval(payment)).toEqual(view);
+    expect(await g.approval(view.id)).toEqual(view);
+    expect(calls).toEqual([
+      { url: "https://baret.test/v1/approvals", method: "POST", body: { payment }, key: "k1" },
+      {
+        url: `https://baret.test/v1/approvals/${view.id}`,
+        method: "GET",
+        body: undefined,
+        key: "k1",
+      },
+    ]);
+  });
+
+  it("throws on a refusal or an answer off the contract", async () => {
+    const closed = guard(() =>
+      Response.json({ error: { code: "approval_unavailable" } }, { status: 503 }),
+    );
+    await expect(closed.g.requestApproval(payment)).rejects.toMatchObject({
+      status: 503,
+      body: { error: { code: "approval_unavailable" } },
+    });
+    const odd = guard(() => Response.json({ ...view, status: "maybe" }));
+    await expect(odd.g.approval(view.id)).rejects.toBeInstanceOf(GuardUnreachableError);
+  });
+});

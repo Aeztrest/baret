@@ -1,7 +1,11 @@
 import {
   type AnalyzeRequest,
+  type ApprovalView,
   analyzeRequestSchema,
+  approvalViewSchema,
   type Caip2,
+  type PaymentContext,
+  paymentContextSchema,
   type Verdict,
   verdictSchema,
 } from "@baret/core";
@@ -59,15 +63,46 @@ export class TransactionGuard {
 
   async evaluate(request: AnalyzeRequest): Promise<Verdict> {
     const body = analyzeRequestSchema.parse(request);
-    const headers: Record<string, string> = { "content-type": "application/json" };
+    return this.call("POST", "/v1/analyze", body, verdictSchema);
+  }
+
+  /**
+   * Asks the key's owner to approve one x402 payment above their `approveAbove` (TB.24g).
+   * Baret sends the owner a one-time link; the agent never sees it. Needs a managed key.
+   * Throws GuardUnreachableError when the request could not be opened (no channel to the
+   * owner yet: 503 `approval_unavailable`; too many waiting: 429 `approvals_waiting`).
+   */
+  async requestApproval(payment: PaymentContext): Promise<ApprovalView> {
+    const body = { payment: paymentContextSchema.parse(payment) };
+    return this.call("POST", "/v1/approvals", body, approvalViewSchema);
+  }
+
+  /** Where an approval request stands. */
+  async approval(id: string): Promise<ApprovalView> {
+    return this.call(
+      "GET",
+      `/v1/approvals/${encodeURIComponent(id)}`,
+      undefined,
+      approvalViewSchema,
+    );
+  }
+
+  private async call<T>(
+    method: "GET" | "POST",
+    path: string,
+    body: unknown,
+    schema: Schema<T>,
+  ): Promise<T> {
+    const headers: Record<string, string> = {};
+    if (body !== undefined) headers["content-type"] = "application/json";
     if (this.options.apiKey) headers["x-api-key"] = this.options.apiKey;
 
     let res: Response;
     try {
-      res = await this.fetchImpl(`${this.baseUrl}/v1/analyze`, {
-        method: "POST",
+      res = await this.fetchImpl(`${this.baseUrl}${path}`, {
+        method,
         headers,
-        body: JSON.stringify(body),
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
         signal: AbortSignal.timeout(this.options.timeoutMs ?? 15_000),
       });
     } catch (cause) {
@@ -78,7 +113,7 @@ export class TransactionGuard {
         body: await errorBody(res),
       });
     }
-    const parsed = verdictSchema.safeParse(await res.json().catch(() => null));
+    const parsed = schema.safeParse(await res.json().catch(() => null));
     if (!parsed.success) {
       throw new GuardUnreachableError("Baret answered with an unexpected body", res.status, {
         cause: parsed.error,
@@ -86,6 +121,11 @@ export class TransactionGuard {
     }
     return parsed.data;
   }
+}
+
+/** What `call` needs of a zod schema, without a zod dependency of its own. */
+interface Schema<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false; error: unknown };
 }
 
 async function errorBody(res: Response): Promise<unknown> {

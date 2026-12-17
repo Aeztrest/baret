@@ -22,7 +22,7 @@ import {
   ReviewerVetoError,
   VerdictRefusedError,
 } from "./wallet.js";
-import { payX402, X402Error } from "./x402.js";
+import { payX402, X402ApprovalError, X402Error } from "./x402.js";
 
 const EXIT = { cleared: 0, refused: 1, error: 2 } as const;
 const DEFAULT_API = "https://baret-api-staging.onrender.com";
@@ -36,9 +36,13 @@ Commands:
   baret submit  <call>                            check, then sign and send when cleared
   baret pay <payment>                             pay through the agent's spend limit
   baret x402 <url> [--max <base units>] [--payment-id <id>]
+                 [--wait-approval] [--approval <id>]
                                                   pay an HTTP 402 (x402 v1 or v2) when
                                                   Baret clears it; to retry a payment,
-                                                  give the paymentId it printed
+                                                  give the paymentId it printed; above
+                                                  your approval threshold, --wait-approval
+                                                  asks you (the owner) and waits, and
+                                                  --approval pays one you approved later
   baret approve-permit2 --token <addr> --amount <base units>
                                                   EVM: let Permit2 move at most this much
                                                   of the token, once, for x402 upto; signed
@@ -119,6 +123,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       xdr: { type: "string" },
       max: { type: "string" },
       "payment-id": { type: "string" },
+      "wait-approval": { type: "boolean" },
+      approval: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -186,6 +192,18 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           },
           previousPayees: (network, origin) => ledger.payees(wallet.account, network, origin),
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
+          ...(values.approval ? { approval: values.approval } : {}),
+          ...(values["wait-approval"]
+            ? {
+                waitApproval: {
+                  // stderr: stdout stays the one JSON answer.
+                  onRequested: (a) =>
+                    console.error(
+                      `waiting for the owner to approve ${a.id} (until ${a.expiresAt})`,
+                    ),
+                },
+              }
+            : {}),
           ...(values.max !== undefined ? { maxAmount: wholeNumber(values.max, "max") } : {}),
         });
         // Set inside beforeSend, which TypeScript does not follow.
@@ -222,6 +240,10 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
     }
     if (err instanceof VerdictRefusedError || err instanceof ReviewerVetoError) {
       console.error(err.message);
+      return EXIT.refused;
+    }
+    if (err instanceof X402ApprovalError) {
+      out({ refused: "owner", outcome: err.outcome, approval: err.approvalId });
       return EXIT.refused;
     }
     if (err instanceof X402Error || err instanceof UsageError) {
