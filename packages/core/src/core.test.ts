@@ -102,7 +102,13 @@ describe("policy schema", () => {
     const p = createPolicy("balanced", CHAIN);
     expect(p.core.x402.allowedAssets).toEqual([USDC.id]);
     expect(p.core.x402.caps).toEqual([
-      { asset: USDC.id, perTx: "5000000", perHour: "25000000", perDay: "100000000" },
+      {
+        asset: USDC.id,
+        perTx: "5000000",
+        perHour: "25000000",
+        perDay: "100000000",
+        approveAbove: null,
+      },
     ]);
     expect(p.core.minPostBalances).toEqual([{ asset: MON.id, min: "100000000000000000" }]);
     expect(createPolicy("permissive", CHAIN).core.minPostBalances).toEqual([]);

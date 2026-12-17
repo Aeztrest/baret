@@ -86,6 +86,8 @@ const noKeys = {
   ledgerView: unused,
   recordPayment: unused,
   keyPolicy: async () => null,
+  approvalUsable: unused,
+  consumeApproval: unused,
 };
 const MANAGED = `bk_${"m".repeat(43)}`;
 const keyStore = {

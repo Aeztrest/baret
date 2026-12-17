@@ -45,6 +45,12 @@ export const paymentContextSchema = z
      * replaces it.
      */
     previousPayees: z.array(z.string().min(1).max(128)).max(100).optional(),
+    /**
+     * The owner's approval this payment asks to use (TB.24g), from `POST /v1/approvals`.
+     * Only a reference: the API checks it against its store and the engine trusts the API's
+     * word, never this field.
+     */
+    approval: z.uuid().optional(),
   })
   .strict();
 

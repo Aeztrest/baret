@@ -24,6 +24,12 @@ export const x402CapSchema = z
     perTx: baseUnitsSchema.nullable(),
     perHour: baseUnitsSchema.nullable(),
     perDay: baseUnitsSchema.nullable(),
+    /**
+     * A payment above this waits for the owner's approval (TB.24g) instead of being signed:
+     * `X402_APPROVAL_REQUIRED` until the server holds the owner's yes for exactly those
+     * terms. Null: off. Policies saved before the field existed get null.
+     */
+    approveAbove: baseUnitsSchema.nullable().default(null),
   })
   .strict();
 

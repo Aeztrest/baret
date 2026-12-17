@@ -38,6 +38,12 @@ export interface EngineOptions {
 export interface AnalyzeContext {
   requestId?: string;
   ledger?: PaymentLedger;
+  /**
+   * The API found the owner's approval for exactly this payment's terms (TB.24g): a
+   * payment above `approveAbove` is then not `X402_APPROVAL_REQUIRED`. Never read from
+   * the request.
+   */
+  approved?: boolean;
 }
 
 export interface Engine {
@@ -113,6 +119,7 @@ export function createEngine(options: EngineOptions): Engine {
       ...changed,
       // A changed payee is also a new one; it says more, so it stands alone.
       ...(payment && ledger && changed.length === 0 ? newPayee(policy, payment, ledger) : []),
+      ...(payment ? approvalRequired(chain, policy, payment, context?.approved === true) : []),
     ];
     const sources = ledger
       ? [...result.sources, { name: "payment-ledger", status: ledger.status }]
@@ -164,6 +171,45 @@ function withLedgerHistory(payment: PaymentContext, ledger: PaymentLedger): Paym
   return ledger.status === "ok"
     ? { ...rest, spendHistory: ledger.spendHistory, previousPayees: ledger.originPayees }
     : rest;
+}
+
+/**
+ * TB.24g: above the owner's `approveAbove` for the asset, a payment waits for the owner
+ * unless the API holds their yes for exactly these terms. The caps still apply on top.
+ */
+function approvalRequired(
+  chain: ChainConfig,
+  policy: GuardPolicy,
+  payment: PaymentContext,
+  approved: boolean,
+): FindingDraft[] {
+  const { asset, amount } = payment.requirements;
+  const same = (a: string) => a.toLowerCase() === asset.toLowerCase();
+  const cap = policy.core.x402.caps.find((c) => same(c.asset));
+  if (!cap || cap.approveAbove === null || approved) return [];
+  if (BigInt(amount) <= BigInt(cap.approveAbove)) return [];
+  const meta = [chain.usdc, chain.nativeAsset].find((a) => a && same(a.id));
+  const fmt = (v: string) => formatUnits(BigInt(v), meta?.decimals ?? 0);
+  return [
+    {
+      code: "X402_APPROVAL_REQUIRED",
+      values: {
+        origin: new URL(payment.origin).origin,
+        actual: fmt(amount),
+        cap: fmt(cap.approveAbove),
+        asset: meta?.symbol ?? asset,
+      },
+      rule: "core.x402.caps",
+    },
+  ];
+}
+
+/** Base units as a decimal string, without trailing zeros. */
+function formatUnits(v: bigint, decimals: number): string {
+  if (decimals === 0) return v.toString();
+  const base = 10n ** BigInt(decimals);
+  const frac = (v % base).toString().padStart(decimals, "0").replace(/0+$/, "");
+  return frac ? `${v / base}.${frac}` : (v / base).toString();
 }
 
 function pinnedFor(policy: GuardPolicy, payment: PaymentContext): boolean {

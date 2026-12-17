@@ -64,6 +64,16 @@ import {
   type UsageRow,
   usageOf,
 } from "./usage.js";
+import {
+  type Approval,
+  type ApprovalTerms,
+  approvalByToken,
+  approvalUsable,
+  consumeApproval,
+  createApproval,
+  decideApproval,
+  findApproval,
+} from "./x402-approvals.js";
 import { type LedgerEntry, type LedgerView, ledgerView, recordPayment } from "./x402-ledger.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
@@ -187,6 +197,42 @@ export class Store {
     now: Date = new Date(),
   ): Promise<LedgerView> {
     return ledgerView(this.sql, keyId, payee, now);
+  }
+
+  /** Opens an approval request (TB.24g). Throws ApprovalLimitError when too many wait. */
+  createApproval(a: {
+    keyId: string;
+    terms: ApprovalTerms;
+    termsHash: string;
+    tokenHash: string;
+    expiresAt: Date;
+    now?: Date;
+  }): Promise<Approval> {
+    return createApproval(this.sql, { ...a, now: a.now ?? new Date() });
+  }
+
+  findApproval(keyId: string, id: string, now: Date = new Date()): Promise<Approval | null> {
+    return findApproval(this.sql, keyId, id, now);
+  }
+
+  approvalByToken(tokenHash: string, now: Date = new Date()): Promise<Approval | null> {
+    return approvalByToken(this.sql, tokenHash, now);
+  }
+
+  decideApproval(
+    tokenHash: string,
+    decision: "approved" | "rejected",
+    now: Date = new Date(),
+  ): Promise<Approval | null> {
+    return decideApproval(this.sql, tokenHash, decision, now);
+  }
+
+  approvalUsable(keyId: string, id: string, termsHash: string, now: Date = new Date()) {
+    return approvalUsable(this.sql, keyId, id, termsHash, now);
+  }
+
+  consumeApproval(keyId: string, id: string, termsHash: string, now: Date = new Date()) {
+    return consumeApproval(this.sql, keyId, id, termsHash, now);
   }
 
   /** One `/v1/analyze` call for the check log (TP.5). */

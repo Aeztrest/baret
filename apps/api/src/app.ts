@@ -25,6 +25,13 @@ import {
 import cors from "@fastify/cors";
 import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyReply } from "fastify";
+import {
+  APPROVAL_OWNER_PREFIX,
+  type ApprovalDeps,
+  approvalTerms,
+  approvalTermsHash,
+  registerApprovals,
+} from "./approvals.js";
 import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth.js";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
@@ -49,6 +56,8 @@ export interface ApiDeps {
   auth?: AuthDeps | null;
   /** The code catalogue, threat feed and trends (TP.12); absent: the routes do not exist. */
   threats?: ThreatDeps | null;
+  /** Owner approval of x402 payments (TB.24g); absent: the routes do not exist. */
+  approvals?: ApprovalDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
@@ -64,6 +73,8 @@ export interface ApiDeps {
     | "ledgerView"
     | "recordPayment"
     | "keyPolicy"
+    | "approvalUsable"
+    | "consumeApproval"
   > | null;
   /**
    * Log every /v1/analyze call to the store (TP.5, ADR-0016). Off in production until the
@@ -199,6 +210,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     // Sign-in and account routes use the session cookie, not an API key (ADR-0018).
     if (deps.auth && (req.url.startsWith(AUTH_PREFIX) || req.url.startsWith(ACCOUNT_PREFIX)))
       return;
+    // The owner's approval link: its one-time token is the credential (TB.24g).
+    if (deps.approvals && req.url.startsWith(APPROVAL_OWNER_PREFIX)) return;
     const key = req.headers["x-api-key"];
     if (key === undefined) {
       if (config.apiKeys.length === 0) return;
@@ -290,6 +303,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   if (deps.market) await registerMarketWebhook(app, deps.market, sendError);
   if (deps.auth) await registerAuth(app, deps.auth, sendError);
   if (deps.threats) await registerThreats(app, deps.threats, sendError);
+  if (deps.approvals) await registerApprovals(app, deps.approvals, sendError);
 
   /**
    * Usage metering (TP.4): a check is counted once it has been answered with a verdict (200),
@@ -557,11 +571,38 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         ledger = { status: "unavailable" };
       }
     }
+    // TB.24g: the owner's yes for exactly these terms, unused. Unreadable: not approved.
+    const approvalId = payment?.success ? payment.data.approval : undefined;
+    const termsHash =
+      payment?.success && approvalId ? approvalTermsHash(approvalTerms(payment.data)) : null;
+    let approved = false;
+    if (deps.store && caller?.kind === "managed" && approvalId && termsHash) {
+      try {
+        approved = await deps.store.approvalUsable(caller.id, approvalId, termsHash);
+      } catch (err) {
+        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "approval not read");
+      }
+    }
     try {
       const verdict = await engine.analyze(input, {
         requestId: req.id,
         ...(ledger ? { ledger } : {}),
+        ...(approved ? { approved } : {}),
       });
+      if (approved && approvalId && termsHash && deps.store && caller?.kind === "managed") {
+        if (verdict.decision !== "blocked") {
+          let used: boolean;
+          try {
+            used = await deps.store.consumeApproval(caller.id, approvalId, termsHash);
+          } catch (err) {
+            if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "approval not used");
+            return sendError(reply, 503, "store_unavailable", "the approval could not be used");
+          }
+          // Another request used it first: one approval, one payment.
+          if (!used) return sendError(reply, 409, "approval_used", "this approval was used");
+        }
+        verdict.sources.push({ name: "owner-approval", status: "ok" });
+      }
       if (
         deps.store &&
         caller?.kind === "managed" &&

@@ -34,6 +34,7 @@ import { createEngine } from "@baret/engine";
 import { openStore } from "@baret/store";
 
 import { buildApp } from "./app.js";
+import type { ApprovalStore } from "./approvals.js";
 import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
@@ -211,6 +212,9 @@ const app = await buildApp({
       ...(config.signIn.publicUrl ? [config.signIn.publicUrl] : []),
     ],
   },
+  // TB.24g: owner approval of x402 payments. No channel reaches owners yet (e-mail next),
+  // so asking for one answers 503 and a payment above the threshold stays blocked.
+  approvals: gate ? { store: gate.guarded<ApprovalStore>(), notifier: null } : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => {

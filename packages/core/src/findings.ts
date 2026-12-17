@@ -68,6 +68,7 @@ export const FINDING_CODES = [
   "X402_PRICE_ABOVE_PINNED",
   "X402_NEW_PAYEE",
   "X402_PAYEE_CHANGED",
+  "X402_APPROVAL_REQUIRED",
   // EVM only
   "NFT_OPERATOR_GRANTED",
   "PERMIT_SIGNATURE_DETECTED",
@@ -317,6 +318,7 @@ export const FINDING_SPECS = {
   X402_HOURLY_CAP_EXCEEDED: { severity: "high", rule: threshold(CAPS), families: all },
   X402_DAILY_CAP_EXCEEDED: { severity: "high", rule: threshold(CAPS), families: all },
   X402_SPEND_HISTORY_UNAVAILABLE: { severity: "high", rule: failClosed(CAPS), families: all },
+  X402_APPROVAL_REQUIRED: { severity: "medium", rule: threshold(CAPS), families: all },
   X402_PAYEE_NOT_PINNED: {
     severity: "critical",
     rule: threshold("core.x402.merchants"),
