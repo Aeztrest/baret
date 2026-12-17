@@ -70,6 +70,6 @@ export const RPC_URL = agentEnvOr(
   "NEAR_RPC_URL",
   NETWORK === "mainnet" ? "https://free.rpc.fastnear.com" : "https://test.rpc.fastnear.com",
 );
-export const BARET_API = agentEnvOr("BARET_API_URL", "https://baret-api-staging.onrender.com");
+export const BARET_API = agentEnvOr("BARET_API_URL", "https://api.usebaret.com");
 export const EXPLORER =
   NETWORK === "mainnet" ? "https://nearblocks.io" : "https://testnet.nearblocks.io";

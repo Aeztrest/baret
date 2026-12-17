@@ -25,7 +25,7 @@ import {
 import { payX402, X402ApprovalError, X402Error } from "./x402.js";
 
 const EXIT = { cleared: 0, refused: 1, error: 2 } as const;
-const DEFAULT_API = "https://baret-api-staging.onrender.com";
+const DEFAULT_API = "https://api.usebaret.com";
 const DEFAULT_CHAIN = "eip155:10143";
 
 export const HELP = `baret: an agent wallet that signs only what Baret clears.

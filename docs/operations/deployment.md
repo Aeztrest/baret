@@ -42,7 +42,7 @@ Blueprint `render.yaml` at the repo root (pattern from `Baret-Metropolis/render.
 - One Vercel project, root `apps/web`, `vercel.json` with install/build from the monorepo root (pattern from `Baret-Metropolis/apps/showcase/vercel.json`), security headers, long cache for hashed assets.
 - Target: production branch `release`, `main` → staging domain.
 - `/api/*` rewrites to the API of the same environment, so the browser talks to one origin.
-- Domains: to decide (`TASKS.md`).
+- Domains (D4, 2026-12-14): the site is `usebaret.com`; the API is `api.usebaret.com`, today a custom domain of `baret-api-staging` (Cloudflare CNAME to `baret-api-staging.onrender.com`, DNS only so Render issues the certificate; live 2026-12-16, `/health` 200, same `forwardedHops` of 3). When the production API exists, the name moves to it and staging gets its own name. The web rewrite keeps the `onrender.com` address on purpose: it must stay on staging when `api.usebaret.com` moves.
 
 ## 3. Extension
 

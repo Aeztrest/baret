@@ -29,7 +29,7 @@ jobs:
       - name: Run the benchmark against staging
         env:
           BARET_BENCHMARK_API_KEY: ${{ secrets.BARET_BENCHMARK_API_KEY }}
-        run: pnpm --filter @baret/api benchmark --api https://baret-api-staging.onrender.com --out "$RUNNER_TEMP/benchmark.json"
+        run: pnpm --filter @baret/api benchmark --api https://api.usebaret.com --out "$RUNNER_TEMP/benchmark.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

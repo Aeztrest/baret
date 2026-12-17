@@ -12,7 +12,7 @@ import type { ThreatClass } from "@baret/core";
  */
 
 /** The staging API. A production URL comes with the production API (TASKS.md TP.14, D4). */
-export const API_BASE = "https://baret-api-staging.onrender.com";
+export const API_BASE = "https://api.usebaret.com";
 
 export const docs = {
   meta: {

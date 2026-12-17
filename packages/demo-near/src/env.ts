@@ -36,6 +36,6 @@ export const RPC_URL = envOr(
   NETWORK === "mainnet" ? "https://free.rpc.fastnear.com" : "https://test.rpc.fastnear.com",
 );
 /** Baret's API: staging by default, or a local apps/api. */
-export const BARET_API = envOr("BARET_API_URL", "https://baret-api-staging.onrender.com");
+export const BARET_API = envOr("BARET_API_URL", "https://api.usebaret.com");
 export const EXPLORER =
   NETWORK === "mainnet" ? "https://nearblocks.io" : "https://testnet.nearblocks.io";

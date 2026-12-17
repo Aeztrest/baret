@@ -47,7 +47,7 @@ Baret also looks at the other side of the payment: how old the receiver's accoun
 Ask Baret about a payment from the demo agent through the demo vault (testnet). 0.1 NEAR to the shop:
 
 ```bash
-curl -s https://baret-api-staging.onrender.com/v1/analyze -H 'content-type: application/json' -d '{
+curl -s https://api.usebaret.com/v1/analyze -H 'content-type: application/json' -d '{
   "chain": "near:testnet", "policyTemplate": "balanced",
   "request": { "kind": "transaction", "tx": {
     "signerId": "baret-agent.aeztrest-baret.testnet",

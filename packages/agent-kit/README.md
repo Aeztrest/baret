@@ -14,7 +14,7 @@ const agent = new AgentWallet({
     signer: localSigner(process.env.BARET_AGENT_PRIVATE_KEY as `0x${string}`),
     rpcUrl: "https://testnet-rpc.monad.xyz",
   }),
-  baretUrl: "https://baret-api-staging.onrender.com",
+  baretUrl: "https://api.usebaret.com",
   rules: { policyTemplate: "balanced" },
 });
 
@@ -43,7 +43,7 @@ const wallet = stellarWallet({
   rpcUrl: "https://soroban-testnet.stellar.org",
   smartWallet: "C…", // the passkey wallet the key is a limited signer of
 });
-const agent = new AgentWallet({ wallet, baretUrl: "https://baret-api-staging.onrender.com" });
+const agent = new AgentWallet({ wallet, baretUrl: "https://api.usebaret.com" });
 const call = await wallet.transfer({ token: "C…", to: "G…", amount: 1_000_000n });
 await agent.guardedSubmit(call);
 ```

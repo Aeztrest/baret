@@ -17,7 +17,7 @@ import { depositFor, forge, getQuote, type IntentsQuote } from "../src/intents.j
 import { buildAction, type ScenarioName } from "../src/scenarios.js";
 import { demoAccounts, demoAnalyzeBody, demoRpcUrl, formatNear, readVault } from "../src/view.js";
 
-const API = process.env.BARET_API_URL ?? "https://baret-api-staging.onrender.com";
+const API = process.env.BARET_API_URL ?? "https://api.usebaret.com";
 const a = demoAccounts();
 const results: { check: string; ok: boolean; got: string }[] = [];
 const record = (check: string, ok: boolean, got: string) => {

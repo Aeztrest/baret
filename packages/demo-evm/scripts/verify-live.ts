@@ -2,7 +2,7 @@
  * Sends every demo scenario to a Baret API and compares the decision and the finding
  * codes with what the site expects (src/scenarios.ts). Exits 1 on any disagreement.
  *
- *   pnpm --filter @baret/demo-evm verify -- --api https://baret-api-staging.onrender.com --from 0x...
+ *   pnpm --filter @baret/demo-evm verify -- --api https://api.usebaret.com --from 0x...
  *
  * `--from` is only simulated from (no key). It needs some MON, and real test USDC for
  * the payment scenarios. `--only <text>` runs the scenarios whose name contains it;
