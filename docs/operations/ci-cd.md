@@ -43,3 +43,4 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 - `permissions: contents: read` by default; widen per job.
 - Secrets only in GitHub Environments (`staging`, `production`), never in workflow files.
 - CI must not need paid API keys; chain tests needing RPC keys run only in `chain-check.yml`.
+- Dependabot (`.github/dependabot.yml`) groups npm and Actions updates weekly. It skips major TypeScript upgrades and `dtolnay/rust-toolchain`: Rust stays on 1.95.0 so the Stellar wasm rebuilds to the deployed bytes and near-sdk builds; moving it is a planned change with a new deployed hash.

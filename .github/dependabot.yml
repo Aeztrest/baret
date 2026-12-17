@@ -24,6 +24,10 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    ignore:
+      # Rust 1.95.0 is pinned: the Stellar wasm must rebuild to the deployed bytes (the
+      # rsver it records) and near-sdk needs it. A toolchain change is a planned task.
+      - dependency-name: dtolnay/rust-toolchain
     groups:
       actions:
         patterns: ["*"]

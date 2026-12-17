@@ -73,8 +73,7 @@ export function parseExplainAnswer(body: unknown): ExplainAnswer | null {
  * the body parses. A 2xx with a bad body is a failure with that status.
  */
 export type ExplainResult =
-  | { ok: true; answer: ExplainAnswer }
-  | { ok: false; status: number; code: string | null };
+  { ok: true; answer: ExplainAnswer } | { ok: false; status: number; code: string | null };
 
 async function errorCode(res: Response): Promise<string | null> {
   try {

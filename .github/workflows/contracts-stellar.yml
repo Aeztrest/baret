@@ -80,7 +80,7 @@ jobs:
           echo "deployed $want"
           echo "MerchantSpendPolicy wasm: built \`$got\`, deployed \`$want\`" >> "$GITHUB_STEP_SUMMARY"
           test "$got" = "$want"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: merchant-spend-policy-wasm

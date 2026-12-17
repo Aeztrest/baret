@@ -65,8 +65,7 @@ function SheetOverlay({
  * renders its own close sets `showCloseButton={false}` and passes nothing.
  */
 type SheetCloseProps =
-  | { showCloseButton?: true; closeLabel: string }
-  | { showCloseButton: false; closeLabel?: never };
+  { showCloseButton?: true; closeLabel: string } | { showCloseButton: false; closeLabel?: never };
 
 function SheetContent({
   className,
