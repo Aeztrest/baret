@@ -27,7 +27,7 @@ import {
   ReviewerVetoError,
   VerdictRefusedError,
 } from "./wallet.js";
-import { payX402, X402_MAX_VALIDITY_SECONDS, X402Error } from "./x402.js";
+import { payX402, X402_MAX_VALIDITY_SECONDS, X402ApprovalError, X402Error } from "./x402.js";
 
 const CHAIN = "eip155:10143";
 const NOW = 1_800_000_000;
@@ -1190,5 +1190,232 @@ describe("baret CLI", () => {
       );
       err.mockRestore();
     });
+  });
+});
+
+describe("payX402: owner approval (TB.24g-1)", () => {
+  const entry = {
+    scheme: "exact",
+    network: CHAIN,
+    amount: "5000000",
+    payTo: PAY_TO,
+    asset: USDC,
+    maxTimeoutSeconds: 60,
+    extra: { name: "USDC", version: "2" },
+  };
+  const ID = "6f1c2a52-6a54-4f3e-9d0b-5d0a0f6b9e11";
+  const WAITING = verdict({
+    decision: "blocked",
+    findings: [{ code: "X402_APPROVAL_REQUIRED", severity: "medium", values: {}, blocking: true }],
+  });
+  const view = (status: string) => ({
+    id: ID,
+    status,
+    expiresAt: "2027-01-15T08:15:00.000Z",
+    terms: {
+      chain: CHAIN,
+      asset: USDC,
+      payTo: PAY_TO,
+      amount: "5000000",
+      origin: "",
+      scheme: "exact",
+    },
+  });
+
+  function run(opts: {
+    first?: Verdict;
+    statuses?: (string | Error)[];
+    open?: Error;
+    more?: Record<string, unknown>;
+  }) {
+    const sent: unknown[] = [];
+    const asked: AnalyzeRequest[] = [];
+    const reads: string[] = [];
+    let required = 0;
+    let opened = 0;
+    const fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const header = new Headers(init?.headers).get("payment-signature");
+      if (header) {
+        sent.push(header);
+        return new Response("ok", { status: 200 });
+      }
+      required++;
+      const h = Buffer.from(JSON.stringify({ x402Version: 2, accepts: [entry] })).toString(
+        "base64",
+      );
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    }) as typeof globalThis.fetch;
+    const statuses = [...(opts.statuses ?? ["approved"])];
+    const result = payX402("https://shop.example/answer", {
+      wallet: evmWallet({ chain: CHAIN, signer, client: fakeClient().client }),
+      fetch,
+      now: () => NOW,
+      checkSettlement: false,
+      guard: {
+        evaluate: async (r) => {
+          asked.push(analyzeRequestSchema.parse(r));
+          return r.payment?.approval === ID ? verdict() : (opts.first ?? WAITING);
+        },
+      },
+      approver: {
+        requestApproval: async () => {
+          opened++;
+          if (opts.open) throw opts.open;
+          return view("pending") as never;
+        },
+        approval: async (id) => {
+          reads.push(id);
+          const next = statuses.shift() ?? "pending";
+          if (next instanceof Error) throw next;
+          return view(next) as never;
+        },
+      },
+      waitApproval: { pollMs: 1_000, timeoutMs: 5_000, sleep: async () => {} },
+      ...opts.more,
+    });
+    return { result, sent, asked, reads, counts: () => ({ required, opened }) };
+  }
+
+  it("asks the owner, waits, then reads the 402 again and pays it with the approval", async () => {
+    const { result, sent, asked, reads, counts } = run({
+      statuses: [new Error("down"), "pending", "approved"],
+    });
+    const r = await result;
+    expect(r.response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(reads).toEqual([ID, ID, ID]);
+    expect(counts()).toEqual({ required: 2, opened: 1 });
+    expect(asked.map((a) => a.payment?.approval)).toEqual([undefined, ID]);
+  });
+
+  it("signs nothing when the owner rejects or the approval expires", async () => {
+    for (const status of ["rejected", "expired"]) {
+      const { result, sent } = run({ statuses: [status] });
+      await expect(result).rejects.toMatchObject({ outcome: status, approvalId: ID });
+      expect(sent).toHaveLength(0);
+    }
+  });
+
+  it("gives up after the wait with the id, still unpaid", async () => {
+    const { result, sent, reads } = run({ statuses: [] });
+    await expect(result).rejects.toBeInstanceOf(X402ApprovalError);
+    await expect(result).rejects.toMatchObject({ outcome: "timeout", approvalId: ID });
+    expect(reads).toHaveLength(5);
+    expect(sent).toHaveLength(0);
+  });
+
+  it("signs nothing when the owner cannot be asked", async () => {
+    const { result, sent } = run({ open: new GuardUnreachableError("Baret answered 503", 503) });
+    await expect(result).rejects.toMatchObject({ outcome: "unavailable", approvalId: null });
+    expect(sent).toHaveLength(0);
+  });
+
+  it("does not ask when something else blocks too, or when the caller does not wait", async () => {
+    const both = verdict({
+      decision: "blocked",
+      findings: [...WAITING.findings, ...BLOCKED.findings],
+    });
+    const other = run({ first: both });
+    await expect(other.result).rejects.toBeInstanceOf(GuardBlockedError);
+    expect(other.counts().opened).toBe(0);
+
+    const caution = verdict({
+      decision: "blocked",
+      findings: [...WAITING.findings, ...CAUTION.findings],
+    });
+    const noCaution = run({ first: caution });
+    await expect(noCaution.result).rejects.toBeInstanceOf(GuardBlockedError);
+    expect(noCaution.counts().opened).toBe(0);
+
+    const plain = run({ more: { waitApproval: undefined } });
+    await expect(plain.result).rejects.toBeInstanceOf(GuardBlockedError);
+    expect(plain.counts().opened).toBe(0);
+  });
+
+  it("pays with an approval the owner granted earlier, without asking again", async () => {
+    const { result, sent, counts } = run({ more: { approval: ID, waitApproval: undefined } });
+    expect((await result).response.status).toBe(200);
+    expect(sent).toHaveLength(1);
+    expect(counts()).toEqual({ required: 1, opened: 0 });
+  });
+});
+
+describe("baret x402: owner approval (TB.24g-1)", () => {
+  const ID = "6f1c2a52-6a54-4f3e-9d0b-5d0a0f6b9e11";
+  const entry = {
+    scheme: "exact",
+    network: CHAIN,
+    amount: "5000000",
+    payTo: PAY_TO,
+    asset: USDC,
+    maxTimeoutSeconds: 60,
+    extra: { name: "USDC", version: "2" },
+  };
+
+  async function cli(args: string[]) {
+    const paid: string[] = [];
+    const later = Math.floor(Date.now() / 1000) + 60;
+    vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u === "https://baret.test/v1/approvals") {
+        return Response.json({ error: { code: "approval_unavailable" } }, { status: 503 });
+      }
+      if (u === "https://baret.test/v1/analyze") {
+        const body = JSON.parse(String(init?.body));
+        return Response.json(
+          body.payment?.approval === ID
+            ? verdict({ expiresAt: later })
+            : verdict({
+                expiresAt: later,
+                decision: "blocked",
+                findings: [
+                  {
+                    code: "X402_APPROVAL_REQUIRED",
+                    severity: "medium",
+                    values: {},
+                    blocking: true,
+                  },
+                ],
+              }),
+        );
+      }
+      const header = new Headers(init?.headers).get("payment-signature");
+      if (header) {
+        paid.push(header);
+        return new Response("ok", { status: 200 });
+      }
+      const h = Buffer.from(JSON.stringify({ x402Version: 2, accepts: [entry] })).toString(
+        "base64",
+      );
+      return new Response("{}", { status: 402, headers: { "payment-required": h } });
+    });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const code = await main(["x402", "https://shop.example/answer", ...args], {
+        BARET_AGENT_PRIVATE_KEY: KEY,
+        BARET_API_URL: "https://baret.test",
+        BARET_API_KEY: "k1",
+        BARET_SPEND_LEDGER: join(mkdtempSync(join(tmpdir(), "baret-")), "spend.json"),
+      });
+      return { code, paid, printed: log.mock.calls.map((c) => JSON.parse(String(c[0]))) };
+    } finally {
+      log.mockRestore();
+      err.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  }
+
+  it("exits 1, unpaid, when the owner cannot be asked", async () => {
+    const r = await cli(["--wait-approval"]);
+    expect(r.code).toBe(1);
+    expect(r.paid).toHaveLength(0);
+    expect(r.printed).toEqual([{ refused: "owner", outcome: "unavailable", approval: null }]);
+  });
+
+  it("pays with an approval given by id", async () => {
+    const r = await cli(["--approval", ID]);
+    expect(r.code).toBe(0);
+    expect(r.paid).toHaveLength(1);
   });
 });

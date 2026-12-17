@@ -189,3 +189,23 @@ export type Suggestion = z.infer<typeof suggestionSchema>;
 export type SourceStatus = z.infer<typeof sourceStatusSchema>;
 export type SimulationMode = (typeof SIMULATION_MODES)[number];
 export type Verdict = z.infer<typeof verdictSchema>;
+
+// ---------------------------------------------------------------------------
+// Owner approval of one x402 payment (TB.24g; docs/architecture/api.md §6)
+
+/** An owner approval request as the agent sees it: never its token. */
+export const approvalViewSchema = z.object({
+  id: z.uuid(),
+  status: z.enum(["pending", "approved", "rejected", "expired", "used"]),
+  /** ISO-8601: when a pending request lapses. */
+  expiresAt: z.string(),
+  terms: z.object({
+    chain: z.string(),
+    asset: z.string(),
+    payTo: z.string(),
+    amount: z.string(),
+    origin: z.string(),
+    scheme: z.string(),
+  }),
+});
+export type ApprovalView = z.infer<typeof approvalViewSchema>;

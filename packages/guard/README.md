@@ -45,6 +45,16 @@ Checked on 2026-11-07 with the packed tarballs installed in an empty project, ag
 
 Treat every throw as **Blocked** ("Can't reach Baret").
 
+## Owner approvals (managed key)
+
+When the owner's policy holds an x402 payment for their approval (`X402_APPROVAL_REQUIRED`):
+
+- `requestApproval(payment)` asks the owner (Baret sends them a one-time link; you never see it) and returns `{ id, status, expiresAt, terms }`.
+- `approval(id)` says where it stands: `pending`, `approved`, `rejected`, `expired` or `used`.
+- Once approved, send the same payment to `evaluate` with `payment.approval: id`: it clears exactly those terms, once.
+
+Both throw `GuardUnreachableError` like `evaluate` (503 `approval_unavailable` while no channel reaches the owner).
+
 ## Helpers
 
 - `isSafe(verdict)` — no findings: sign without asking.
