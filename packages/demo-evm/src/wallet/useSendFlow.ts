@@ -14,13 +14,7 @@ import { confirmCall, readTokenBalance, refreshBalance, type SendCall, sendCall 
 
 /** "unconfirmed": the wallet sent it, and Monad testnet gave no receipt in time; it may still land. */
 export type StepStatus =
-  | "waiting"
-  | "confirm"
-  | "pending"
-  | "done"
-  | "declined"
-  | "unconfirmed"
-  | "failed";
+  "waiting" | "confirm" | "pending" | "done" | "declined" | "unconfirmed" | "failed";
 
 export interface StepState {
   readonly status: StepStatus;
