@@ -38,6 +38,9 @@ importers:
       '@baret/chains':
         specifier: workspace:*
         version: link:../../packages/chains
+      '@baret/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@baret/core':
         specifier: workspace:*
         version: link:../../packages/core

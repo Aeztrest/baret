@@ -31,13 +31,14 @@ import {
 } from "@baret/chains";
 import type { ChainConfig, EngineAdapter } from "@baret/core";
 import { createEngine } from "@baret/engine";
-import { openStore } from "@baret/store";
+import { openStore, type Store } from "@baret/store";
 
 import { buildApp } from "./app.js";
 import type { ApprovalStore } from "./approvals.js";
 import type { AccountStore } from "./auth.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
+import { emailNotifier, zeptoMailer } from "./owner-mail.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
 import type { ThreatStore } from "./threats.js";
@@ -57,6 +58,11 @@ const store = config.databaseUrl
   ? openStore({ url: config.databaseUrl, timeoutMs: config.requestTimeoutMs })
   : null;
 const gate = store ? new StoreGate(store) : null;
+// E-mail to owners (TB.24g-2): the approval address's confirmation and approval requests.
+const mailer = config.mail
+  ? zeptoMailer({ token: config.mail.token, url: config.mail.url, from: config.mail.from })
+  : null;
+type OwnerEmailStore = Pick<Store, "keyOwnerEmail">;
 
 // Public lists fetched into the store (TB.19, ADR-0025); config ensures a store exists.
 const feed =
@@ -203,6 +209,7 @@ const app = await buildApp({
     ],
     publicUrl: config.signIn.publicUrl,
     secureCookies: config.env !== "local",
+    mailer,
   },
   // The data product (TP.12). Calls from Baret's own sites are demos, not threat intelligence.
   threats: {
@@ -212,9 +219,22 @@ const app = await buildApp({
       ...(config.signIn.publicUrl ? [config.signIn.publicUrl] : []),
     ],
   },
-  // TB.24g: owner approval of x402 payments. No channel reaches owners yet (e-mail next),
-  // so asking for one answers 503 and a payment above the threshold stays blocked.
-  approvals: gate ? { store: gate.guarded<ApprovalStore>(), notifier: null } : null,
+  // TB.24g: owner approval of x402 payments, by e-mail to the key's account's confirmed
+  // address (TB.24g-2). With no mail service, or no site to link to, asking answers 503 and
+  // a payment above the threshold stays blocked.
+  approvals: gate
+    ? {
+        store: gate.guarded<ApprovalStore>(),
+        notifier:
+          mailer && config.signIn.publicUrl
+            ? emailNotifier({
+                mailer,
+                siteUrl: config.signIn.publicUrl,
+                ownerEmail: (keyId) => gate.guarded<OwnerEmailStore>().keyOwnerEmail(keyId),
+              })
+            : null,
+      }
+    : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => {

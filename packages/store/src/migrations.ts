@@ -276,4 +276,22 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX x402_approvals_key ON x402_approvals (key_id, status, expires_at);
     `,
   },
+  {
+    id: 15,
+    name: "owner_emails",
+    // Where an account's owner approves x402 payments (TB.24g-2): set only through a link
+    // sent to the address, whose token is kept as its SHA-256.
+    sql: `
+      ALTER TABLE accounts ADD COLUMN approval_email text;
+      CREATE TABLE email_confirmations (
+        token_hash text PRIMARY KEY,
+        account_id uuid NOT NULL REFERENCES accounts (id),
+        email text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now(),
+        expires_at timestamptz NOT NULL,
+        used_at timestamptz
+      );
+      CREATE INDEX email_confirmations_account ON email_confirmations (account_id, created_at);
+    `,
+  },
 ];
