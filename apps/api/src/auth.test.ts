@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildApp } from "./app.js";
 import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
+import type { Mail, Mailer } from "./owner-mail.js";
 
 /** Sign-in (GitHub, Google) and the developer's own keys (ADR-0018, ADR-0019), on a real store. */
 const SITE = "https://usebaret.example";
@@ -40,7 +41,14 @@ const fake = (name: Name): OAuthProvider => ({
   },
 });
 
-async function start(opts: { apiKeys?: string[]; withStore?: boolean; providers?: Name[] } = {}) {
+async function start(
+  opts: {
+    apiKeys?: string[];
+    withStore?: boolean;
+    providers?: Name[];
+    mailer?: Mailer | null;
+  } = {},
+) {
   app = await buildApp({
     config: {
       logLevel: "silent",
@@ -69,6 +77,7 @@ async function start(opts: { apiKeys?: string[]; withStore?: boolean; providers?
       providers: (opts.providers ?? ["github", "google"]).map(fake),
       publicUrl: SITE,
       secureCookies: true,
+      mailer: opts.mailer ?? null,
     },
   });
   return app;
@@ -375,5 +384,68 @@ describe("a policy bound to an account's key (TB.3c)", () => {
     );
     expect((await put(owner, { chain: "eip155:10143" })).statusCode).toBe(400);
     expect((await put(owner, { chain: "eip155:999999", template: "strict" })).statusCode).toBe(400);
+  });
+});
+
+describe("approval address (TB.24g-2)", () => {
+  const sent: Mail[] = [];
+  const mailer: Mailer = { send: async (m) => void sent.push(m) };
+  const tokenOf = (m: Mail | undefined) =>
+    (m?.text.match(/#([A-Za-z0-9_-]{43})/) ?? [])[1] as string;
+  const confirm = (token: string, origin = SITE) =>
+    app.inject({
+      method: "POST",
+      url: "/v1/account/approval-email/confirm",
+      headers: { origin },
+      payload: { token },
+    });
+
+  it("is set only through the link sent to it, which works once", async () => {
+    sent.length = 0;
+    await start({ mailer });
+    const session = await signIn("c1");
+    const asked = await write("PUT", "/v1/account/approval-email", session, {
+      email: " Owner@Example.com ",
+    });
+    expect(asked.statusCode).toBe(202);
+    expect(asked.json().email).toBe("owner@example.com");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.to).toBe("owner@example.com");
+    expect(sent[0]?.text).toContain(`${SITE}/account/confirm-email#`);
+    expect(sent[0]?.text).toContain("octo");
+
+    const account = () => app.inject({ url: "/v1/account", headers: { cookie: session } });
+    expect((await account()).json().account.approvalEmail).toBeNull();
+    const token = tokenOf(sent[0]);
+    expect((await confirm(token, "https://evil.example")).statusCode).toBe(403);
+    expect((await confirm(token)).json()).toEqual({ email: "owner@example.com" });
+    expect((await confirm(token)).statusCode).toBe(404);
+    expect((await account()).json().account.approvalEmail).toBe("owner@example.com");
+
+    expect((await write("DELETE", "/v1/account/approval-email", session)).statusCode).toBe(204);
+    expect((await account()).json().account.approvalEmail).toBeNull();
+  });
+
+  it("refuses a bad address, too many links, other sites and a deployment with no mail", async () => {
+    sent.length = 0;
+    await start({ mailer });
+    const session = await signIn("c1");
+    const put = (email: string) => write("PUT", "/v1/account/approval-email", session, { email });
+    expect((await put("not an address")).statusCode).toBe(400);
+    for (let i = 0; i < 3; i++) expect((await put("o@example.com")).statusCode).toBe(202);
+    expect((await put("o@example.com")).json().error.code).toBe("too_many_confirmations");
+    const foreign = await app.inject({
+      method: "PUT",
+      url: "/v1/account/approval-email",
+      headers: { cookie: session, origin: "https://evil.example" },
+      payload: { email: "o@example.com" },
+    });
+    expect(foreign.statusCode).toBe(403);
+
+    await app.close();
+    await start({ mailer: null });
+    const s2 = await signIn("c2");
+    const off = await write("PUT", "/v1/account/approval-email", s2, { email: "o@example.com" });
+    expect(off.json().error.code).toBe("email_unavailable");
   });
 });

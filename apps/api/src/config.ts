@@ -91,6 +91,18 @@ const envSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim() !== "" ? v.trim().replace(/\/+$/, "") : null))
     .pipe(z.string().url().nullable()),
+  /**
+   * E-mail to owners (TB.24g-2): the ZeptoMail send key ("Send Mail Token"; with or without
+   * its `Zoho-enczapikey` word). Empty: no e-mail, and owner approvals answer 503.
+   */
+  BARET_ZEPTOMAIL_TOKEN: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  /** The send endpoint: the account's region (EU by default). */
+  BARET_ZEPTOMAIL_URL: z.string().url().default("https://api.zeptomail.eu/v1.1/email"),
+  /** The sender, an address on a domain verified in ZeptoMail. */
+  BARET_MAIL_FROM: z.email().default("approvals@usebaret.com"),
   /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
   DATABASE_URL: z
     .string()
@@ -135,6 +147,8 @@ export interface ApiConfig {
     github: OAuthClient | null;
     google: OAuthClient | null;
   };
+  /** E-mail to owners (TB.24g-2); null: none configured. */
+  mail: { token: string; url: string; from: string } | null;
 }
 
 export interface OAuthClient {
@@ -215,5 +229,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
       github: client(e.GITHUB_CLIENT_ID, e.GITHUB_CLIENT_SECRET),
       google: client(e.GOOGLE_CLIENT_ID, e.GOOGLE_CLIENT_SECRET),
     },
+    mail: e.BARET_ZEPTOMAIL_TOKEN
+      ? { token: e.BARET_ZEPTOMAIL_TOKEN, url: e.BARET_ZEPTOMAIL_URL, from: e.BARET_MAIL_FROM }
+      : null,
   };
 }

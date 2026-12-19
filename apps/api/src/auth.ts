@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getChain, policyContext } from "@baret/chains";
 import {
   type ChainConfig,
@@ -9,8 +9,10 @@ import {
 import {
   type AccountRow,
   type ApiKeyRow,
+  EmailConfirmLimitError,
   KeyLimitError,
   MAX_ACCOUNT_KEYS,
+  MAX_EMAIL_CONFIRMATIONS_PER_HOUR,
   MAX_USAGE_DAYS,
   nextMonthStart,
   SESSION_DAYS,
@@ -20,6 +22,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { cookie, readCookie, SESSION_COOKIE, STATE_COOKIE } from "./cookies.js";
 import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
+import { confirmMail, type Mailer } from "./owner-mail.js";
 
 /**
  * Sign-in (GitHub, Google) and the developer's own keys (TP.9, ADR-0018, ADR-0019). Every
@@ -42,6 +45,10 @@ export type AccountStore = Pick<
   | "monthUsage"
   | "keyPolicies"
   | "setKeyPolicy"
+  | "requestEmailConfirmation"
+  | "confirmEmail"
+  | "approvalEmail"
+  | "clearApprovalEmail"
 >;
 
 export interface AuthDeps {
@@ -52,12 +59,19 @@ export interface AuthDeps {
   publicUrl: string | null;
   /** Secure cookies (off only for a local http run). */
   secureCookies: boolean;
+  /** Sends the approval address's confirmation (TB.24g-2); null: 503 email_unavailable. */
+  mailer?: Mailer | null;
 }
 
 type SendError = (reply: FastifyReply, status: number, code: string, message: string) => unknown;
 
 const STATE_SECONDS = 600;
 const keyBody = z.object({ label: z.string().trim().min(1).max(60) }).strict();
+const emailBody = z
+  .object({ email: z.string().trim().toLowerCase().max(254).pipe(z.email()) })
+  .strict();
+const tokenBody = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
+const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 /** A policy to bind to a key on a chain (TB.3c): a template, a full policy, or null to unbind. */
 const policyBody = z
   .object({
@@ -190,12 +204,84 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
   app.get(ACCOUNT_PREFIX, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account || !store) return;
-    const keys = await store.listAccountKeys(account.id);
+    const [keys, approvalEmail] = await Promise.all([
+      store.listAccountKeys(account.id),
+      store.approvalEmail(account.id),
+    ]);
     return {
-      account: { name: account.name, createdAt: account.created_at.toISOString() },
+      account: {
+        name: account.name,
+        createdAt: account.created_at.toISOString(),
+        approvalEmail,
+      },
       keys: keys.map(publicKey),
       maxKeys: MAX_ACCOUNT_KEYS,
     };
+  });
+
+  // The address approval requests go to (TB.24g-2): set only through a link sent to it.
+  app.put(`${ACCOUNT_PREFIX}/approval-email`, async (req, reply) => {
+    if (!fromSite(req, reply)) return;
+    const account = await signedIn(req, reply);
+    if (!account || !store) return;
+    const body = emailBody.safeParse(req.body);
+    if (!body.success)
+      return sendError(reply, 400, "invalid_request", "`email` must be an e-mail address");
+    if (!deps.mailer || !publicUrl) {
+      return sendError(reply, 503, "email_unavailable", "this deployment sends no e-mail");
+    }
+    const token = randomBytes(32).toString("base64url");
+    let expiresAt: Date;
+    try {
+      ({ expiresAt } = await store.requestEmailConfirmation({
+        accountId: account.id,
+        email: body.data.email,
+        tokenHash: sha256(token),
+      }));
+    } catch (err) {
+      if (err instanceof EmailConfirmLimitError) {
+        return sendError(
+          reply,
+          429,
+          "too_many_confirmations",
+          `at most ${MAX_EMAIL_CONFIRMATIONS_PER_HOUR} confirmation e-mails an hour`,
+        );
+      }
+      throw err;
+    }
+    try {
+      await deps.mailer.send(confirmMail(body.data.email, account.name, publicUrl, token));
+    } catch (err) {
+      // Unsent, the link only lapses: nobody holds its token.
+      req.log.error({ err }, "confirmation e-mail not sent");
+      return sendError(
+        reply,
+        503,
+        "email_unavailable",
+        "the confirmation e-mail could not be sent",
+      );
+    }
+    return reply.code(202).send({ email: body.data.email, expiresAt: expiresAt.toISOString() });
+  });
+
+  // The link's token is the only credential: the owner may open it signed out, on a phone.
+  app.post(`${ACCOUNT_PREFIX}/approval-email/confirm`, async (req, reply) => {
+    if (!fromSite(req, reply)) return;
+    if (!store) return sendError(reply, 503, "store_unavailable", "no store on this deployment");
+    const body = tokenBody.safeParse(req.body);
+    if (!body.success) return sendError(reply, 404, "not_found", "this link is not valid");
+    const confirmed = await store.confirmEmail(sha256(body.data.token));
+    return (
+      confirmed ?? sendError(reply, 404, "not_found", "this link is used, expired or not valid")
+    );
+  });
+
+  app.delete(`${ACCOUNT_PREFIX}/approval-email`, async (req, reply) => {
+    if (!fromSite(req, reply)) return;
+    const account = await signedIn(req, reply);
+    if (!account || !store) return;
+    await store.clearApprovalEmail(account.id);
+    return reply.code(204).send();
   });
 
   app.post(`${ACCOUNT_PREFIX}/keys`, async (req, reply) => {

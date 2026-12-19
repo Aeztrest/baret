@@ -21,6 +21,7 @@
     "@baret/chain-near": "workspace:*",
     "@baret/chain-stellar": "workspace:*",
     "@baret/chains": "workspace:*",
+    "@baret/content": "workspace:*",
     "@baret/core": "workspace:*",
     "@baret/engine": "workspace:*",
     "@baret/store": "workspace:*",

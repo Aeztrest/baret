@@ -24,6 +24,13 @@ import { type DataReport, dataReport } from "./data-report.js";
 import { type KeyPolicyRow, keyPolicies, keyPolicy, setKeyPolicy } from "./key-policy.js";
 import { type Migration, migrate } from "./migrate.js";
 import { MIGRATIONS } from "./migrations.js";
+import {
+  approvalEmail,
+  clearApprovalEmail,
+  confirmEmail,
+  keyOwnerEmail,
+  requestEmailConfirmation,
+} from "./owner-email.js";
 import { listPlans, type PlanRow } from "./plans.js";
 import {
   type ReportedEntry,
@@ -233,6 +240,32 @@ export class Store {
 
   consumeApproval(keyId: string, id: string, termsHash: string, now: Date = new Date()) {
     return consumeApproval(this.sql, keyId, id, termsHash, now);
+  }
+
+  /** Opens a confirmation of an approval address (TB.24g-2); throws when asked too often. */
+  requestEmailConfirmation(c: {
+    accountId: string;
+    email: string;
+    tokenHash: string;
+    now?: Date;
+  }): Promise<{ expiresAt: Date }> {
+    return requestEmailConfirmation(this.sql, { ...c, now: c.now ?? new Date() });
+  }
+
+  confirmEmail(tokenHash: string, now: Date = new Date()): Promise<{ email: string } | null> {
+    return confirmEmail(this.sql, tokenHash, now);
+  }
+
+  approvalEmail(accountId: string): Promise<string | null> {
+    return approvalEmail(this.sql, accountId);
+  }
+
+  clearApprovalEmail(accountId: string): Promise<void> {
+    return clearApprovalEmail(this.sql, accountId);
+  }
+
+  keyOwnerEmail(keyId: string): Promise<string | null> {
+    return keyOwnerEmail(this.sql, keyId);
   }
 
   /** One `/v1/analyze` call for the check log (TP.5). */

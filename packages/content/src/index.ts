@@ -10,6 +10,8 @@ export type { CheckContent } from "./shared/check.content.js";
 export { check } from "./shared/check.content.js";
 export type { Common } from "./shared/common.content.js";
 export { common } from "./shared/common.content.js";
+export type { EmailContent } from "./shared/email.content.js";
+export { email } from "./shared/email.content.js";
 export type { ExplainContent } from "./shared/explain.content.js";
 export { explain } from "./shared/explain.content.js";
 export type { FindingsContent } from "./shared/findings.content.js";
