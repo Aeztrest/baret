@@ -22,6 +22,8 @@ export type { SimulationReasonsContent } from "./shared/reasons.content.js";
 export { simulationReasons } from "./shared/reasons.content.js";
 export type { AccountContent } from "./web/account.content.js";
 export { account } from "./web/account.content.js";
+export type { ApproveContent } from "./web/approve.content.js";
+export { approve } from "./web/approve.content.js";
 export { claimhub } from "./web/claimhub.content.js";
 export type { DemoFrameContent } from "./web/demo.content.js";
 export { demoFrame } from "./web/demo.content.js";

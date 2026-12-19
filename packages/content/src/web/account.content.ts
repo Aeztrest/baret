@@ -18,7 +18,7 @@ export const account = {
   loading: "Checking your session",
 
   signedOut: {
-    body: "Sign in to create your keys and see what they use. Baret reads your GitHub name or your Google e-mail, nothing else.",
+    body: "Sign in to create your keys and see what they use. Baret reads your GitHub name and verified e-mail, or your Google e-mail, nothing else.",
     actions: { github: "Sign in with GitHub", google: "Sign in with Google" },
     /** Beside the provider this browser last signed in with. */
     lastUsed: "Last used",
@@ -70,6 +70,34 @@ export const account = {
     revoke: "Revoke",
     confirm: "Revoke for good",
     cancel: "Keep it",
+  },
+
+  /** Where approval requests for the agents' payments go (TB.24g-2). */
+  approvalEmail: {
+    title: "Approval e-mail",
+    body: "When an agent asks to pay more than the amount you approve yourself, Baret e-mails you here and holds the payment until you decide.",
+    current: "Approval requests go to {email}.",
+    none: "No address yet. Payments above your approval amount stay blocked until you set one.",
+    label: "E-mail address",
+    placeholder: "you@example.com",
+    action: "Send confirmation link",
+    change: "Use another address",
+    remove: "Remove",
+    sent: "Baret sent a link to {email}. Open it within 24 hours to confirm the address.",
+    invalid: "That is not an e-mail address.",
+    tooMany: "Three links were sent in the last hour. Try again later.",
+    unavailable: "E-mail is not set up on this deployment yet.",
+    failed: "The link was not sent. Try again.",
+  },
+
+  /** /account/confirm-email, opened from the confirmation e-mail. */
+  confirmEmail: {
+    title: "Confirm your approval e-mail",
+    working: "Confirming",
+    done: "{email} now gets your approval requests.",
+    invalid: "This link is used, expired or not valid. Ask for a new one on your account page.",
+    error: "Something went wrong. Reload the page.",
+    action: { label: "Go to your account page", href: "/account" },
   },
 
   howTo: {

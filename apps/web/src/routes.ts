@@ -118,6 +118,20 @@ export const routes = defineRoutes({
     load: () => import("./pages/AccountPage.js"),
   },
 
+  // Opened from Baret's e-mails (TB.24g-2b); the link's token is in the fragment.
+  confirmEmail: {
+    path: "/account/confirm-email",
+    title: "Confirm your approval e-mail · Baret",
+    group: "utility",
+    load: () => import("./pages/ConfirmEmailPage.js"),
+  },
+  approve: {
+    path: "/approve",
+    title: "Approve a payment · Baret",
+    group: "utility",
+    load: () => import("./pages/ApprovePage.js"),
+  },
+
   // Linked from the footer and from Google's OAuth consent screen (ADR-0019).
   privacy: {
     path: "/privacy",
