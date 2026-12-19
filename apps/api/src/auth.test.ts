@@ -427,6 +427,18 @@ describe("approval address (TB.24g-2)", () => {
     expect((await account()).json().account.approvalEmail).toBeNull();
   });
 
+  it("takes back a link whose e-mail was not sent, so it does not count", async () => {
+    await start({ mailer: { send: async () => Promise.reject(new Error("refused")) } });
+    const session = await signIn("c2");
+    for (let i = 0; i < 4; i++) {
+      const asked = await write("PUT", "/v1/account/approval-email", session, {
+        email: "owner@example.com",
+      });
+      expect(asked.statusCode).toBe(502);
+      expect(asked.json().error.code).toBe("email_not_sent");
+    }
+  });
+
   it("refuses a bad address, too many links, other sites and a deployment with no mail", async () => {
     sent.length = 0;
     await start({ mailer });

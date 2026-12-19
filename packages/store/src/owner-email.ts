@@ -41,6 +41,16 @@ export async function requestEmailConfirmation(
 }
 
 /**
+ * Takes back a link whose e-mail was not sent: nobody holds its token, and it must not
+ * count against the hourly limit.
+ */
+export async function dropEmailConfirmation(q: Queryable, tokenHash: string): Promise<void> {
+  await q.query("DELETE FROM email_confirmations WHERE token_hash = $1 AND used_at IS NULL", [
+    tokenHash,
+  ]);
+}
+
+/**
  * Uses a confirmation link: the account's approval address becomes the one the link was
  * sent to. Null when the link is unknown, used or expired. One statement, so a link
  * cannot be used twice by two requests at once.
