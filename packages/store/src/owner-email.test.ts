@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EmailConfirmLimitError, Store } from "./index.js";
+import { EmailConfirmLimitError, MAX_EMAIL_CONFIRMATIONS_PER_HOUR, Store } from "./index.js";
 import { pgliteSql } from "./testing/pglite.js";
 
 /** The owner's approval address (TB.24g-2). */
@@ -46,13 +46,13 @@ describe("approval address", () => {
     expect(await store.keyOwnerEmail(row.id)).toBeNull();
   });
 
-  it("sends at most three links an hour, and a key with no account has no address", async () => {
+  it("sends at most the hourly limit of links, and a key with no account has no address", async () => {
     const a = await store.signIn("github", "2", "dev");
-    for (const h of ["a", "b", "c"]) {
+    for (let i = 0; i < MAX_EMAIL_CONFIRMATIONS_PER_HOUR; i++) {
       await store.requestEmailConfirmation({
         accountId: a.id,
         email: "d@example.com",
-        tokenHash: h,
+        tokenHash: `h${i}`,
         now: NOW,
       });
     }
@@ -60,14 +60,14 @@ describe("approval address", () => {
       store.requestEmailConfirmation({
         accountId: a.id,
         email: "d@example.com",
-        tokenHash: "d",
+        tokenHash: "over",
         now: later(60),
       }),
     ).rejects.toBeInstanceOf(EmailConfirmLimitError);
     await store.requestEmailConfirmation({
       accountId: a.id,
       email: "d@example.com",
-      tokenHash: "e",
+      tokenHash: "next",
       now: later(3_601),
     });
 

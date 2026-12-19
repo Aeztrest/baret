@@ -85,7 +85,7 @@ export const account = {
     remove: "Remove",
     sent: "Baret sent a link to {email}. Open it within 24 hours to confirm the address.",
     invalid: "That is not an e-mail address.",
-    tooMany: "Three links were sent in the last hour. Try again later.",
+    tooMany: "Five links were sent in the last hour. Try again later.",
     unavailable: "E-mail is not set up on this deployment yet.",
     failed: "The link was not sent. Try again.",
   },

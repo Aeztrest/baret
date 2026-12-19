@@ -8,7 +8,7 @@ import type { Queryable } from "./sql.js";
  */
 
 /** Confirmation links one account may ask for in an hour. */
-export const MAX_EMAIL_CONFIRMATIONS_PER_HOUR = 3;
+export const MAX_EMAIL_CONFIRMATIONS_PER_HOUR = 5;
 /** How long a confirmation link works. */
 export const EMAIL_CONFIRM_SECONDS = 86_400;
 
