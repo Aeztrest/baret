@@ -9,8 +9,17 @@ export interface OAuthProvider {
   readonly name: Provider;
   /** Where the browser goes to sign in. */
   authorizeUrl(state: string, redirectUri: string): string;
-  /** The callback's code → the provider's stable user id and a name to show. */
-  signIn(code: string, redirectUri: string): Promise<{ subject: string; name: string }>;
+  /**
+   * The callback's code → the provider's stable user id, a name to show and the user's
+   * e-mail when the provider has verified it (null otherwise: sign-in never needs it).
+   */
+  signIn(code: string, redirectUri: string): Promise<ProviderUser>;
+}
+
+export interface ProviderUser {
+  subject: string;
+  name: string;
+  email: string | null;
 }
 
 /** The provider refused or answered off contract: not Baret's fault, so said as "provider". */
@@ -22,7 +31,10 @@ async function json(res: Response): Promise<unknown> {
   return res.json().catch(() => null);
 }
 
-/** GitHub: no scope; the public profile's numeric id and login. */
+/**
+ * GitHub: scope `user:email` (read-only); the numeric id, the login, and the primary
+ * e-mail when GitHub has verified it. An unreadable e-mail list is no e-mail, not a failure.
+ */
 export class GithubProvider implements OAuthProvider {
   readonly name = "github" as const;
   constructor(
@@ -36,6 +48,7 @@ export class GithubProvider implements OAuthProvider {
     url.searchParams.set("client_id", this.clientId);
     url.searchParams.set("redirect_uri", redirectUri);
     url.searchParams.set("state", state);
+    url.searchParams.set("scope", "user:email");
     url.searchParams.set("allow_signup", "true");
     return url.toString();
   }
@@ -67,11 +80,39 @@ export class GithubProvider implements OAuthProvider {
       .object({ id: z.number().int().positive(), login: z.string().min(1) })
       .safeParse(await json(user));
     if (!user.ok || !parsed.success) throw new ProviderSignInError("user not read");
-    return { subject: String(parsed.data.id), name: parsed.data.login };
+    return {
+      subject: String(parsed.data.id),
+      name: parsed.data.login,
+      email: await this.primaryEmail(token.data.access_token),
+    };
+  }
+
+  private async primaryEmail(accessToken: string): Promise<string | null> {
+    try {
+      const res = await fetch("https://api.github.com/user/emails", {
+        headers: {
+          accept: "application/vnd.github+json",
+          authorization: `Bearer ${accessToken}`,
+          "user-agent": "baret-api",
+        },
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+      const list = z
+        .array(z.object({ email: z.string(), primary: z.boolean(), verified: z.boolean() }))
+        .safeParse(await json(res));
+      if (!res.ok || !list.success) return null;
+      const primary = list.data.find((e) => e.primary && e.verified)?.email;
+      return primary && z.email().safeParse(primary).success ? primary.toLowerCase() : null;
+    } catch {
+      return null;
+    }
   }
 }
 
-/** Google: scopes `openid email`; the stable `sub` and the e-mail, shown as the name. */
+/**
+ * Google: scopes `openid email`; the stable `sub` and the e-mail, shown as the name and
+ * kept as the account's e-mail only when Google says it is verified.
+ */
 export class GoogleProvider implements OAuthProvider {
   readonly name = "google" as const;
   constructor(
@@ -111,9 +152,14 @@ export class GoogleProvider implements OAuthProvider {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
     const parsed = z
-      .object({ sub: z.string().min(1), email: z.string().email() })
+      .object({
+        sub: z.string().min(1),
+        email: z.string().email(),
+        email_verified: z.boolean().optional(),
+      })
       .safeParse(await json(user));
     if (!user.ok || !parsed.success) throw new ProviderSignInError("user not read");
-    return { subject: parsed.data.sub, name: parsed.data.email };
+    const { sub, email, email_verified } = parsed.data;
+    return { subject: sub, name: email, email: email_verified ? email.toLowerCase() : null };
   }
 }

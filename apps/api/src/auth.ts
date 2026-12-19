@@ -22,7 +22,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { cookie, readCookie, SESSION_COOKIE, STATE_COOKIE } from "./cookies.js";
 import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
-import { confirmMail, type Mailer } from "./owner-mail.js";
+import { confirmMail, type Mailer, welcomeMail } from "./owner-mail.js";
 
 /**
  * Sign-in (GitHub, Google) and the developer's own keys (TP.9, ADR-0018, ADR-0019). Every
@@ -178,8 +178,14 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
       }
       try {
         const user = await provider.signIn(code, callbackUrl(provider));
-        const account = await store.signIn(provider.name, user.subject, user.name);
+        const account = await store.signIn(provider.name, user.subject, user.name, user.email);
         const session = await store.createSession(account.id);
+        if (account.created && account.email && deps.mailer && publicUrl) {
+          // Once, for a new account. A welcome that fails never fails the sign-in.
+          await deps.mailer
+            .send(welcomeMail(account.email, account.name, publicUrl))
+            .catch((err: unknown) => req.log.error({ err }, "welcome e-mail not sent"));
+        }
         setCookies(reply, [
           clearState,
           cookie(SESSION_COOKIE, session, SESSION_DAYS * 86_400, secureCookies),

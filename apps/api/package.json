@@ -13,7 +13,8 @@
     "keys": "tsx --env-file-if-exists=.env src/keys-cli.ts",
     "data": "tsx --env-file-if-exists=.env src/data-cli.ts",
     "review": "tsx --env-file-if-exists=.env src/review-cli.ts",
-    "benchmark": "tsx --env-file-if-exists=.env src/benchmark-cli.ts"
+    "benchmark": "tsx --env-file-if-exists=.env src/benchmark-cli.ts",
+    "mail-samples": "tsx --env-file-if-exists=.env src/mail-cli.ts"
   },
   "dependencies": {
     "@baret/agent-market": "workspace:*",

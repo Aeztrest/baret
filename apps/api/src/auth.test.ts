@@ -26,7 +26,7 @@ type Name = "github" | "google";
 
 let store: Store;
 let app: FastifyInstance;
-let users: Record<string, { subject: string; name: string }>;
+let users: Record<string, { subject: string; name: string; email?: string }>;
 let providerDown = false;
 
 /** A provider that knows the codes in `users`, keyed "<provider>:<code>". */
@@ -37,7 +37,7 @@ const fake = (name: Name): OAuthProvider => ({
   signIn: async (code) => {
     const user = users[`${name}:${code}`];
     if (providerDown || !user) throw new ProviderSignInError("bad code");
-    return user;
+    return { email: null, ...user };
   },
 });
 
@@ -86,7 +86,7 @@ async function start(
 beforeEach(async () => {
   providerDown = false;
   users = {
-    "github:c1": { subject: "101", name: "octo" },
+    "github:c1": { subject: "101", name: "octo", email: "octo@example.com" },
     "github:c2": { subject: "202", name: "other" },
     "google:g1": { subject: "1090", name: "dev@example.com" },
   };
@@ -404,6 +404,7 @@ describe("approval address (TB.24g-2)", () => {
     sent.length = 0;
     await start({ mailer });
     const session = await signIn("c1");
+    sent.length = 0; // the welcome
     const asked = await write("PUT", "/v1/account/approval-email", session, {
       email: " Owner@Example.com ",
     });
@@ -447,5 +448,22 @@ describe("approval address (TB.24g-2)", () => {
     const s2 = await signIn("c2");
     const off = await write("PUT", "/v1/account/approval-email", s2, { email: "o@example.com" });
     expect(off.json().error.code).toBe("email_unavailable");
+  });
+});
+
+describe("welcome e-mail", () => {
+  it("goes once, to a new account's verified e-mail, and never blocks sign-in", async () => {
+    const sent: Mail[] = [];
+    await start({ mailer: { send: async (m) => void sent.push(m) } });
+    await signIn("c1");
+    await signIn("c1");
+    await signIn("c2");
+    expect(sent.map((m) => [m.to, m.subject])).toEqual([["octo@example.com", "Welcome to Baret"]]);
+    expect(sent[0]?.text).toContain(`${SITE}/account`);
+
+    await app.close();
+    users["github:c3"] = { subject: "303", name: "third", email: "t@example.com" };
+    await start({ mailer: { send: async () => Promise.reject(new Error("mail down")) } });
+    await signIn("c3");
   });
 });

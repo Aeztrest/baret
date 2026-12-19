@@ -294,4 +294,12 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX email_confirmations_account ON email_confirmations (account_id, created_at);
     `,
   },
+  {
+    id: 16,
+    name: "account_email",
+    // The e-mail the sign-in provider verified (GitHub's primary, Google's), for account
+    // mail such as the welcome; refreshed at each sign-in. Accounts are still never joined
+    // by it (ADR-0019).
+    sql: "ALTER TABLE accounts ADD COLUMN email text;",
+  },
 ];

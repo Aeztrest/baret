@@ -5,6 +5,19 @@
  */
 
 export const email = {
+  /** Sent once, when an account is created, to the e-mail the sign-in provider verified. */
+  welcome: {
+    subject: "Welcome to Baret",
+    lines: [
+      "Your Baret account {account} is ready.",
+      "Baret checks a transaction, a signature or an x402 payment before it is signed, and says safe, caution or blocked with the reasons.",
+      "Create an API key on your account page to start. Baret runs on testnets for now.",
+    ],
+    action: "Open your account page",
+    ignore:
+      "You get this e-mail once, because you signed in to usebaret.com. If that was not you, sign in with the same account and revoke its keys.",
+  },
+
   /** Sent to an address an account wants approval requests at. */
   confirm: {
     subject: "Confirm your Baret approval address",

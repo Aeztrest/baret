@@ -312,8 +312,13 @@ export class Store {
   }
 
   /** Developer accounts (TP.9, ADR-0018). */
-  signIn(provider: Provider, subject: string, name: string): Promise<AccountRow> {
-    return signIn(this.sql, provider, subject, name);
+  signIn(
+    provider: Provider,
+    subject: string,
+    name: string,
+    email: string | null = null,
+  ): Promise<AccountRow & { created: boolean }> {
+    return signIn(this.sql, provider, subject, name, email);
   }
 
   createSession(accountId: string, now: Date = new Date()): Promise<string> {

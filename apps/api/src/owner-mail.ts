@@ -107,6 +107,18 @@ function compose(p: {
   return { to: p.to, subject: p.subject, text, html };
 }
 
+/** The one e-mail a new account gets. */
+export function welcomeMail(to: string, account: string, siteUrl: string): Mail {
+  const w = email.welcome;
+  return compose({
+    to,
+    subject: w.subject,
+    lines: w.lines.map((l: string) => fill(l, { account })),
+    action: { label: w.action, url: `${siteUrl}/account` },
+    after: [w.ignore],
+  });
+}
+
 /** The confirmation link's e-mail. The token goes in the URL fragment: never to a server log. */
 export function confirmMail(to: string, account: string, siteUrl: string, token: string): Mail {
   const c = email.confirm;

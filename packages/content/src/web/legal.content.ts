@@ -26,7 +26,7 @@ export const legal = {
         "What Baret collects when you use its API, sign in or visit usebaret.com, why, where it is kept and how to ask for it to be deleted.",
     },
     title: "Privacy policy",
-    updated: "Last updated 2 December 2026",
+    updated: "Last updated 19 December 2026",
     intro:
       "Baret checks blockchain transactions before they are signed. This page says what data that takes, what Baret keeps and what it does with it.",
     sections: [
@@ -50,9 +50,17 @@ export const legal = {
       {
         title: "When you sign in",
         body: [
-          "You can sign in with GitHub or with Google. From GitHub, Baret keeps your numeric user id and your username. From Google, it keeps your user id and your e-mail address.",
-          "Baret asks neither for anything else: no repositories, no contacts, no files.",
+          "You can sign in with GitHub or with Google. From GitHub, Baret keeps your numeric user id, your username and your primary e-mail address if GitHub has verified it. From Google, it keeps your user id and your e-mail address.",
+          "From GitHub, Baret asks to read your e-mail addresses and keeps only the primary verified one. Baret asks neither for anything else: no repositories, no contacts, no files.",
           "Your API keys are stored only as a fingerprint (SHA-256). A key is shown to you once and cannot be shown again.",
+        ],
+      },
+      {
+        title: "E-mail",
+        body: [
+          "Baret e-mails you once, when your account is created, at the e-mail address your sign-in provider verified.",
+          "If you set an approval address on your account page, Baret first sends a link to confirm it, then sends it only requests to approve your agents' payments. You can remove it at any time.",
+          "Baret sends no newsletters and no marketing, and never shares your e-mail address.",
         ],
       },
       {
@@ -67,7 +75,7 @@ export const legal = {
       {
         title: "Where it is kept",
         body: [
-          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side.",
+          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
           "These providers process data for Baret and keep their own server logs, under their own policies.",
         ],
       },
