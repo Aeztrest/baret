@@ -10,7 +10,7 @@ Managed API keys (TP.3) are issued by the owner's CLI, and `/docs` asks develope
 
 ## Decision
 
-1. **Sign-in is GitHub OAuth** (owner, 2026-12-01). No password, no e-mail sending. No OAuth scope is asked for: Baret reads the public profile only (numeric id and login), never e-mail or repositories.
+1. **Sign-in is GitHub OAuth** (owner, 2026-12-01). No password, no e-mail sending. No OAuth scope is asked for: Baret reads the public profile only (numeric id and login), never e-mail or repositories. *(E-mail and the `user:email` scope: superseded by ADR-0026.)*
 2. **The API runs the flow** (`apps/api/src/auth.ts`): `GET /v1/auth/github` sends the browser to GitHub with a one-time `state` held in a short cookie; `GET /v1/auth/github/callback` checks it, exchanges the code, reads the user, and opens a session. Callback and every redirect go to `BARET_PUBLIC_URL` (the site), never to a URL from the request.
 3. **Sessions live in the store** (ADR-0016): a random token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; only its SHA-256 is stored, with an expiry (30 days). Sign-out deletes the row.
 4. **An account manages its own keys**: lists them, creates one (Free plan, at most 5 live), revokes one, reads one's usage. A key is shown once, as with the CLI. The owner's CLI and owner keys are unchanged.

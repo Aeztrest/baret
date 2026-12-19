@@ -8,6 +8,8 @@ export const accountRow = z.object({
   id: z.string().uuid(),
   /** What the page shows: a GitHub login or a Google e-mail. */
   name: z.string(),
+  /** The e-mail the sign-in provider verified (TB.24g-2), for account mail; null: none. */
+  email: z.string().nullable(),
   created_at: z.coerce.date(),
   signed_in_at: z.coerce.date(),
 });
@@ -26,7 +28,7 @@ export class KeyLimitError extends Error {
 }
 
 const sha256 = (token: string) => createHash("sha256").update(token).digest("hex");
-const ACCOUNT_COLUMNS = "id, name, created_at, signed_in_at";
+const ACCOUNT_COLUMNS = "id, name, email, created_at, signed_in_at";
 
 /**
  * The account behind a provider's user, created on first sign-in; its name is kept current.
@@ -38,7 +40,8 @@ export function signIn(
   provider: Provider,
   subject: string,
   name: string,
-): Promise<AccountRow> {
+  email: string | null = null,
+): Promise<AccountRow & { created: boolean }> {
   return sql.transaction(async (tx) => {
     const { rows: found } = await tx.query(
       "SELECT account_id FROM identities WHERE provider = $1 AND subject = $2 FOR UPDATE",
@@ -46,17 +49,19 @@ export function signIn(
     );
     const known = z.array(z.object({ account_id: z.string().uuid() })).parse(found)[0];
     if (known) {
+      // A verified e-mail replaces the kept one; none from the provider keeps it.
       const { rows } = await tx.query(
-        `UPDATE accounts SET name = $2, signed_in_at = now() WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
-        [known.account_id, name],
+        `UPDATE accounts SET name = $2, email = coalesce($3, email), signed_in_at = now()
+         WHERE id = $1 RETURNING ${ACCOUNT_COLUMNS}`,
+        [known.account_id, name, email],
       );
-      return accountRow.parse(rows[0]);
+      return { ...accountRow.parse(rows[0]), created: false };
     }
     const { rows } = await tx.query(
-      `INSERT INTO accounts (name) VALUES ($1) RETURNING ${ACCOUNT_COLUMNS}`,
-      [name],
+      `INSERT INTO accounts (name, email) VALUES ($1, $2) RETURNING ${ACCOUNT_COLUMNS}`,
+      [name, email],
     );
-    const account = accountRow.parse(rows[0]);
+    const account = { ...accountRow.parse(rows[0]), created: true };
     await tx.query("INSERT INTO identities (provider, subject, account_id) VALUES ($1, $2, $3)", [
       provider,
       subject,
@@ -86,7 +91,7 @@ export async function findSession(
 ): Promise<AccountRow | null> {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const { rows } = await q.query(
-    `SELECT a.id, a.name, a.created_at, a.signed_in_at
+    `SELECT a.id, a.name, a.email, a.created_at, a.signed_in_at
      FROM sessions s JOIN accounts a ON a.id = s.account_id
      WHERE s.token_hash = $1 AND s.expires_at > $2`,
     [sha256(token), now.toISOString()],
