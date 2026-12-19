@@ -1,6 +1,6 @@
 # 0026 — Account e-mail: a verified address from sign-in, and mail to owners
 
-Status: Proposed (the owner asked for e-mail on approvals on 2026-12-16 and for a welcome e-mail on sign-up on 2026-12-19; the privacy text change waits for the owner's review)
+Status: Accepted (the owner asked for e-mail on approvals on 2026-12-16 and for a welcome e-mail on sign-up on 2026-12-19, and merged it on 2026-12-19 after reading the sample e-mails)
 Date: 2026-12-19
 Deciders: Ezgin (owner)
 Supersedes: ADR-0018 §1 in part ("no e-mail sending", "no OAuth scope"); ADR-0019 §2's "GitHub is unchanged: no scope"
