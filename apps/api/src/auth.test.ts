@@ -1,7 +1,7 @@
 import { getChain } from "@baret/chains";
 import type { AdapterResult, ChainConfig } from "@baret/core";
 import { createEngine } from "@baret/engine";
-import { MAX_ACCOUNT_KEYS, Store } from "@baret/store";
+import { MAX_ACCOUNT_KEYS, MAX_EMAIL_CONFIRMATIONS_PER_HOUR, Store } from "@baret/store";
 import { pgliteSql } from "@baret/store/testing";
 import type { FastifyInstance, LightMyRequestResponse } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -427,13 +427,27 @@ describe("approval address (TB.24g-2)", () => {
     expect((await account()).json().account.approvalEmail).toBeNull();
   });
 
+  it("takes back a link whose e-mail was not sent, so it does not count", async () => {
+    await start({ mailer: { send: async () => Promise.reject(new Error("refused")) } });
+    const session = await signIn("c2");
+    for (let i = 0; i < 4; i++) {
+      const asked = await write("PUT", "/v1/account/approval-email", session, {
+        email: "owner@example.com",
+      });
+      expect(asked.statusCode).toBe(502);
+      expect(asked.json().error.code).toBe("email_not_sent");
+    }
+  });
+
   it("refuses a bad address, too many links, other sites and a deployment with no mail", async () => {
     sent.length = 0;
     await start({ mailer });
     const session = await signIn("c1");
     const put = (email: string) => write("PUT", "/v1/account/approval-email", session, { email });
     expect((await put("not an address")).statusCode).toBe(400);
-    for (let i = 0; i < 3; i++) expect((await put("o@example.com")).statusCode).toBe(202);
+    for (let i = 0; i < MAX_EMAIL_CONFIRMATIONS_PER_HOUR; i++) {
+      expect((await put("o@example.com")).statusCode).toBe(202);
+    }
     expect((await put("o@example.com")).json().error.code).toBe("too_many_confirmations");
     const foreign = await app.inject({
       method: "PUT",

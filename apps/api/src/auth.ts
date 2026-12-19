@@ -46,6 +46,7 @@ export type AccountStore = Pick<
   | "keyPolicies"
   | "setKeyPolicy"
   | "requestEmailConfirmation"
+  | "dropEmailConfirmation"
   | "confirmEmail"
   | "approvalEmail"
   | "clearApprovalEmail"
@@ -258,14 +259,11 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
     try {
       await deps.mailer.send(confirmMail(body.data.email, account.name, publicUrl, token));
     } catch (err) {
-      // Unsent, the link only lapses: nobody holds its token.
+      // Unsent, nobody holds the token: take the link back so it does not count against
+      // the hourly limit. Its own code, so the page does not say e-mail is not set up.
       req.log.error({ err }, "confirmation e-mail not sent");
-      return sendError(
-        reply,
-        503,
-        "email_unavailable",
-        "the confirmation e-mail could not be sent",
-      );
+      await store.dropEmailConfirmation(sha256(token)).catch(() => {});
+      return sendError(reply, 502, "email_not_sent", "the confirmation e-mail could not be sent");
     }
     return reply.code(202).send({ email: body.data.email, expiresAt: expiresAt.toISOString() });
   });

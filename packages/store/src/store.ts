@@ -28,6 +28,7 @@ import {
   approvalEmail,
   clearApprovalEmail,
   confirmEmail,
+  dropEmailConfirmation,
   keyOwnerEmail,
   requestEmailConfirmation,
 } from "./owner-email.js";
@@ -258,6 +259,10 @@ export class Store {
 
   approvalEmail(accountId: string): Promise<string | null> {
     return approvalEmail(this.sql, accountId);
+  }
+
+  dropEmailConfirmation(tokenHash: string): Promise<void> {
+    return dropEmailConfirmation(this.sql, tokenHash);
   }
 
   clearApprovalEmail(accountId: string): Promise<void> {

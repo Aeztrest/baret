@@ -8,7 +8,7 @@ import type { Queryable } from "./sql.js";
  */
 
 /** Confirmation links one account may ask for in an hour. */
-export const MAX_EMAIL_CONFIRMATIONS_PER_HOUR = 3;
+export const MAX_EMAIL_CONFIRMATIONS_PER_HOUR = 5;
 /** How long a confirmation link works. */
 export const EMAIL_CONFIRM_SECONDS = 86_400;
 
@@ -38,6 +38,16 @@ export async function requestEmailConfirmation(
     [c.tokenHash, c.accountId, c.email, c.now.toISOString(), expiresAt.toISOString()],
   );
   return { expiresAt };
+}
+
+/**
+ * Takes back a link whose e-mail was not sent: nobody holds its token, and it must not
+ * count against the hourly limit.
+ */
+export async function dropEmailConfirmation(q: Queryable, tokenHash: string): Promise<void> {
+  await q.query("DELETE FROM email_confirmations WHERE token_hash = $1 AND used_at IS NULL", [
+    tokenHash,
+  ]);
 }
 
 /**

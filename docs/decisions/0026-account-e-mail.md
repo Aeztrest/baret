@@ -19,7 +19,7 @@ GitHub gives no e-mail without a scope. Google gives one, but it is kept only as
 2. **The account keeps that e-mail** in `accounts.email` (migration 16), refreshed at each sign-in. A sign-in with no e-mail keeps the old one. Accounts are still never joined by e-mail (ADR-0019 §3).
 3. **Mail Baret sends:**
    - **A welcome:** once, when the account is created, to `accounts.email`. A failed send never fails the sign-in.
-   - **Approval requests:** only to a separate approval address (`accounts.approval_email`, migration 15). The owner sets it on the account page, and it takes effect only through a single-use link sent to it (24 hours, at most 3 links an hour). Approval mail never goes to an address the account could not prove.
+   - **Approval requests:** only to a separate approval address (`accounts.approval_email`, migration 15). The owner sets it on the account page, and it takes effect only through a single-use link sent to it (24 hours, at most 5 links an hour). Approval mail never goes to an address the account could not prove.
 
    No newsletters, no marketing. The words live in `@baret/content` `shared/email`.
 4. **Delivery is Zoho ZeptoMail's HTTP API** (EU account, `usebaret.com` verified with DKIM). SMTP is closed on Render's free plan. The key is `BARET_ZEPTOMAIL_TOKEN`, set on the host only. Without it, nothing is sent:
