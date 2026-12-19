@@ -8,12 +8,15 @@ import { type FormEvent, type JSX, useCallback, useEffect, useRef, useState } fr
 import {
   type AccountKey,
   type AccountState,
+  askApprovalEmail,
   createKey,
+  type EmailAsk,
   lastProvider,
   loadAccount,
   monthUsage,
   type Provider,
   rememberProvider,
+  removeApprovalEmail,
   revokeKey,
   signedInWith,
   signInUrl,
@@ -169,6 +172,89 @@ function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX
   );
 }
 
+/**
+ * Where approval requests go (TB.24g-2). The address takes effect only through the link
+ * Baret sends to it, so this form only asks for that link; the page shows the confirmed one.
+ */
+function ApprovalEmail({
+  current,
+  reload,
+}: {
+  current: string | null;
+  reload: () => void;
+}): JSX.Element {
+  const c = copy.approvalEmail;
+  const [editing, setEditing] = useState(current === null);
+  const [email, setEmail] = useState("");
+  const [answer, setAnswer] = useState<{ ask: EmailAsk; email: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const to = email.trim();
+    const ask = await askApprovalEmail(to);
+    setBusy(false);
+    setAnswer({ ask, email: to });
+    if (ask === "sent") setEmail("");
+  };
+  const remove = async () => {
+    setBusy(true);
+    if (await removeApprovalEmail()) {
+      setEditing(true);
+      reload();
+    }
+    setBusy(false);
+  };
+
+  return (
+    <section className={`${CARD} grid gap-4`} aria-labelledby="approval-email-title">
+      <h2 id="approval-email-title" className={`${T.h3} text-[color:var(--fg)]`}>
+        {c.title}
+      </h2>
+      <p className={T.body}>{c.body}</p>
+      <p className={`${T.body} text-[color:var(--fg)]`} data-testid="approval-email">
+        {current ? fill(c.current, { email: current }) : c.none}
+      </p>
+      {current && !editing ? (
+        <div className="flex flex-wrap gap-3">
+          <button type="button" className={BUTTON} onClick={() => setEditing(true)}>
+            {c.change}
+          </button>
+          <button type="button" className={BUTTON} disabled={busy} onClick={remove}>
+            {c.remove}
+          </button>
+        </div>
+      ) : (
+        <form className="grid gap-4" onSubmit={submit}>
+          <label className="grid gap-1">
+            <span className={T.label}>{c.label}</span>
+            <input
+              className={FIELD}
+              type="email"
+              autoComplete="email"
+              value={email}
+              maxLength={254}
+              placeholder={c.placeholder}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </label>
+          <div>
+            <button type="submit" className={BUTTON} disabled={busy || email.trim() === ""}>
+              {c.action}
+            </button>
+          </div>
+        </form>
+      )}
+      {answer ? (
+        <p className={T.small} role={answer.ask === "sent" ? "status" : "alert"}>
+          {fill(c[answer.ask], { email: answer.email })}
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
 function SignedIn({
   state,
   reload,
@@ -273,6 +359,8 @@ function SignedIn({
           ))}
         </ul>
       </div>
+
+      <ApprovalEmail current={account.approvalEmail} reload={reload} />
 
       <div className="flex flex-wrap items-center gap-4">
         <p className={T.body}>{copy.howTo.body}</p>

@@ -24,6 +24,7 @@ import { loadEnv } from "vite";
 // `.js` specifiers Node cannot map to `.ts`. These files import nothing.
 import { common } from "../../../packages/content/src/shared/common.content.ts";
 import { account } from "../../../packages/content/src/web/account.content.ts";
+import { approve } from "../../../packages/content/src/web/approve.content.ts";
 import { claimhub } from "../../../packages/content/src/web/claimhub.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
@@ -171,6 +172,7 @@ export function baretHead() {
         showcase: hub.meta.description,
         docs: docs.meta.description,
         account: account.meta.description,
+        approve: approve.meta.description,
         privacy: legal.privacy.meta.description,
         terms: legal.terms.meta.description,
       };

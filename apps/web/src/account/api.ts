@@ -1,3 +1,4 @@
+import { type ApprovalView, approvalViewSchema } from "@baret/core";
 import { z } from "zod";
 
 /**
@@ -17,7 +18,12 @@ const key = z.object({
 export type AccountKey = z.infer<typeof key>;
 
 const accountAnswer = z.object({
-  account: z.object({ name: z.string(), createdAt: z.string() }),
+  account: z.object({
+    name: z.string(),
+    createdAt: z.string(),
+    /** Where approval requests go (TB.24g-2); null: none confirmed yet. */
+    approvalEmail: z.string().nullable().default(null),
+  }),
   keys: z.array(key),
   maxKeys: z.number().int().positive(),
 });
@@ -74,7 +80,7 @@ export async function loadAccount(signal?: AbortSignal): Promise<AccountState> {
 /** Account writes are JSON from this origin (the API checks the Origin, ADR-0018). */
 // A JSON content type only with a body: the API refuses an empty JSON body (400), which
 // once made sign-out and revoke do nothing.
-const write = (method: "POST" | "DELETE", path: string, body?: object) =>
+const write = (method: "POST" | "PUT" | "DELETE", path: string, body?: object) =>
   fetch(`${BASE}${path}`, {
     method,
     headers: body
@@ -151,4 +157,83 @@ export function lastProvider(): Provider | null {
 export function signedInWith(search: string): Provider | null {
   const value = new URLSearchParams(search).get("signedin");
   return PROVIDERS.find((p) => p === value) ?? null;
+}
+
+/** Why an approval address was not asked for, by the API's answer. */
+export type EmailAsk = "sent" | "invalid" | "tooMany" | "unavailable" | "failed";
+
+export async function askApprovalEmail(email: string): Promise<EmailAsk> {
+  try {
+    const res = await write("PUT", "/account/approval-email", { email });
+    if (res.status === 202) return "sent";
+    if (res.status === 400) return "invalid";
+    if (res.status === 429) return "tooMany";
+    if (res.status === 503 && (await errorCode(res)) === "email_unavailable") return "unavailable";
+    return "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+export async function removeApprovalEmail(): Promise<boolean> {
+  try {
+    return (await write("DELETE", "/account/approval-email")).ok;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The token a link from Baret's e-mail carries in its fragment: never sent to the site's
+ * host by the browser, and taken out of the address bar once read.
+ */
+export function takeLinkToken(): string | null {
+  const token = window.location.hash.slice(1);
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
+  window.history.replaceState(window.history.state, "", window.location.pathname);
+  return token;
+}
+
+const confirmed = z.object({ email: z.string() });
+
+/** The confirmation link: the address it set, "invalid" or "error". */
+export async function confirmApprovalEmail(
+  token: string,
+): Promise<{ email: string } | "invalid" | "error"> {
+  try {
+    const res = await write("POST", "/account/approval-email/confirm", { token });
+    if (res.status === 404) return "invalid";
+    const parsed = confirmed.safeParse(await res.json().catch(() => null));
+    return res.ok && parsed.success ? parsed.data : "error";
+  } catch {
+    return "error";
+  }
+}
+
+/** An approval as its link shows it; "invalid": no such link; "error": not read. */
+export type OwnerApproval = ApprovalView | "invalid" | "error";
+
+async function ownerCall(path: string, body: object): Promise<OwnerApproval | "closed"> {
+  try {
+    const res = await write("POST", `/approvals/owner/${path}`, body);
+    if (res.status === 404) return "invalid";
+    if (res.status === 409) return "closed";
+    const parsed = approvalViewSchema.safeParse(await res.json().catch(() => null));
+    return res.ok && parsed.success ? parsed.data : "error";
+  } catch {
+    return "error";
+  }
+}
+
+export async function viewApproval(token: string): Promise<OwnerApproval> {
+  const answer = await ownerCall("view", { token });
+  return answer === "closed" ? "error" : answer;
+}
+
+/** The decision; "closed": it was decided, used or expired before this one. */
+export function decideApproval(
+  token: string,
+  decision: "approve" | "reject",
+): Promise<OwnerApproval | "closed"> {
+  return ownerCall("decide", { token, decision });
 }
