@@ -31,6 +31,11 @@ function hostOf(url: string | undefined): string | null {
   return m?.[1] ? m[1].replace(/^[^@]*@/, "").toLowerCase() : null;
 }
 
+/** The host (and port) of a URL or of a bare `host/path`, lower-cased; null when there is none. */
+export function siteHost(text: string): string | null {
+  return hostOf(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+}
+
 /**
  * TB.4: a sign-in message signed for a site other than the one the agent talks to hands
  * that site a session as the user (the x402 SDK finding, 2026-10). `origin` is the request's

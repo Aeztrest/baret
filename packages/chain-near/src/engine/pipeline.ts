@@ -17,6 +17,7 @@ import {
 import { toTransaction } from "./decode.js";
 import type { NearHistory } from "./history.js";
 import type { IntentsClient } from "./intents.js";
+import { analyzeNearMessage } from "./message.js";
 import type { IntentsQuote, NearRequest, NearTransaction } from "./request.js";
 import type { NearAccountState, NearRpc } from "./rpc.js";
 
@@ -144,7 +145,9 @@ const VAULT_OWNER_METHODS = new Set([
 ]);
 
 export async function analyzeNear(input: AdapterInput, deps: NearDeps): Promise<AdapterResult> {
-  const tx = await toTransaction(input.request as NearRequest);
+  const request = input.request as NearRequest;
+  if (request.kind === "message") return analyzeNearMessage(input, request.message, deps.rpc);
+  const tx = await toTransaction(request);
   const network = input.chain.id.split(":")[1];
   const user = input.account
     ? decodeAccount(parseCaip10(input.account)?.address ?? "")
@@ -176,7 +179,7 @@ export async function analyzeNear(input: AdapterInput, deps: NearDeps): Promise<
     const already = signer?.locked ?? 0n;
     m.amount = m.amount > already ? m.amount - already : 0n;
   }
-  const sent = (input.request as NearRequest).intents;
+  const sent = request.intents;
   const intents = sent ? await confirmQuote(a, sent, deps) : undefined;
   if (intents) intentsCheck(a, intents, input.now);
   await keyCheck(a, deps, signer, pin.hash);

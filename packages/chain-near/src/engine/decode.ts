@@ -1,8 +1,8 @@
 import { InvalidRequestError } from "@baret/core";
 import {
   type NearAction,
-  type NearRequest,
   type NearTransaction,
+  type NearTransactionRequest,
   nearTransactionSchema,
 } from "./request.js";
 import { bytesToBase64 } from "./rpc.js";
@@ -12,7 +12,7 @@ import { bytesToBase64 } from "./rpc.js";
  * decoded with near-api-js and read back into the JSON shape, so every later step reads
  * one form. Anything that does not decode is an invalid request (400), never a pass.
  */
-export async function toTransaction(request: NearRequest): Promise<NearTransaction> {
+export async function toTransaction(request: NearTransactionRequest): Promise<NearTransaction> {
   if (request.kind === "transaction") return request.tx;
   const bytes = fromBase64(request.base64);
   const { decodeSignedTransaction, decodeTransaction } = await import("near-api-js");

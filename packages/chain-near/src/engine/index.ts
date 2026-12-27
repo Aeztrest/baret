@@ -26,9 +26,11 @@ export {
 } from "./pipeline.js";
 export {
   type NearAction,
+  type NearMessage,
   type NearRequest,
   type NearTransaction,
   nearActionSchema,
+  nearMessageSchema,
   nearRequestSchema,
   nearTransactionSchema,
 } from "./request.js";
