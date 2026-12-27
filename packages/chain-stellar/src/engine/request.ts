@@ -6,6 +6,8 @@ import { z } from "zod";
  *   { kind: "transaction", xdr }   a base64 TransactionEnvelope, signed or unsigned;
  *                                  a fee bump is unwrapped to the transaction it pays for.
  *
+ * A SEP-10 sign-in challenge is such an envelope too; it is read as a sign-in (sign-in.ts).
+ *
  * The network comes from the request's `chain` (`stellar:testnet`, `stellar:pubnet`), never
  * from the envelope: the same bytes decode under either passphrase.
  */

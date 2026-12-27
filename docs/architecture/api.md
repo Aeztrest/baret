@@ -62,7 +62,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 }
 ```
 
-`policy` (full `GuardPolicy` v2) or `policyTemplate`; neither → `balanced`. `origin` (TB.4): the site the wallet or agent is talking to; a sign-in message (EIP-4361 / CAIP-122) for any other site is `SIGN_IN_DOMAIN_MISMATCH` (blocked), and one checked without `origin` is `SIGN_IN_ORIGIN_UNKNOWN` (caution).
+`policy` (full `GuardPolicy` v2) or `policyTemplate`; neither → `balanced`. `origin` (TB.4): the site the wallet or agent is talking to; a sign-in message (EIP-4361 / CAIP-122; NEAR NEP-413; a Stellar SEP-10 challenge, TB.4a) for any other site is `SIGN_IN_DOMAIN_MISMATCH` (blocked), and one checked without `origin` is `SIGN_IN_ORIGIN_UNKNOWN` (caution).
 
 ## 3. Errors
 

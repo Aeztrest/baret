@@ -7,9 +7,12 @@ import { z } from "zod";
  *   { kind: "borsh", base64 }                                         an encoded transaction,
  *                                                                     signed or unsigned
  *
+ *   { kind: "message", message: { signer, message, recipient, nonce, callbackUrl? } }
+ *                                                                     a NEP-413 signMessage
+ *
  * Amounts are yoctoNEAR (or token base units) as decimal strings; gas is in gas units.
  *
- * Either kind may carry `intents`: the NEAR Intents 1Click quote (POST /v0/quote answer)
+ * Either transaction may carry `intents`: the NEAR Intents 1Click quote (POST /v0/quote answer)
  * the transaction deposits into (TN.8). Baret checks who the quote pays and that the
  * deposit matches it. Unknown fields of the quote are kept: the API adds fields.
  */
@@ -99,6 +102,19 @@ export const intentsQuoteSchema = z
   })
   .loose();
 
+export const nearMessageSchema = z
+  .object({
+    signer: accountIdSchema,
+    message: z.string().max(100_000),
+    /** The site or the account the signature is for. */
+    recipient: z.string().min(1).max(2_000),
+    /** The 32-byte nonce, base64. */
+    nonce: z.string().regex(/^[A-Za-z0-9+/]{43}=$/, "must be 32 bytes in base64"),
+    /** Where a browser wallet sends the signature. */
+    callbackUrl: z.string().min(1).max(2_000).optional(),
+  })
+  .strict();
+
 export const nearRequestSchema = z.discriminatedUnion("kind", [
   z
     .object({
@@ -114,10 +130,14 @@ export const nearRequestSchema = z.discriminatedUnion("kind", [
       intents: intentsQuoteSchema.optional(),
     })
     .strict(),
+  z.object({ kind: z.literal("message"), message: nearMessageSchema }).strict(),
 ]);
 
 export type IntentsQuote = z.infer<typeof intentsQuoteSchema>;
 
 export type NearAction = z.infer<typeof nearActionSchema>;
 export type NearTransaction = z.infer<typeof nearTransactionSchema>;
+export type NearMessage = z.infer<typeof nearMessageSchema>;
 export type NearRequest = z.infer<typeof nearRequestSchema>;
+/** A request that is a transaction, in either form. */
+export type NearTransactionRequest = Exclude<NearRequest, { kind: "message" }>;
