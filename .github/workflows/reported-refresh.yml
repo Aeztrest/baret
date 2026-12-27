@@ -1,0 +1,61 @@
+name: Refresh reported lists
+
+# TB.2b: rebuilds the committed lists of reported addresses from their public sources
+# (tooling/reported-refresh.mjs) once a week. A change is only ever proposed: the diff on
+# its branch is the review, and a person merges it. Nothing is pushed to main.
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: reported-refresh
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: chore/reported-refresh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # It refuses to write a list that came back cut short or nearly empty.
+      - name: Rebuild the lists
+        run: |
+          set -o pipefail
+          node tooling/reported-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      # The committed files are in Biome's format; unformatted, every run would be a diff.
+      - run: pnpm exec biome check --write packages/chains/reported
+      - name: Propose the change
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The dates change without an entry changing: alone they are not a change.
+          if git diff --quiet -I '"(fetchedOn|published)":' -- packages/chains/reported; then
+            echo "No entry changed." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -m "chains: refresh the reported lists from their sources" -- packages/chains/reported
+          git push --force origin "$BRANCH"
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "The open pull request now holds this diff." >> "$GITHUB_STEP_SUMMARY"
+          elif ! gh pr create --head "$BRANCH" --base main \
+            --title "chains: refresh the reported lists" \
+            --body "Weekly rebuild from the public sources (\`tooling/reported-refresh.mjs\`). Read which entries are added and which are dropped before merging. CI does not start by itself on this pull request: close and reopen it to run the checks."; then
+            # The repository setting "Allow GitHub Actions to create pull requests" is off.
+            echo "Branch pushed; open the pull request: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BRANCH?expand=1" >> "$GITHUB_STEP_SUMMARY"
+          fi
