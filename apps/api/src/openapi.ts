@@ -206,7 +206,9 @@ const common = {
   "400": err("invalid_request: the query or body is off the schema (`details.path` when known)"),
   "401": err("unauthorized: a key is needed, or the key sent is unknown or revoked"),
   "429": err("rate_limited (per key or per IP, `retry-after` header)"),
-  "503": err("store_unavailable or rpc_unavailable: no answer. Treat as Blocked, never as Safe"),
+  "503": err(
+    "store_unavailable, ledger_busy or rpc_unavailable: no answer. Treat as Blocked, never as Safe",
+  ),
 };
 const q = (
   name: string,

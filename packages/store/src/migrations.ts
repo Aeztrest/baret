@@ -302,4 +302,18 @@ export const MIGRATIONS: readonly Migration[] = [
     // by it (ADR-0019).
     sql: "ALTER TABLE accounts ADD COLUMN email text;",
   },
+  {
+    id: 17,
+    name: "x402_cap_alerts",
+    // When a key's owner was last told that spending in an asset nears the daily cap
+    // (TB.24g-4): one e-mail per key, asset and 24 hours. The asset is lower-cased.
+    sql: `
+      CREATE TABLE x402_cap_alerts (
+        key_id uuid NOT NULL REFERENCES api_keys (id),
+        asset text NOT NULL CHECK (asset = lower(asset)),
+        sent_at timestamptz NOT NULL,
+        PRIMARY KEY (key_id, asset)
+      );
+    `,
+  },
 ];

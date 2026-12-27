@@ -30,6 +30,11 @@ export const x402CapSchema = z
      * terms. Null: off. Policies saved before the field existed get null.
      */
     approveAbove: baseUnitsSchema.nullable().default(null),
+    /**
+     * Percent of `perDay` at which the key's owner is e-mailed, once per 24 hours
+     * (TB.24g-4). Never changes a verdict. Null: off, as for policies saved before it.
+     */
+    alertAtPercent: z.number().int().min(1).max(100).nullable().default(null),
   })
   .strict();
 

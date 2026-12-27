@@ -97,7 +97,14 @@ describe("Scrybe live payment", () => {
     const rules = policyFor(250_000n);
     if (!("policy" in rules)) throw new Error("expected a policy");
     expect(rules.policy.core.x402.caps).toEqual([
-      { asset: DEMO.usdcId, perTx: null, perHour: "250000", perDay: null, approveAbove: null },
+      {
+        asset: DEMO.usdcId,
+        perTx: null,
+        perHour: "250000",
+        perDay: null,
+        approveAbove: null,
+        alertAtPercent: null,
+      },
     ]);
     expect(rules.policy.core.x402.allowedAssets).toEqual([DEMO.usdcId]);
     expect(SCRYBE.price).toBe(SAMPLE.price);

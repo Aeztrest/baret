@@ -43,7 +43,14 @@ const CONTEXT: PolicyChainContext = {
 export function hourlyCap(cap: bigint): DemoRules {
   const policy = createPolicy("balanced", CONTEXT);
   policy.core.x402.caps = [
-    { asset: DEMO.usdcId, perTx: null, perHour: cap.toString(), perDay: null, approveAbove: null },
+    {
+      asset: DEMO.usdcId,
+      perTx: null,
+      perHour: cap.toString(),
+      perDay: null,
+      approveAbove: null,
+      alertAtPercent: null,
+    },
   ];
   return { policy };
 }

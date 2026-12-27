@@ -108,6 +108,7 @@ describe("policy schema", () => {
         perHour: "25000000",
         perDay: "100000000",
         approveAbove: null,
+        alertAtPercent: null,
       },
     ]);
     expect(p.core.minPostBalances).toEqual([{ asset: MON.id, min: "100000000000000000" }]);

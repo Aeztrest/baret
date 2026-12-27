@@ -36,9 +36,10 @@ import { openStore, type Store } from "@baret/store";
 import { buildApp } from "./app.js";
 import type { ApprovalStore } from "./approvals.js";
 import type { AccountStore } from "./auth.js";
+import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
-import { emailNotifier, zeptoMailer } from "./owner-mail.js";
+import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
 import type { ThreatStore } from "./threats.js";
@@ -235,6 +236,18 @@ const app = await buildApp({
             : null,
       }
     : null,
+  // TB.24g-4: one e-mail when a key's spending nears the owner's daily cap.
+  capAlerts:
+    gate && mailer && config.signIn.publicUrl
+      ? {
+          store: gate.guarded<CapAlertDeps["store"]>(),
+          notify: capAlertNotifier({
+            mailer,
+            siteUrl: config.signIn.publicUrl,
+            ownerEmail: (keyId) => gate.guarded<OwnerEmailStore>().keyOwnerEmail(keyId),
+          }),
+        }
+      : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => {

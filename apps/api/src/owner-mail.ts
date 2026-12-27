@@ -3,6 +3,7 @@ import { email } from "@baret/content";
 import { fromBaseUnits } from "@baret/core";
 import type { Approval } from "@baret/store";
 import type { ApprovalNotice, ApprovalNotifier } from "./approvals.js";
+import type { CapAlert } from "./cap-alert.js";
 
 /**
  * E-mail to owners (TB.24g-2): confirming the approval address, and the approval request
@@ -167,6 +168,47 @@ export function approvalMail(
     action: { label: a.action, url: `${siteUrl}/approve#${token}` },
     after: [a.note, a.ignore],
   });
+}
+
+/** Spending nears the owner's daily cap (TB.24g-4). Carries no token: nothing to decide. */
+export function capAlertMail(to: string, alert: CapAlert, siteUrl: string): Mail {
+  const c = email.capAlert;
+  const spent = assetAmount(alert.chain, alert.asset, alert.spent);
+  const cap = assetAmount(alert.chain, alert.asset, alert.cap);
+  const cap0 = BigInt(alert.cap);
+  const percent = cap0 === 0n ? "100" : ((BigInt(alert.spent) * 100n) / cap0).toString();
+  const values = {
+    key: alert.keyLabel,
+    percent,
+    spent: spent.amount,
+    cap: cap.amount,
+    asset: cap.asset,
+  };
+  return compose({
+    to,
+    subject: fill(c.subject, values),
+    lines: c.lines.map((l: string) => fill(l, values)),
+    terms: [
+      [c.terms.spent, `${spent.amount} ${spent.asset}`],
+      [c.terms.cap, `${cap.amount} ${cap.asset}`],
+      [c.terms.network, getChain(alert.chain)?.name ?? alert.chain],
+    ],
+    action: { label: c.action, url: `${siteUrl}/account` },
+    after: [c.note],
+  });
+}
+
+/** Mails the alert to the key's owner; throws OwnerUnreachableError with no confirmed address. */
+export function capAlertNotifier(o: {
+  mailer: Mailer;
+  siteUrl: string;
+  ownerEmail: (keyId: string) => Promise<string | null>;
+}): (alert: CapAlert) => Promise<void> {
+  return async (alert) => {
+    const to = await o.ownerEmail(alert.keyId);
+    if (!to) throw new OwnerUnreachableError("the key's owner has confirmed no approval address");
+    await o.mailer.send(capAlertMail(to, alert, o.siteUrl));
+  };
 }
 
 /**
