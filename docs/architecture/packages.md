@@ -49,7 +49,7 @@ baret/
 |---|---|---|
 | `apps/api` | The engine over HTTP (Phase 1 routes **built**); later MCP, x402 seller | `docs/architecture/api.md` |
 | `apps/extension` | Multichain wallet with the check before every signature | `docs/architecture/frontend.md` |
-| `apps/web` | Public site: landing, per-chain threat showcase, `/agents`, developer portal (**landing built**, other pages being ported) | `docs/architecture/frontend.md` |
+| `apps/web` | Public site: landing with a live check, docs, pricing, benchmark, dashboard, live demos (**built**) | `docs/architecture/frontend.md` |
 
 ## 3. Packages
 
@@ -73,7 +73,7 @@ baret/
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |
 | `packages/content` | `@baret/content` | no — **shared strings and the landing built** (other pages come with their apps) | Words for findings, policy rules, common screens | `docs/architecture/frontend.md` |
 | `packages/ui` | `@baret/ui` | no — **built** (ported) | Design tokens (Tailwind v4), shadcn-based components, Baret primitives | `docs/architecture/frontend.md` |
-| `packages/web-ui` | `@baret/web-ui` | no — **built** (ported) | Web-only signature layer | `docs/architecture/frontend.md` |
+| `packages/web-ui` | `@baret/web-ui` | no — **built** (ported) | Web-only layer | `docs/architecture/frontend.md` |
 | `packages/routes` | `@baret/routes` | no — **built** (ported) | Route registry type, `buildHref`, registry and link checks | `docs/architecture/frontend.md` |
 
 ## 3b. Contracts

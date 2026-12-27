@@ -235,7 +235,7 @@ function RequestCard({ item }: { item: (typeof stellar.requests.items)[number] }
         type="button"
         onClick={run}
         disabled={answer === "asking"}
-        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase disabled:opacity-60"
+        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm disabled:opacity-60"
       >
         {answer === "asking" ? copy.asking : copy.ask}
       </button>

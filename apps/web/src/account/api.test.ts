@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createKey, loadAccount, monthUsage, revokeKey, signOut } from "./api.js";
+import { createKey, keyUsage, loadAccount, loadPolicies, revokeKey, signOut } from "./api.js";
 
 /** The /account client reads every answer with a schema; anything else is an error. */
 const answer = (status: number, body: unknown) =>
@@ -82,10 +82,14 @@ describe("key changes", () => {
     expect(await revokeKey(row.id)).toBe(true);
     vi.stubGlobal("fetch", answer(404, { error: { code: "not_found" } }));
     expect(await revokeKey(row.id)).toBe(false);
-    vi.stubGlobal("fetch", answer(200, { usedThisMonth: 7, days: 1 }));
-    expect(await monthUsage(row.id)).toBe(7);
+    vi.stubGlobal("fetch", answer(200, { usedThisMonth: 7, resetsAt: "x", usage: [] }));
+    expect(await keyUsage(row.id, 30)).toMatchObject({ usedThisMonth: 7 });
     vi.stubGlobal("fetch", answer(500, {}));
-    expect(await monthUsage(row.id)).toBeNull();
+    expect(await keyUsage(row.id, 30)).toBeNull();
+    // Unread rules are never "no rules": the form would overwrite what the owner set.
+    expect(await loadPolicies(row.id)).toBeNull();
+    vi.stubGlobal("fetch", answer(200, { policies: [{ chain: "x", policy: {}, updatedAt: "x" }] }));
+    expect(await loadPolicies(row.id)).toBeNull();
   });
 });
 

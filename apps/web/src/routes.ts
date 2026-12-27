@@ -2,20 +2,13 @@ import { home } from "@baret/content";
 import { defineRoutes } from "@baret/routes";
 
 /**
- * Every path the web app serves, declared once.
- *
- * Ported page by page from Baret-Metropolis apps/showcase (TASKS.md T2.4): the
- * landing, the not-found page, the showcase hub and the six demo sites first.
- * /agents, /docs, /partners and /install follow; until then their links (nav,
- * footer, landing cards) answer with the not-found page.
- *
- * The router, the header nav, the footer and the route test all read this.
- * Nothing else in the app is allowed to write a path as a literal string.
+ * Every path the web app serves, declared once. The router, the header, the footer and the
+ * route test all read this. Nothing else in the app writes a path as a literal string.
  *
  * Groups:
- *   marketing  the header nav
- *   demo       the six threat sites, linked from the hub rather than the nav
- *   utility    reachable but not listed anywhere
+ *   marketing  the header nav, in this order
+ *   demo       the six threat sites, linked from "Live demos"
+ *   utility    reachable but not in the header, and out of search
  */
 export const routes = defineRoutes({
   home: {
@@ -23,7 +16,7 @@ export const routes = defineRoutes({
     title: home.meta.title,
     // Not used by the router: router.tsx imports the landing statically.
     // Kept for the RouteDef contract, `warm` and the route test; a static
-    // import here would close a cycle through cardMedia.ts. The build's
+    // import here would close a cycle. The build's
     // INEFFECTIVE_DYNAMIC_IMPORT notice for it is filtered in vite.config.ts.
     load: () => import("./pages/HomePage.js"),
   },
@@ -32,17 +25,33 @@ export const routes = defineRoutes({
   docs: {
     path: "/docs",
     title: "API docs · Baret",
-    label: "API docs",
+    label: "Docs",
     group: "marketing",
     load: () => import("./pages/DocsPage.js"),
   },
 
+  pricing: {
+    path: "/pricing",
+    title: "Pricing · Baret",
+    label: "Pricing",
+    group: "marketing",
+    load: () => import("./pages/PricingPage.js"),
+  },
+
+  benchmark: {
+    path: "/benchmark",
+    title: "Benchmark · Baret",
+    label: "Benchmark",
+    group: "marketing",
+    load: () => import("./pages/BenchmarkPage.js"),
+  },
+
   showcase: {
     path: "/showcase",
-    title: "Baret showcase",
-    label: "Wallet showcase",
+    title: "Live demos · Baret",
+    label: "Live demos",
     group: "marketing",
-    load: () => import("./pages/HubPage.js"),
+    load: () => import("./pages/DemosPage.js"),
   },
 
   scrybe: {
@@ -93,7 +102,7 @@ export const routes = defineRoutes({
     load: () => import("./sites/LaunchPadPage.js"),
   },
 
-  // One chain's demo among peers (ADR-0020): linked from the footer and the
+  // One chain's demo among peers (ADR-0020): linked from /showcase and the
   // README's chain list, not from the header nav.
   near: {
     path: "/near",
@@ -113,7 +122,7 @@ export const routes = defineRoutes({
   // A developer's own keys (TP.9, ADR-0018): linked from /docs, not listed in the nav.
   account: {
     path: "/account",
-    title: "Your API keys · Baret",
+    title: "Dashboard · Baret",
     group: "utility",
     load: () => import("./pages/AccountPage.js"),
   },
@@ -157,13 +166,6 @@ export const routes = defineRoutes({
 });
 
 export type WebRoute = keyof typeof routes;
-
-/**
- * Pages the copy already links to that are not ported yet (TASKS.md T2.4). The
- * route test accepts a link to one of these and nothing else; each entry goes as
- * its page lands, and the list ends empty.
- */
-export const PENDING_PATHS: ReadonlySet<string> = new Set(["/agents", "/partners", "/install"]);
 
 /** The six demo paths, so the layout knows when to drop the marketing chrome. */
 export const DEMO_PATHS: ReadonlySet<string> = new Set(

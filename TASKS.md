@@ -109,17 +109,26 @@ Owner decisions 2026-11-08 (hackathon notes K1, K2, K6, K7): this repository goe
 
 The site sells the API: one page that lets a visitor run a real check, docs, prices, proof, and a dashboard a customer returns to. The wallet-era site (intro loop, extension copy, six fake sites in the nav) is replaced. Competitors looked at on 2026-12-27: Blockaid, Hypernative, GoPlus, Turnkey, Privy, Tenderly, Phylax.
 
-- [ ] **TF.1 Design direction** — type, colour, layout and the one idea the site is built on, from the competitor review; written in `docs/architecture/frontend.md`. Done when: an ADR or the doc says what replaces the ported look, and the tokens follow it.
-- [ ] **TF.2 Landing** (with TP.15) — the first screen is a working check against the live API; then integration, x402 attacks caught, spend limits, proof, chains, prices, get a key. No extension copy, no intro loop. Done when: live, no dead link, works at 360 px and by keyboard.
-- [ ] **TF.3 Header, footer, dead links** — `/install`, `/agents`, `/partners` are linked but not built: remove the links; the chain list comes from the registry, not from a sentence. Done when: `PENDING_PATHS` is empty.
-- [ ] **TF.4 `/pricing`** (TP.15) — Free, the paid tiers and licences from `docs/PRODUCT.md` §4, marked as not on sale yet; no quota for a paid tier until D13.
-- [ ] **TF.5 `/docs`** (T2.4's developer portal) — side navigation, samples in curl and TypeScript, x402, errors, the route reference from `/v1/openapi.json`.
-- [ ] **TF.6 `/dashboard`** (with TB.3e) — keys, usage by day and chain, the policy per key and chain (template, caps, pins), approval e-mail. Replaces `/account`, which redirects.
-- [ ] **TF.7 `/benchmark`** (with TB.15b) — results per release with their fingerprint, matrix and intervals.
+- [x] **TF.1 Design direction** — type, colour, layout and the one idea the site is built on, from the competitor review; written in `docs/architecture/frontend.md`. Done when: an ADR or the doc says what replaces the ported look, and the tokens follow it.
+  → done 2026-12-27 (branch `feat/web-redesign`): "asked vs signed"; rules and competitor review in `docs/architecture/frontend.md` §3a; tokens, type and buttons follow it.
+- [x] **TF.2 Landing** (with TP.15) — the first screen is a working check against the live API; then integration, x402 attacks caught, spend limits, proof, chains, prices, get a key. No extension copy, no intro loop. Done when: live, no dead link, works at 360 px and by keyboard.
+  → done 2026-12-27 (branch `feat/web-redesign`): a working x402 check on the first screen (recorded answer, live on press, editable, no answer = Blocked), then integration, attacks, limits, benchmark, prices.
+- [x] **TF.3 Header, footer, dead links** — `/install`, `/agents`, `/partners` are linked but not built: remove the links; the chain list comes from the registry, not from a sentence. Done when: `PENDING_PATHS` is empty.
+  → done 2026-12-27 (branch `feat/web-redesign`): `PENDING_PATHS` removed; the route test checks every href in the copy.
+- [x] **TF.4 `/pricing`** (TP.15) — Free, the paid tiers and licences from `docs/PRODUCT.md` §4, marked as not on sale yet; no quota for a paid tier until D13.
+  → done 2026-12-27 (branch `feat/web-redesign`): Free open, the rest priced and marked not on sale.
+- [~] **TF.5 `/docs`** (T2.4's developer portal) — side navigation, samples in curl and TypeScript, x402, errors, the route reference from `/v1/openapi.json`.
+  → 2026-12-27: side navigation, curl and TypeScript samples, x402, errors, chains from the registry, searchable finding codes. Left: the route reference generated from `/v1/openapi.json`.
+- [x] **TF.6 `/dashboard`** (with TB.3e) — keys, usage by day and chain, the policy per key and chain (template, caps, pins), approval e-mail. Replaces `/account`, which redirects.
+  → done 2026-12-27 (branch `feat/web-redesign`): keys, 30 days of usage by day and chain, spending rules per key and chain. The path stays `/account`: the API callback and the e-mails link to it.
+- [x] **TF.7 `/benchmark`** (with TB.15b) — results per release with their fingerprint, matrix and intervals.
+  → done 2026-12-27 (branch `feat/web-redesign`): the run of 2026-12-27 in full (108 cases, the 5 wrong ones marked). Updated by hand with `scripts/benchmark-data.mjs`.
 - [ ] **TF.8 Status page** (web half of TB.16) — Depends: latency numbers from the API.
-- [ ] **TF.9 Live demos** — the six sites, `/near` and `/stellar` behind one "Live demos" page, out of the main navigation.
+- [x] **TF.9 Live demos** — the six sites, `/near` and `/stellar` behind one "Live demos" page, out of the main navigation.
+  → done 2026-12-27 (branch `feat/web-redesign`): `/showcase` is now "Live demos": Stellar and NEAR agents, then the six sites. In the header as the last link.
 - [ ] **TF.10 Browser tests** (web half of T2.9; T1.15) — Playwright: the landing check, a sign-in state, the policy editor.
 - [ ] **TF.11 Decision history in the dashboard** — Depends: an account route that lists a key's checks, and TP.13 (privacy review).
+- [ ] **TF.12 Unused pictures** — `apps/web/public/assets` is 28 MB, mostly art of the old site that no page shows now. Delete what `shared/assets.ts` no longer needs. Needs: the owner's yes, the files were made for the brand.
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.
 
@@ -158,7 +167,8 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
   → done 2026-12-09 (ADR-0023): migration 11 `x402_ledger`; for managed keys the caps read the ledger instead of the caller's `spendHistory`, `X402_NEW_PAYEE` (warning) for a payee the key never paid and the owner did not pin, source `payment-ledger`; an allowed payment that cannot be recorded → 503. Owner keys and open calls unchanged. Tests: 2 store (PGlite), 6 API. Budgets per key moved to TB.3c.
 - [x] **TB.3c The owner's policy bound to a key** (from TB.3a) — today every request carries its policy or template, so an agent can loosen its own caps and pins. The owner stores a policy per managed key (dashboard, `keys` CLI); a request may only tighten it. Done when: store column with migration, the API merges (strictest wins), tests, docs.
   → done 2026-12-09 (ADR-0024): migration 12 `api_key_policies`; a bound policy replaces the request's for that key and chain (source `key-policy`; unreadable → 503); account routes `GET …/keys/:id/policies`, `PUT …/keys/:id/policy`; `keys policy` / `keys policies` CLI. Replace, not merge (ADR-0024 §4). Tests: 1 store, 3 analyze, 2 account (PGlite). Follow-up TB.3e.
-- [ ] **TB.3e Policy editor in the dashboard** **[F]** (from TB.3c) — the web account page shows and edits the policy bound to each key per chain (template, caps, pins), using the routes TB.3c added.
+- [x] **TB.3e Policy editor in the dashboard** **[F]** (from TB.3c) — the web account page shows and edits the policy bound to each key per chain (template, caps, pins), using the routes TB.3c added.
+  → done 2026-12-27 (branch `feat/web-redesign`): `apps/web/src/account/RulesPanel.tsx`: template, caps, allowed sites with pinned account and price.
 - [ ] **TB.3d One cap check at a time per key** (from TB.3a) — two concurrent checks of one key can both pass a cap before either is recorded; serialise x402 checks per key (advisory lock) if traffic warrants it.
 - [x] **TB.3b x402 `upto` and Permit2 schemes** (from TB.3) — decode and check the `upto` scheme (a ceiling, not an exact amount) and Permit2-based x402 payments like the EIP-3009 ones; the pins and caps apply to the ceiling. Done when: request decoding, findings, tests, benchmark cases.
   → done 2026-12-09: a Permit2 `PermitWitnessTransferFrom` to an x402 proxy (exact or upto; addresses as `wellKnown` roles in the chain files, code and witness type read on Ethereum, Base, Monad, Monad testnet) is read as a payment to `witness.to`, so mismatch checks, caps, pins and the ledger apply; in `upto` they apply to the ceiling. Settlement check: deadline, `validAfter`, Permit2 nonce bitmap, the transfer from the payer. Tests: 6 engine end to end, 2 settlement; 863 in the workspace. Benchmark 3 Base cases, 59/59 locally. Follow-up TB.3f.
@@ -186,7 +196,8 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
 - [ ] **TB.15 Baret Bench** (D16) — the benchmark as a public protocol: frozen cases with hashes and blocks, labelling rules, a three-way confusion matrix with `caution` apart, a held-out set, results per release on the web; grow toward about 300 harmful and 3,000 benign cases by replaying public incidents at their block.
   - Done in part (2026-12-09): the protocol in `docs/architecture/benchmark.md` (labelling rules, held-out set kept out of the public repo, `source` per case); case-set fingerprints, the three-way confusion matrix and 95% Wilson rates in the command, the report and the daily summary.
 - [ ] **TB.15a Replay at a block** — an optional block in the analyze request (EVM: `eth_call`/`debug_traceCall` at that block, history and list checks as of then; NEAR: `block_id`), an archive-capable RPC, and the benchmark sending `source.block`; until then cases run at the latest block and can drift.
-- [ ] **TB.15b Results page** **[F]** — results per release on the web: fingerprint, matrix, rates with intervals, the API version; public and held-out side by side.
+- [~] **TB.15b Results page** **[F]** — results per release on the web: fingerprint, matrix, rates with intervals, the API version; public and held-out side by side.
+  → 2026-12-27: `/benchmark` shows the latest public run (TF.7). Left: one entry per release, the API version, held-out side by side.
 - [ ] **TB.15c Grow the set** — toward about 300 harmful and 3,000 benign cases by replaying public incidents at their block (needs TB.15a), every case with `source`; a first held-out file labelled by someone other than the detector's author (owner).
 - [ ] **TB.16 Status and latency** — a public status page, latency p95 per chain in `/health` or metrics, targets per chain.
 - [ ] **TB.17 Chain watcher (EVM)** — a scheduled job per EVM mainnet reads new blocks and records, with evidence and confidence: contracts whose bytecode matches known drainer kits, approvals or Permit2 grants to fresh wallets followed by a sweep, poisoning campaigns (zero-value and dust transfers from look-alikes), EIP-7702 delegates that sweep. Entries go to the reported list as `suspected` and block only with evidence rules. Done when: one chain watched, entries with evidence, false-positive review in `review`.
@@ -304,7 +315,8 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.13 Privacy review** (first drafts of `/privacy` and `/terms` published 2026-12-02 for Google's consent screen; the review replaces them) (before production logs checks or an outside customer's traffic is logged; with T6.6) — what the check log keeps and for how long, deletion on request, KVKK / GDPR basis, terms and privacy policy wording for derived data. (owner, with a lawyer).
 - [ ] **TP.14 Production** (with T6.2) — `baret-api` and its own database on Render, release from tag. (owner) the paid plans.
 - [ ] **TP.16 Admin page** (later, owner 2026-12-01) — an owner-only page to read the check log, usage, keys and metrics in a browser (what `pnpm data` and `keys` print today). Open: where it lives and how the owner signs in; what it may show before the privacy review (TP.13). Notion task: "Admin paneli: veri ve metrik takibi".
-- [ ] **TP.15 Web: API-first** **[F]** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
+- [x] **TP.15 Web: API-first** **[F]** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
+  → done 2026-12-27 (branch `feat/web-redesign`): see TF.2 to TF.4.
   → 2026-12-03 in part (with TP.18): the header action is "Get a key" (`/account`), the nav leads with "API docs", the landing's hero, agents block and closing lead to `/docs` and `/account`. Open: pricing on the site.
 - [x] **TP.18 No chain leads the presentation** (owner, 2026-12-03, after the NEAR result) — README, `AGENTS.md`, `CLAUDE.md`, header, landing and `/docs` chain-neutral; NEAR one family among the others. ADR-0020.
   → done 2026-12-03: ADR-0020 and `CLAUDE.md` hard rule 9; README opens with the product and a chain table (EVM, NEAR, Stellar, Casper), its NEAR walkthrough moved unchanged to `docs/chains/near-demo.md`; `AGENTS.md` reviewer section chain-neutral; `/near` out of the header nav (footer and README table keep it); landing and `/docs` actions lead to the API; `docs/hackathon/near-2026.md` marked as history.

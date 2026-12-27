@@ -81,3 +81,7 @@ The report (`--out`) holds `bench: [{ split, fingerprint, matrix, rates }]` besi
 - **Cases are simulated at the latest block, not at `source.block`.** State changes under them: a balance moves, an account ages, a list gains an entry. A case can then flip for a reason that is not a change in Baret. `pinnedAt` in each verdict says which block was used. Replaying at a block needs an archive node and a request field for it (TB.15a).
 - **The set is small.** The public set has a few dozen cases, so the intervals are wide. The goal is about 300 harmful and 3,000 benign cases, grown by replaying public incidents at their block (TB.15c).
 - **No results page yet.** Results are published per release on the web in TB.15b.
+
+## On the site
+
+`/benchmark` and the landing show one full public run. To publish a newer one: `gh run download <run id> -n benchmark-report -D <dir>`, then `node apps/web/scripts/benchmark-data.mjs <dir>/benchmark.json`, and commit the two JSON files. A partial run is refused.

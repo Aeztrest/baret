@@ -42,15 +42,14 @@ describe("web-ui helpers", () => {
 });
 
 describe("LinkButton", () => {
-  it("puts the focus ring on the unclipped link and the chamfer on the face", () => {
+  it("puts the focus ring on the link, not on its face", () => {
     for (const href of ["https://example.org", "#hero"]) {
       const html = renderToStaticMarkup(<LinkButton href={href} label="Go" />);
       const doc = new DOMParser().parseFromString(html, "text/html");
       const link = doc.querySelector("a");
       const face = link?.querySelector("span");
       expect(link?.className).toContain("focus-visible:outline-solid");
-      expect(link?.className).not.toContain("chamfer-sm");
-      expect(face?.className).toContain("chamfer-sm");
+      expect(face?.className).not.toContain("focus-visible");
     }
   });
 

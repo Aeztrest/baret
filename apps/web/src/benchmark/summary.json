@@ -1,0 +1,56 @@
+{
+  "api": "https://api.usebaret.com",
+  "at": "2026-12-27T11:55:23.395Z",
+  "total": 108,
+  "asExpected": 103,
+  "fingerprint": "sha256:19e21f0d4860ec93d4e90380f6960518a82d051197d9fcae0623a3fdb8417aed",
+  "matrix": {
+    "benign": {
+      "safe": 27,
+      "caution": 13,
+      "blocked": 4
+    },
+    "harmful": {
+      "safe": 0,
+      "caution": 8,
+      "blocked": 56
+    }
+  },
+  "rates": {
+    "harmfulBlocked": {
+      "k": 56,
+      "n": 64,
+      "rate": 0.875,
+      "low": 0.7722543808249782,
+      "high": 0.9352775736983887
+    },
+    "harmfulFlagged": {
+      "k": 64,
+      "n": 64,
+      "rate": 1,
+      "low": 0.9433759393644894,
+      "high": 1
+    },
+    "harmfulMissed": {
+      "k": 0,
+      "n": 64,
+      "rate": 0,
+      "low": 0,
+      "high": 0.05662406063551054
+    },
+    "benignBlocked": {
+      "k": 4,
+      "n": 44,
+      "rate": 0.09090909090909091,
+      "low": 0.035922192977593276,
+      "high": 0.21159239286889966
+    },
+    "benignFlagged": {
+      "k": 17,
+      "n": 44,
+      "rate": 0.38636363636363635,
+      "low": 0.2572120266301497,
+      "high": 0.5337642472160982
+    }
+  }
+}

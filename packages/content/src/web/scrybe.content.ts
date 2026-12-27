@@ -279,7 +279,7 @@ export const scrybe = {
   cta: {
     title: "Give your agent the same caps",
     body: "Your agent pays from a PaymentGuard vault with a cap per payment and a daily cap per merchant. You can revoke its key at any time.",
-    action: { label: "Read the agent docs", href: "/agents" },
+    action: { label: "Read the API docs", href: "/docs" },
   },
 
   /**

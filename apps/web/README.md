@@ -2,7 +2,7 @@
 
 Baret's public site (Vite, React 19, React Router data mode, Tailwind v4, React Compiler). Deployed on Vercel; every route is prerendered at build time and hydrated in the browser.
 
-Ported from the Metropolis showcase app, page by page (TASKS.md T2.4). Today: the landing (`/`), the showcase hub (`/showcase`), the six demo sites (`/scrybe`, `/novaswap`, `/pixeldrop`, `/orbityield`, `/claimhub`, `/launchpad`), the API docs (`/docs`, written new for the v2 API: copy in `web/docs.content.ts`, the request and answer samples in `src/docs/samples.ts`, tested against the verdict schema), the developer's own keys (`/account`: GitHub or Google sign-in, create, list and revoke keys, this month's checks; through `src/account/api.ts`, every answer read with a schema; ADR-0018) the privacy policy and terms (`/privacy`, `/terms`, a draft until TP.13) and the not-found page. `/agents`, `/partners` and `/install` follow; until then the links to them are listed in `PENDING_PATHS` (`src/routes.ts`) and answer with the not-found page.
+Pages: the landing with a live check (`/`, `src/check`), the API docs (`/docs`, samples in `src/docs/samples.ts`), `/pricing`, the benchmark run (`/benchmark`, data written by `scripts/benchmark-data.mjs`), the dashboard (`/account`: sign-in, keys, usage, spending rules, approval e-mail; `src/account`), the live demos (`/showcase`, `/stellar`, `/near` and the six staged sites), `/privacy`, `/terms` and the not-found page. The routes are in `src/routes.ts`; a test refuses a link in the copy to a path that is not there. Design rules: `docs/architecture/frontend.md` §3a.
 
 ```sh
 pnpm --filter @baret/web dev      # http://localhost:5173, /api proxied to apps/api on :8080

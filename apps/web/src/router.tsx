@@ -17,6 +17,18 @@ import { routes } from "./routes.js";
  */
 type Head = { readonly title?: string; readonly description: string };
 const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
+  docs: () =>
+    import("../../../packages/content/src/web/docs.content.js").then(({ docs }) => ({
+      description: docs.meta.description,
+    })),
+  pricing: () =>
+    import("../../../packages/content/src/web/pricing.content.js").then(({ pricing }) => ({
+      description: pricing.meta.description,
+    })),
+  benchmark: () =>
+    import("../../../packages/content/src/web/benchmark.content.js").then(({ benchmark }) => ({
+      description: benchmark.meta.description,
+    })),
   showcase: () =>
     import("../../../packages/content/src/web/hub.content.js").then(({ hub }) => ({
       description: hub.meta.description,

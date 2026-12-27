@@ -20,7 +20,7 @@ export function TwoPaths(): JSX.Element {
       aria-label={copy.title}
       className="grid border border-[color:var(--rule)] text-[color:var(--fg)] @container"
     >
-      <p className="border-b border-[color:var(--rule)] px-3 py-2 font-display text-xs font-extrabold uppercase tracking-[0.06em] text-[color:var(--fg-muted)]">
+      <p className="border-b border-[color:var(--rule)] px-3 py-2 font-display text-xs font-semibold text-[color:var(--fg-muted)]">
         {copy.title}
       </p>
       <div className="grid @[30rem]:grid-cols-2">

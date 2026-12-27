@@ -279,7 +279,7 @@ export const near = {
     body: "The vault contract, the agent and the setup scripts are in the repository, with the steps to deploy your own vault on NEAR testnet.",
     actions: {
       primary: { label: "Open the repository", href: "https://github.com/Aeztrest/baret" },
-      secondary: { label: "See the EVM showcase", href: "/showcase" },
+      secondary: { label: "See the live demos", href: "/showcase" },
     },
   },
 } as const;

@@ -29,7 +29,7 @@ export function SiteFooter(): JSX.Element {
               {common.brand.wordmark}
             </span>
           </a>
-          <p className="font-display text-display-m uppercase">{common.footer.tagline}</p>
+          <p className="font-display text-display-m">{common.footer.tagline}</p>
           <p className="mt-2 max-w-[38ch] text-sm text-[color:var(--fg-muted)]">
             {common.footer.note}
           </p>
@@ -37,9 +37,7 @@ export function SiteFooter(): JSX.Element {
 
         {common.footer.groups.map((group) => (
           <nav key={group.title} aria-label={group.title} className="min-w-0">
-            <h2 className="mb-2.5 truncate border-b border-[color:var(--rule)] pb-2 font-mono text-label uppercase text-[color:var(--fg-muted)]">
-              {group.title}
-            </h2>
+            <h2 className="mb-1 font-sans text-sm font-semibold tracking-normal">{group.title}</h2>
             <ul className="grid">
               {group.links.map((link) => (
                 <li key={link.href}>

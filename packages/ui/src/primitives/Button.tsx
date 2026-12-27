@@ -5,11 +5,7 @@ import { cn } from "../cn.js";
 /**
  * The button.
  *
- * Written rather than generated. shadcn's button carries six variants, eight
- * sizes, a translate on press and rounded corners, and almost none of it
- * survives contact with this brand: our buttons are square with one chamfered
- * corner, set in Big Shoulders, uppercase and tracked. There was more to delete
- * than to keep.
+ * Written rather than generated: flat, square, sentence case.
  *
  * Four variants, and the ratio rule decides when to use which. A screen gets
  * one primary. If it has two, one of them is wrong.
@@ -72,11 +68,9 @@ export function Button({
       type={asChild ? undefined : (type ?? "button")}
       data-slot="button"
       className={cn(
-        "relative isolate inline-flex shrink-0 items-center justify-center gap-2 font-display font-extrabold uppercase tracking-[0.08em]",
-        // A clip-path also clips the element's own outline, so the button
-        // stays unclipped and carries the focus ring, and the chamfered face
-        // (fill and border) is painted by a pseudo-element behind the label.
-        "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:border before:content-[''] before:[clip-path:polygon(0_0,calc(100%_-_var(--chamfer-sm))_0,100%_var(--chamfer-sm),100%_100%,0_100%)]",
+        "relative isolate inline-flex shrink-0 items-center justify-center gap-2 font-semibold",
+        // The face (fill and border) is a pseudo-element behind the label.
+        "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:border before:content-['']",
         // Listed properties only: outline-color stays out so the focus ring
         // appears instantly. The face gives under a press (0.97), 100ms in,
         // 150ms out, and holds still for a viewer who asked for less motion.

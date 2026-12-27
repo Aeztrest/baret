@@ -1,11 +1,10 @@
 /**
- * /showcase on apps/web. The index of the threat scenarios.
+ * /showcase on apps/web: the live demos (TASKS.md TF.9). The agent pages, then the six sites.
  *
  * Ported from Baret-Metropolis (showcase/hub.content.ts). Changes:
  *  - The six scenario cards live here (`sites`), not in each site's file, so
  *    the hub and the landing can render before the sites are ported. A site's
  *    page reads its own card from here.
- *  - Numbers come from the code (packages/chain-evm detector modules, POLICY_FIELDS).
  *  - The six sites run on Monad testnet today; that is said where it is a fact
  *    about the sites, never as a limit of Baret. Stellar and Casper scenarios
  *    join the catalogue as those adapters land (TASKS.md T3, T4).
@@ -22,45 +21,36 @@
 
 export const hub = {
   meta: {
-    title: "Threat showcase · Baret",
+    title: "Live demos · Baret",
     description:
-      "Six simulated sites on Monad testnet, each hiding a different trap in its transaction. Trigger one and see what Baret checks before you sign.",
+      "Agents with real spending limits on Stellar and NEAR, and six staged sites that hide a trap in the transaction. Watch Baret check each one.",
   },
 
-  hero: {
-    title: "Six sites. Six traps. Read them before you sign.",
-    body: "Each site looks finished and works like the real thing. Each one hides a different threat in the transaction it builds. Press its main button and see what Baret checks before anything is signed.",
-    actions: {
-      primary: { label: "See the six sites", href: "#scenarios" },
-      secondary: { label: "Install the extension", href: "/install" },
-    },
-    notice:
-      "These sites are simulations built for this showcase. They run on Monad testnet, where tokens have no value.",
-  },
+  title: "Watch it stop something.",
+  body: "Two agents with an on-chain spending limit, and six staged sites that each hide a trap. Every check on these pages calls the live API.",
 
-  stats: [
-    { value: "6", label: "simulated sites" },
-    { value: "3", label: "kinds of threat" },
-    { value: "10", label: "detector modules on every EVM request" },
-    { value: "26", label: "rules you can change" },
-  ],
-
-  /** The heading over the cards and their filter. */
-  scenarios: {
-    title: "Six sites, one trap each.",
-  },
-
-  /** The ids match `threatClass` on each card in `sites`. */
-  filters: {
-    label: "Show",
-    /** Announced when the filter changes. */
-    status: "{count} of 6 sites shown.",
+  agents: {
+    title: "Agents that cannot overspend",
     items: [
-      { id: "all", label: "All six", body: "Every scenario on this page." },
-      { id: "drainer", label: "Drainers", body: "Funds taken without consent." },
-      { id: "trap", label: "Trust traps", body: "Looks legitimate, behaves otherwise." },
-      { id: "agent", label: "Silent agents", body: "Pays while you sleep." },
+      {
+        name: "Stellar",
+        body: "An agent pays from a smart wallet that allows 0.5 USDC a payment and 2 USDC a day.",
+        where: "Stellar mainnet",
+        href: "/stellar",
+      },
+      {
+        name: "NEAR",
+        body: "An agent asks a vault to pay. The vault refuses payees and amounts its owner did not allow.",
+        where: "NEAR testnet",
+        href: "/near",
+      },
     ],
+  },
+
+  staged: {
+    title: "Sites with a trap inside",
+    body: "Each site has an honest version and an attack version that look the same. Only the transaction changes. They imitate products, name no real company and use testnet tokens with no value.",
+    where: "Monad testnet",
   },
 
   /** Labels on every scenario card. */
@@ -195,78 +185,12 @@ export const hub = {
     },
   ],
 
-  steps: {
-    title: "Four steps, one sign request",
-    /** Accessible name of the step picker. */
-    legend: "Pick a step",
-    /** Above the picked step's title, beside its large drawing. */
-    counter: "Step {n} of {total}",
-    items: [
-      {
-        short: "Connect",
-        title: "Connect a wallet",
-        body: "The Baret extension or any wallet in the picker. The sites run on Monad testnet, where tokens have no value.",
-      },
-      {
-        short: "Pick a version",
-        title: "Pick a version",
-        body: "Every site has an honest version and an attack version. The page looks the same in both. Only the transaction changes.",
-      },
-      {
-        short: "Press",
-        title: "Press the main button",
-        body: "Swap, mint, stake, claim, buy or ask. The site builds a real transaction and sends it to Baret's check before any wallet sees it.",
-      },
-      {
-        short: "Read",
-        title: "Read the verdict",
-        body: "Baret simulates it, runs its detectors and your rules, and answers Safe, Caution or Blocked. Each finding comes with a reason.",
-      },
-    ],
-  },
-
-  comparison: {
-    title: "Same request, with and without a check.",
-    body: "On NovaSwap the attack's request can go two ways. Sign with your wallet sends it straight to the wallet you use today; sign both steps and the dUSDC leaves. The site's own button sends the same request through Baret's check first, and it is stopped before anything is signed. No wallet is singled out here. Baret is a check any wallet can call before it signs.",
-    columns: { without: "A wallet with no pre-sign check", with: "With Baret's check" },
-    rows: [
-      {
-        aspect: "The NovaSwap attack",
-        without:
-          "Two requests to sign. The second takes the whole dUSDC balance to the look-alike.",
-        with: "Stopped at the first request: an unlimited allowance to a reported spender. Nothing is signed.",
-      },
-      {
-        aspect: "What you see",
-        without: "A contract address, an amount and a confirm button.",
-        with: "What changes in your balances, and one sentence per finding.",
-      },
-      {
-        aspect: "An unlimited allowance",
-        without: "Shown like any other allowance.",
-        with: "Named as unlimited, and stopped when your rules block it.",
-      },
-      {
-        aspect: "A look-alike router or pool",
-        without: "The page is all you have to go on.",
-        with: "Checked against the reputation registry and the contracts Baret knows.",
-      },
-      {
-        aspect: "A check that cannot finish",
-        without: "There was no check to finish.",
-        with: "Can't reach Baret. It counts as Blocked and nothing is signed.",
-      },
-    ],
-    /** Under the table: the site where both paths run. */
-    action: { label: "Try both on NovaSwap", href: "/novaswap" },
-  },
-
   cta: {
-    title: "Pick a site. Press the button.",
-    body: "Each site builds a real transaction on Monad testnet. The analysis appears before anything is signed.",
+    title: "Check your own transactions.",
+    body: "One request before the signature. 10,000 checks a month are free.",
     actions: {
-      primary: { label: "Start with ClaimHub", href: "/claimhub" },
-      secondary: { label: "Install the extension", href: "/install" },
+      primary: { label: "Get an API key", href: "/account" },
+      secondary: { label: "Read the docs", href: "/docs" },
     },
   },
 } as const;

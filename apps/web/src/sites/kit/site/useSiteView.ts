@@ -1,5 +1,3 @@
-// The glide registry alone, not SmoothScroll: Lenis stays off the first paint.
-import { stopGlide } from "@baret/web-ui/lib/glide";
 import { useEffect } from "react";
 import { useSearchParams } from "react-router";
 
@@ -33,18 +31,9 @@ export function useSiteView<V extends string>(
     if (stray) setParams({}, { replace: true, preventScrollReset: true });
   }, [stray, setParams]);
 
-  // Back and Forward restore a saved position; a wheel glide still in flight
-  // (SmoothScroll) must not override it. A new view (go) starts at the top
-  // for the same reason.
-  useEffect(() => {
-    window.addEventListener("popstate", stopGlide);
-    return () => window.removeEventListener("popstate", stopGlide);
-  }, []);
-
   function go(next: V): void {
     // The current view is not pushed again, so the forward stack survives.
     if (next === view) return;
-    stopGlide();
     setParams(next === home ? {} : { view: next });
   }
 

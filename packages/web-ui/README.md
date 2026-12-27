@@ -1,6 +1,6 @@
 # @baret/web-ui
 
-The web-only signature layer for `apps/web` (and a future web wallet): the type scale, the layout frame, motion and reveals, smooth scroll, the eyelet cursor, the self-hosted fonts and the blocks that lay out one check's result (`CheckBlocks`). Consumed as TypeScript source, never built.
+The web-only layer for `apps/web` (and a future web wallet): the type scale, the layout frame, motion and reveals, the self-hosted fonts (Archivo, Instrument Sans, JetBrains Mono and the wordmark's stencil, all under the SIL Open Font License) and the blocks that lay out one check's result (`CheckBlocks`). Consumed as TypeScript source, never built.
 
 - `./components/*`, `./lib/*`, `./styles/*`: imported by path, for example `@baret/web-ui/components/CheckBlocks`.
 - `./vite`: a Vite plugin (`webUiFonts()`) that serves `fonts/` at `/fonts` in dev and writes them to `dist/fonts` in a build.

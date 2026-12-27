@@ -108,13 +108,13 @@ export function SwapCard({
             onChange={(event) => onAmount(event.target.value)}
             aria-invalid={error ? true : undefined}
             {...(error ? { "aria-describedby": errorId } : {})}
-            className="w-0 min-w-0 flex-1 bg-transparent px-4 py-4 font-display text-3xl font-extrabold tabular-nums text-[color:var(--fg)] outline-none placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:text-[color:var(--fg-muted)]"
+            className="w-0 min-w-0 flex-1 bg-transparent px-4 py-4 font-display text-3xl font-semibold tabular-nums text-[color:var(--fg)] outline-none placeholder:text-base placeholder:font-sans placeholder:font-normal placeholder:text-[color:var(--fg-muted)]"
           />
           {live ? null : (
             <button
               type="button"
               onClick={() => onAmount(String(balance))}
-              className="px-4 font-mono text-label uppercase text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
+              className="px-4 text-label font-medium text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
             >
               {panel.max}
             </button>
@@ -139,7 +139,7 @@ export function SwapCard({
       <dl className="grid gap-0 border-t border-[color:var(--rule)]">
         <div className="flex items-baseline justify-between gap-4 border-b border-[color:var(--rule)] py-3">
           <dt className={T.small}>{get?.label}</dt>
-          <dd className="font-display text-2xl font-extrabold tabular-nums text-[color:var(--fg)]">
+          <dd className="font-display text-2xl font-semibold tabular-nums text-[color:var(--fg)]">
             {receive} <span className="text-base font-bold">{get?.value}</span>
           </dd>
         </div>

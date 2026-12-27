@@ -12,7 +12,7 @@ import { NAV } from "./nav.js";
  * it.
  *
  * - Focus moves to the first link; Tab and Shift+Tab stay inside the header
- *   (the logo, the wallet action, the close button and the links).
+ *   (the logo, the actions, the close button and the links).
  * - Escape closes it and returns focus to the menu button; a click on the
  *   backdrop closes it too.
  * - The page behind does not scroll while it is open.
@@ -20,11 +20,9 @@ import { NAV } from "./nav.js";
  */
 export function MobileMenu({
   id,
-  dark,
   onClose,
 }: {
   id: string;
-  dark: boolean;
   onClose: (restoreFocus: boolean) => void;
 }): JSX.Element {
   const panel = useRef<HTMLDivElement>(null);
@@ -72,9 +70,6 @@ export function MobileMenu({
     };
   }, []);
 
-  const tone = dark ? "bg-graphite text-chalk" : "bg-[color:var(--ground)] text-[color:var(--fg)]";
-  const rule = dark ? "border-chalk/12" : "border-[color:var(--rule)]";
-
   return (
     <div className="fixed inset-x-0 top-14 bottom-0 lg:hidden">
       {/* The backdrop: a click closes the sheet. Keyboard users have Escape. */}
@@ -94,12 +89,12 @@ export function MobileMenu({
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        className={`relative max-h-full overflow-y-auto border-b ${rule} ${tone}`}
+        className={`relative max-h-full overflow-y-auto border-b border-[color:var(--rule-strong)] bg-[color:var(--ground)] text-[color:var(--fg)]`}
       >
         <nav aria-label={common.nav.label} className="mx-auto w-full max-w-[1276px] px-4 md:px-8">
           <ul>
             {NAV.map((route) => (
-              <li key={route.key} className={`border-b ${rule}`}>
+              <li key={route.key} className="border-b border-[color:var(--rule)]">
                 <NavLink
                   to={route.path}
                   data-nav-item=""
@@ -107,31 +102,21 @@ export function MobileMenu({
                   onFocus={() => warm(route.key)}
                   onClick={() => close.current(false)}
                   className={({ isActive }) =>
-                    `flex min-h-14 items-center justify-between font-display text-2xl font-extrabold uppercase tracking-[0.02em] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] ${isActive ? "" : dark ? "text-chalk/72" : "text-[color:var(--fg-muted)]"}`
+                    `-mx-4 flex min-h-14 px-4 focus-visible:-outline-offset-2 items-center justify-between font-display text-xl font-semibold ${isActive ? "" : "text-[color:var(--fg-muted)]"}`
                   }
                 >
-                  {({ isActive }) => (
-                    <>
-                      <span className="flex items-center gap-3">
-                        <span
-                          aria-hidden="true"
-                          className={`size-2 ${isActive ? "bg-[color:var(--accent)]" : "bg-transparent"}`}
-                        />
-                        {route.label}
-                      </span>
-                      <ArrowRight aria-hidden="true" className="size-5" strokeWidth={1.5} />
-                    </>
-                  )}
+                  {route.label}
+                  <ArrowRight aria-hidden="true" className="size-5" strokeWidth={1.75} />
                 </NavLink>
               </li>
             ))}
           </ul>
-          <div className="py-6">
-            <a
-              href={common.nav.cta.href}
-              className={`chamfer-sm flex h-12 items-center justify-center gap-2 font-display text-base font-extrabold uppercase tracking-[0.08em] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] ${dark ? "bg-chalk text-ink" : "bg-[color:var(--fg)] text-[color:var(--ground)]"}`}
-            >
+          <div className="grid gap-3 py-6">
+            <a href={common.nav.cta.href} className="btn btn-ink">
               {common.nav.cta.label}
+            </a>
+            <a href={common.nav.signIn.href} className="btn">
+              {common.nav.signIn.label}
             </a>
           </div>
         </nav>

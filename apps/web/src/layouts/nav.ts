@@ -1,7 +1,7 @@
 import { navRoutes } from "@baret/routes";
 import { routes } from "../routes.js";
 
-/** Every marketing page, in registry order: Showcase, Agents, Docs, Partners, Install. */
+/** The header links, in registry order: Docs, Pricing, Benchmark, Live demos. */
 export const NAV = navRoutes(routes, "marketing");
 
 /**

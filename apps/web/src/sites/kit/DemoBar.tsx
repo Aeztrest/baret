@@ -60,7 +60,7 @@ export function DemoBar({
             return (
               <label
                 key={value}
-                className={`relative flex h-11 cursor-pointer items-center px-4 font-display text-sm font-extrabold uppercase tracking-[0.06em] has-[:checked]:text-[color:var(--surface)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-[color:var(--accent)] forced-colors:forced-color-adjust-none forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:has-[:checked]:bg-[Highlight] forced-colors:has-[:checked]:text-[HighlightText] forced-colors:has-[:focus-visible]:outline-[CanvasText] ${tone} ${on ? "" : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"}`}
+                className={`relative flex h-11 cursor-pointer items-center px-4 font-display text-sm font-semibold has-[:checked]:text-[color:var(--surface)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-[3px] has-[:focus-visible]:outline-solid has-[:focus-visible]:outline-[color:var(--accent)] forced-colors:forced-color-adjust-none forced-colors:bg-[Canvas] forced-colors:text-[CanvasText] forced-colors:has-[:checked]:bg-[Highlight] forced-colors:has-[:checked]:text-[HighlightText] forced-colors:has-[:focus-visible]:outline-[CanvasText] ${tone} ${on ? "" : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"}`}
               >
                 <input
                   type="radio"

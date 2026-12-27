@@ -1,7 +1,7 @@
 import * as content from "@baret/content";
 import { buildHref, checkRegistry, findBrokenHrefs } from "@baret/routes";
 import { describe, expect, it } from "vitest";
-import { PENDING_PATHS, routes } from "./routes.js";
+import { routes } from "./routes.js";
 
 /**
  * Route tests for the web app.
@@ -23,23 +23,16 @@ describe("registry", () => {
       expect(route.title, `${key} has no title`).not.toBe("");
     }
   });
-
-  it("never lists a ported page as pending", () => {
-    for (const route of Object.values(routes)) {
-      expect(PENDING_PATHS.has(route.path), route.path).toBe(false);
-    }
-  });
 });
 
 describe("links in the copy", () => {
   /**
    * The content package holds hrefs as plain strings, because it must not
    * depend on a router. This is the check that keeps them honest: a link points
-   * at a route, or at a page listed as pending.
+   * at a route.
    */
-  it("point at routes that exist or are pending", () => {
-    const copy = { home: content.home, common: content.common };
-    const broken = findBrokenHrefs(routes, copy).filter((path) => !PENDING_PATHS.has(path));
+  it("point at routes that exist", () => {
+    const broken = findBrokenHrefs(routes, content);
     expect(broken).toEqual([]);
   });
 });

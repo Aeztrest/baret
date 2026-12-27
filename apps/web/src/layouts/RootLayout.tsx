@@ -1,7 +1,6 @@
 import { common, home } from "@baret/content";
 import { Tag } from "@baret/ui/primitives/Tag";
 import { LandingMotion } from "@baret/web-ui/components/LandingMotion";
-import { Signature } from "@baret/web-ui/components/Signature";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -33,9 +32,7 @@ import { SiteHeader } from "./SiteHeader.js";
  * ScrollRestoration restores the position on back/forward and starts a new
  * page at the top. A new document load (a typed URL, an outside link) first
  * drops the saved position of the tab's first entry, so it opens at the top
- * too (forgetFreshLoadScroll). It writes the native scroll position, which Lenis (the
- * landing's wheel smoothing) reads back on its next native scroll event, so
- * the two never fight. A hash in the URL scrolls to its target, which lands
+ * too (forgetFreshLoadScroll). A hash in the URL scrolls to its target, which lands
  * under the 56 px header through the scroll-padding in tokens.css.
  */
 
@@ -126,17 +123,11 @@ function usePageHead() {
 export function Component() {
   // One ScrollRestoration for every route, so a hop between a demo site and
   // the marketing chrome never remounts it and loses the saved positions.
-  // The signature layer (Lenis wheel smoothing and the eyelet cursor) runs on
-  // every page and stays mounted across navigation, so the cursor never
-  // drops back to the native one mid-visit. A pathname change ends any Lenis
-  // glide in flight (SmoothScroll's RouteReset), so the position
-  // ScrollRestoration writes is the one the new page keeps.
   // LandingMotion gives every page the motion features (m.* elements, the
   // BRAND ease-out default and the reduced-motion switch).
   return (
     <LandingMotion>
       <ScrollRestoration />
-      <Signature />
       <RouteAnnouncer />
       <Chrome />
     </LandingMotion>
@@ -232,7 +223,7 @@ function SkipLink() {
       onClick={skip}
       // The padding sits on the focus variants because `not-sr-only` resets
       // it: a plain px-4 left a 145x17 px target (IMPROVE F3).
-      className="sr-only z-50 bg-[color:var(--ground)] font-mono text-[12px] uppercase tracking-[0.06em] text-[color:var(--fg)] focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:inline-flex focus-visible:min-h-11 focus-visible:items-center focus-visible:border focus-visible:border-[color:var(--fg)] focus-visible:px-4 focus-visible:py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
+      className="sr-only z-50 bg-[color:var(--ground)] font-mono text-[12px] text-[color:var(--fg)] focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:inline-flex focus-visible:min-h-11 focus-visible:items-center focus-visible:border focus-visible:border-[color:var(--fg)] focus-visible:px-4 focus-visible:py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
     >
       {common.nav.skip}
     </a>
@@ -350,7 +341,7 @@ export function ErrorBoundary() {
   }, [error]);
 
   const action =
-    "chamfer-sm inline-flex min-h-11 w-max items-center border border-[color:var(--fg)] px-4 font-display text-sm uppercase tracking-[0.08em]";
+    "inline-flex min-h-11 w-max items-center border border-[color:var(--fg)] px-4 text-sm font-semibold";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -363,7 +354,7 @@ export function ErrorBoundary() {
         {reloading ? null : (
           <div className={`mx-auto grid w-full gap-4 py-24 ${ROW}`}>
             <Tag tone="blocked">{copy.tag}</Tag>
-            <h1 className="font-display text-display-l uppercase">{copy.heading}</h1>
+            <h1 className="font-display text-display-l">{copy.heading}</h1>
             <p className="max-w-[60ch] text-[color:var(--fg-muted)]">{copy.pageBody}</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" onClick={() => window.location.reload()} className={action}>

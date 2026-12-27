@@ -42,7 +42,7 @@ function TableView({ view }: { view: Of<"table"> }): JSX.Element {
               >
                 <th
                   scope="row"
-                  className="py-4 pr-4 text-left font-display text-xl font-bold uppercase text-[color:var(--fg)]"
+                  className="py-4 pr-4 text-left font-display text-xl font-bold text-[color:var(--fg)]"
                 >
                   {head}
                 </th>
@@ -66,9 +66,7 @@ function TableView({ view }: { view: Of<"table"> }): JSX.Element {
             <li key={head} className="grid gap-3 border-b border-[color:var(--rule)] py-5">
               <div className="grid gap-0.5">
                 <p className={T.label}>{first}</p>
-                <p className="font-display text-xl font-bold uppercase text-[color:var(--fg)]">
-                  {head}
-                </p>
+                <p className="font-display text-xl font-bold text-[color:var(--fg)]">{head}</p>
               </div>
               <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                 {cells.map((cell, i) => (
@@ -193,7 +191,7 @@ function SharesView({ view }: { view: Of<"shares"> }): JSX.Element {
               <span className="flex flex-1 items-baseline justify-between gap-4">
                 <span className={`${T.h3} text-[color:var(--fg)]`}>{item.label}</span>
                 <span
-                  className={`${T.num} font-display text-2xl font-extrabold text-[color:var(--fg)]`}
+                  className={`${T.num} font-display text-2xl font-semibold text-[color:var(--fg)]`}
                 >
                   {item.value}%
                 </span>

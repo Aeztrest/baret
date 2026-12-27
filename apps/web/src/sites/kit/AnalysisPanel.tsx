@@ -135,7 +135,7 @@ export function AnalysisPanel({
             <Tag tone="brand" size="sm">
               {common.brand.wordmark}
             </Tag>
-            <SheetTitle className="font-display text-lg font-bold uppercase leading-none tracking-[0.02em] text-[color:var(--fg)]">
+            <SheetTitle className="font-display text-lg font-bold leading-none text-[color:var(--fg)]">
               {panel.title}
             </SheetTitle>
           </div>

@@ -4,8 +4,8 @@
  *
  * Link-preview bots (Discord, Slack, X, Telegram, WhatsApp, iMessage,
  * LinkedIn) do not run JavaScript, so the title, description and share card
- * have to be in the HTML. The copy comes from @baret/content and the LCP
- * preload from assets.ts, so neither is written twice. main.tsx removes the
+ * have to be in the HTML. The copy comes from @baret/content, so it is
+ * not written twice. main.tsx removes the
  * nodes marked `data-static-head` before React mounts, which leaves the
  * per-route <title> and description in RootLayout as the only ones.
  *
@@ -25,6 +25,7 @@ import { loadEnv } from "vite";
 import { common } from "../../../packages/content/src/shared/common.content.ts";
 import { account } from "../../../packages/content/src/web/account.content.ts";
 import { approve } from "../../../packages/content/src/web/approve.content.ts";
+import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
 import { claimhub } from "../../../packages/content/src/web/claimhub.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
@@ -34,11 +35,25 @@ import { legal } from "../../../packages/content/src/web/legal.content.ts";
 import { novaswap } from "../../../packages/content/src/web/novaswap.content.ts";
 import { orbityield } from "../../../packages/content/src/web/orbityield.content.ts";
 import { pixeldrop } from "../../../packages/content/src/web/pixeldrop.content.ts";
+import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
 import { scrybe } from "../../../packages/content/src/web/scrybe.content.ts";
-import { IMG, LCP_SIZES } from "../src/shared/assets.ts";
 import { writeRouteHeads } from "./route-heads.mjs";
 
 export const HEAD_MARK = "<!-- baret:head -->";
+const DATA_MARK = "<!-- baret:data -->";
+
+/** Structured data for search engines, from the same copy as the page. */
+const structuredData = (site) =>
+  `<script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Baret",
+    ...(site ? { url: `${site}/` } : {}),
+    description: home.meta.description,
+    applicationCategory: "SecurityApplication",
+    operatingSystem: "Any",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  }).replaceAll("<", "\\u003c")}</script>`;
 const START = "<!-- baret:head:start -->";
 const END = "<!-- baret:head:end -->";
 
@@ -50,27 +65,9 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
 
-/** A preload for a route's LCP picture: the same set and sizes its Img renders. */
-function imagePreload(asset, sizes) {
-  const set = asset.avifSrcSet ?? asset.srcSet;
-  const type = asset.avifSrcSet ? ' type="image/avif"' : "";
-  const source = set ? `imagesizes="${sizes}" imagesrcset="${set}"` : `href="${asset.src}"`;
-  return `<link rel="preload" as="image" fetchpriority="high"${type} ${source}>`;
-}
-
-/**
- * The LCP picture of each route that has one: the opener's frame 0 on "/".
- * Metropolis also preloaded the heroes of /agents, /install and /docs; they
- * come back with those pages (TASKS.md T2.4). The other routes paint text first.
- */
-const LCP = {
-  "/": () => imagePreload(IMG.l06, LCP_SIZES.home),
-};
-
 /**
  * One route's head. `path` "/" gets the landing copy; every other route gets
- * its registry title and the brand line. A route with a picture as its LCP
- * gets that picture's preload, and `preload` adds the route's own chunks
+ * its registry title and the brand line. `preload` adds the route's own chunks
  * (route-heads.mjs). `noindex` pages (the demo sites, the utility pages) get
  * a robots tag and no canonical; main.tsx swaps the tag for RootLayout's.
  */
@@ -94,7 +91,6 @@ export function headFor({ path, title, description, site, noindex = false, prelo
     '<meta property="og:image:height" content="630">',
     `<meta property="og:image:alt" content="${esc(home.meta.imageAlt)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
-    LCP[path]?.(),
     ...preload,
   ].filter(Boolean);
   return [START, ...tags, END].join("\n    ");
@@ -109,7 +105,8 @@ export const stripHeadMarks = (html) =>
  * edits index.html, not for every visitor. The head markers stay until
  * route-heads.mjs has used them.
  */
-const stripComments = (html) => html.replace(/[ \t]*<!--(?! baret:head)[\s\S]*?-->\n?/g, "");
+const stripComments = (html) =>
+  html.replace(/[ \t]*<!--(?! baret:(?:head|data))[\s\S]*?-->\n?/g, "");
 
 /** Swap the head block of a built page for another route's. */
 export function replaceHead(html, head) {
@@ -159,7 +156,7 @@ export function baretHead() {
       order: "pre",
       handler(html) {
         const head = headFor({ path: "/", ...home.meta, site });
-        const out = html.replace(HEAD_MARK, head);
+        const out = html.replace(HEAD_MARK, head).replace(DATA_MARK, structuredData(site));
         return isBuild ? stripComments(out) : out;
       },
     },
@@ -171,6 +168,8 @@ export function baretHead() {
       const descriptions = {
         showcase: hub.meta.description,
         docs: docs.meta.description,
+        pricing: pricing.meta.description,
+        benchmark: benchmark.meta.description,
         account: account.meta.description,
         approve: approve.meta.description,
         privacy: legal.privacy.meta.description,

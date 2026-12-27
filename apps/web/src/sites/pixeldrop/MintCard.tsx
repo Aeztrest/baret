@@ -68,7 +68,7 @@ export function MintCard({
           onChange={(event) => onQuantity(event.target.value)}
           aria-invalid={error ? true : undefined}
           {...(error ? { "aria-describedby": errorId } : {})}
-          className="w-full border border-[color:var(--control-edge)] bg-[color:var(--ground)] px-4 py-4 font-display text-3xl font-extrabold tabular-nums text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-solid focus-visible:outline-[color:var(--focus)]"
+          className="w-full border border-[color:var(--control-edge)] bg-[color:var(--ground)] px-4 py-4 font-display text-3xl font-semibold tabular-nums text-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-solid focus-visible:outline-[color:var(--focus)]"
         />
         {/* Mounted from the start, so the error is spoken when it appears; sr-only takes no grid row. */}
         <p aria-live="assertive" className="sr-only">

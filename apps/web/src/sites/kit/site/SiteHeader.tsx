@@ -119,9 +119,7 @@ export function SiteHeader<V extends string>({
           className="flex min-h-11 items-center gap-3"
         >
           {glyph}
-          <span className="font-display text-xl font-extrabold uppercase tracking-[0.06em] text-[color:var(--fg)]">
-            {brand}
-          </span>
+          <span className="font-display text-xl font-semibold text-[color:var(--fg)]">{brand}</span>
         </Link>
 
         <nav aria-label={brand} className="hidden items-center gap-8 md:flex">

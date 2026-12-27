@@ -103,7 +103,7 @@ export const common = {
     showLess: "Show less",
     viewOnExplorer: "View on the explorer",
     readTheDocs: "Read the docs",
-    openShowcase: "Open the showcase",
+    openShowcase: "See the live demos",
     installWallet: "Install the extension",
     learnMore: "How this works",
   },
@@ -241,17 +241,9 @@ export const common = {
     label: "Main",
     /** Label of the skip link that jumps past the header to the main content. */
     skip: "Skip to main content",
-    links: [
-      { label: "Showcase", href: "/showcase" },
-      { label: "Agents", href: "/agents" },
-      { label: "Docs", href: "/docs" },
-      { label: "Partners", href: "/partners" },
-      { label: "Install", href: "/install" },
-    ],
-    /** The header's one primary action: the API first (ADR-0015), no chain demo
-     *  (ADR-0020). Metropolis pointed it at its passkey web wallet, which the
-     *  multichain build does not carry (docs/architecture/frontend.md §5). */
-    cta: { label: "Get a key", short: "Key", href: "/account" },
+    /** The header's one action (ADR-0015); the header's links come from the route registry. */
+    cta: { label: "Get a key", href: "/account" },
+    signIn: { label: "Sign in", href: "/account" },
     /** The logo leads to this site's front page. */
     home: { label: "Baret home", href: "/" },
     /** The phone menu button and its sheet. */
@@ -266,29 +258,22 @@ export const common = {
    */
   footer: {
     tagline,
-    note: "The SDKs are open source under the MIT licence. Running on testnets, with small mainnet demos on NEAR and Stellar.",
+    note: "Code is open source under the MIT licence. The API is on staging, and the contracts are not audited.",
     groups: [
       {
         title: "Product",
         links: [
-          { label: "Showcase", href: "/showcase" },
-          { label: "NEAR agent", href: "/near" },
-          { label: "Stellar agent", href: "/stellar" },
-          { label: "Install", href: "/install" },
+          { label: "Pricing", href: "/pricing" },
+          { label: "Benchmark", href: "/benchmark" },
+          { label: "Live demos", href: "/showcase" },
         ],
       },
       {
         title: "Developers",
         links: [
-          { label: "Agent SDK", href: "/agents" },
           { label: "Docs", href: "/docs" },
-        ],
-      },
-      {
-        title: "Project",
-        links: [
-          { label: "Partners", href: "/partners" },
-          { label: "How it works", href: "/docs" },
+          { label: "API keys", href: "/account" },
+          { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
         ],
       },
       {
@@ -322,9 +307,9 @@ export const common = {
   demo: {
     ribbon: "Demo site",
     /** The ribbon's link back to the showcase hub. */
-    back: "Back to the showcase",
+    back: "Back to the live demos",
     /** Accessible name of the landmark that holds the ribbon. */
-    label: "Baret showcase",
+    label: "Baret live demos",
   },
 
   /** One line repeated wherever a showcase site could be taken for a real one. */

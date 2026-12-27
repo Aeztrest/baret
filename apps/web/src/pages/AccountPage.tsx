@@ -1,10 +1,10 @@
 import { account as copy } from "@baret/content";
 import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
-import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
 import { LoaderCircle } from "lucide-react";
 import { type FormEvent, type JSX, useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import {
   type AccountKey,
   type AccountState,
@@ -13,7 +13,6 @@ import {
   type EmailAsk,
   lastProvider,
   loadAccount,
-  monthUsage,
   type Provider,
   rememberProvider,
   removeApprovalEmail,
@@ -22,16 +21,16 @@ import {
   signInUrl,
   signOut,
 } from "../account/api.js";
+import { RulesPanel } from "../account/RulesPanel.js";
+import { UsagePanel } from "../account/UsagePanel.js";
 
 /**
- * /account (TP.9, ADR-0018): sign in with GitHub, create, list and revoke your own API keys.
+ * /account (TP.9, ADR-0018): sign in with GitHub, create, list and revoke your own API keys,
+ * see what they use and set the rules bound to them (TF.6, TB.3e).
  * Prerendered as the loading state; everything else happens in the browser, from the API.
  */
-const CARD = "border border-[color:var(--rule)] p-5";
-const FIELD =
-  "w-full border border-[color:var(--rule)] bg-transparent px-3 py-2 font-mono text-sm text-[color:var(--fg)]";
-const BUTTON =
-  "border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase text-[color:var(--fg)] disabled:opacity-60";
+const CARD = "panel";
+const BUTTON = "btn";
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
@@ -78,7 +77,7 @@ function ProviderButtons({ providers }: { providers: readonly Provider[] }): JSX
               }}
               aria-busy={busy || undefined}
               aria-disabled={waiting || undefined}
-              className={`${BUTTON} inline-flex items-center gap-2 ${waiting ? "pointer-events-none opacity-60" : ""}`}
+              className={`${BUTTON} ${waiting ? "pointer-events-none opacity-60" : ""}`}
             >
               {busy ? <Spinner /> : null}
               {busy ? copy.signedOut.opening[p] : copy.signedOut.actions[p]}
@@ -123,17 +122,8 @@ function SignInNotice(): JSX.Element | null {
 }
 
 function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX.Element {
-  const [used, setUsed] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (k.revokedAt) return;
-    const aborter = new AbortController();
-    void monthUsage(k.id, aborter.signal).then((n) => {
-      if (!aborter.signal.aborted) setUsed(n);
-    });
-    return () => aborter.abort();
-  }, [k.id, k.revokedAt]);
   const revoke = async () => {
     setBusy(true);
     if (await revokeKey(k.id)) onRevoked();
@@ -141,17 +131,16 @@ function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX
     setConfirming(false);
   };
   return (
-    <li className={`${CARD} grid gap-2 md:grid-cols-[1fr_auto] md:items-center`}>
+    <li className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--rule)] py-4">
       <div className="grid gap-1">
-        <p className="font-mono text-sm text-[color:var(--fg)]">
-          {k.prefix}… <span className={T.label}>{k.label}</span>
+        <p className="font-semibold">
+          {k.label} <code className="ml-2 text-sm font-normal">{k.prefix}…</code>
         </p>
         <p className={T.small}>
           {fill(copy.keys.plan, { plan: k.plan })} ·{" "}
           {k.revokedAt
             ? fill(copy.keys.revoked, { date: day(k.revokedAt) })
             : fill(copy.keys.created, { date: day(k.createdAt) })}
-          {used !== null ? ` · ${fill(copy.keys.month, { used })}` : ""}
         </p>
       </div>
       {k.revokedAt ? null : confirming ? (
@@ -227,10 +216,9 @@ function ApprovalEmail({
         </div>
       ) : (
         <form className="grid gap-4" onSubmit={submit}>
-          <label className="grid gap-1">
-            <span className={T.label}>{c.label}</span>
+          <label className="field max-w-md">
+            {c.label}
             <input
-              className={FIELD}
               type="email"
               autoComplete="email"
               value={email}
@@ -284,88 +272,165 @@ function SignedIn({
     }
   };
 
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const liveKeys = keys.filter((k) => !k.revokedAt);
+  const sections = [
+    { id: "keys", label: copy.tabs.keys },
+    { id: "usage", label: copy.tabs.usage },
+    { id: "rules", label: copy.tabs.rules },
+    { id: "approvals", label: copy.tabs.approvals },
+  ];
+
   return (
-    <div className="grid gap-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className={T.body}>{fill(copy.signedIn, { name: account.name })}</p>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={async () => {
-            await signOut();
-            reload();
-          }}
-        >
-          {copy.signOut}
-        </button>
-      </div>
-
-      {fresh ? (
-        <div className={`${CARD} grid gap-4 border-[color:var(--accent)]`} role="status">
-          <h2 className={`${T.h3} text-[color:var(--fg)]`}>{copy.created.title}</h2>
-          <p className={T.body}>{copy.created.body}</p>
-          <p className="break-all font-mono text-sm text-[color:var(--fg)]" data-testid="new-key">
-            {fresh}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <CopyButton
-              text={fresh}
-              label={copy.created.copy.label}
-              done={copy.created.copy.done}
-            />
-            <button type="button" className={BUTTON} onClick={() => setFresh(null)}>
-              {copy.created.dismiss}
-            </button>
-          </div>
+    <div className="docs !py-0">
+      <nav className="docs-nav" aria-label={copy.tabs.label}>
+        <div>
+          <ul>
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`}>{s.label}</a>
+              </li>
+            ))}
+          </ul>
         </div>
-      ) : null}
+      </nav>
 
-      <form className={`${CARD} grid gap-4`} onSubmit={submit}>
-        <h2 className={`${T.h3} text-[color:var(--fg)]`}>{copy.create.title}</h2>
-        {live >= maxKeys ? (
-          <p className={T.body}>{fill(copy.create.limit, { max: maxKeys })}</p>
-        ) : (
-          <>
-            <label className="grid gap-1">
-              <span className={T.label}>{copy.create.label}</span>
-              <input
-                className={FIELD}
-                value={label}
-                maxLength={60}
-                placeholder={copy.create.placeholder}
-                onChange={(e) => setLabel(e.target.value)}
-              />
-            </label>
-            <div>
-              <button type="submit" className={BUTTON} disabled={busy || label.trim() === ""}>
-                {copy.create.action}
-              </button>
+      <div className="docs-body">
+        <section id="keys" aria-labelledby="keys-title">
+          <h2 id="keys-title" className={T.h3Large}>
+            {copy.keys.title}
+          </h2>
+          {fresh ? (
+            <div
+              className={`${CARD} my-5 grid gap-4 !border-2 !border-[color:var(--accent)]`}
+              role="status"
+            >
+              <h3 className={T.h3}>{copy.created.title}</h3>
+              <p className={T.body}>{copy.created.body}</p>
+              <p className="break-all font-mono text-sm" data-testid="new-key">
+                {fresh}
+              </p>
+              <div className="flex flex-wrap gap-3">
+                <CopyButton
+                  text={fresh}
+                  label={copy.created.copy.label}
+                  done={copy.created.copy.done}
+                />
+                <button type="button" className={BUTTON} onClick={() => setFresh(null)}>
+                  {copy.created.dismiss}
+                </button>
+              </div>
             </div>
-          </>
-        )}
-        {problem ? (
-          <p className={T.small} role="alert">
-            {problem === "limit" ? fill(copy.create.limit, { max: maxKeys }) : copy.create.failed}
-          </p>
-        ) : null}
-      </form>
+          ) : null}
+          {keys.length === 0 ? <p className={`${T.body} mb-5`}>{copy.keys.empty}</p> : null}
+          <ul className="mb-6">
+            {keys.map((k) => (
+              <KeyRow key={k.id} k={k} onRevoked={reload} />
+            ))}
+          </ul>
+          <form className={`${CARD} grid gap-4`} onSubmit={submit}>
+            <h3 className={T.h3}>{copy.create.title}</h3>
+            {live >= maxKeys ? (
+              <p className={T.body}>{fill(copy.create.limit, { max: maxKeys })}</p>
+            ) : (
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="field min-w-0 flex-[1_1_16rem]">
+                  {copy.create.label}
+                  <input
+                    value={label}
+                    maxLength={60}
+                    placeholder={copy.create.placeholder}
+                    onChange={(e) => setLabel(e.target.value)}
+                  />
+                </label>
+                <button
+                  type="submit"
+                  className="btn btn-ink"
+                  disabled={busy || label.trim() === ""}
+                >
+                  {copy.create.action}
+                </button>
+              </div>
+            )}
+            {problem ? (
+              <p className={T.small} role="alert">
+                {problem === "limit"
+                  ? fill(copy.create.limit, { max: maxKeys })
+                  : copy.create.failed}
+              </p>
+            ) : null}
+            <p className={T.small}>
+              {copy.howTo.body}{" "}
+              <Link to={copy.howTo.action.href} className="font-semibold underline">
+                {copy.howTo.action.label}
+              </Link>
+            </p>
+          </form>
+        </section>
 
-      <div className="grid gap-4">
-        <h2 className={`${T.h3} text-[color:var(--fg)]`}>{copy.keys.title}</h2>
-        {keys.length === 0 ? <p className={T.body}>{copy.keys.empty}</p> : null}
-        <ul className="grid gap-3">
-          {keys.map((k) => (
-            <KeyRow key={k.id} k={k} onRevoked={reload} />
-          ))}
-        </ul>
+        <section id="usage" aria-labelledby="usage-title">
+          <h2 id="usage-title" className={T.h3Large}>
+            {copy.usage.title}
+          </h2>
+          <ForKey
+            keys={liveKeys}
+            id={pickedId}
+            onPick={setPickedId}
+            render={(k) => <UsagePanel key={k.id} k={k} />}
+          />
+        </section>
+
+        <section id="rules" aria-labelledby="rules-title">
+          <h2 id="rules-title" className={T.h3Large}>
+            {copy.tabs.rules}
+          </h2>
+          <p className={`${T.body} max-w-[68ch]`}>{copy.rules.body}</p>
+          <ForKey
+            keys={liveKeys}
+            id={pickedId}
+            onPick={setPickedId}
+            render={(k) => <RulesPanel key={k.id} keyId={k.id} />}
+          />
+        </section>
+
+        <section id="approvals" aria-label={copy.tabs.approvals}>
+          <ApprovalEmail current={account.approvalEmail} reload={reload} />
+        </section>
       </div>
+    </div>
+  );
+}
 
-      <ApprovalEmail current={account.approvalEmail} reload={reload} />
-
-      <div className="flex flex-wrap items-center gap-4">
-        <p className={T.body}>{copy.howTo.body}</p>
-        <LinkButton href={copy.howTo.action.href} label={copy.howTo.action.label} />
-      </div>
+/** A panel about one live key, with a picker when there is more than one. */
+function ForKey({
+  keys,
+  id,
+  onPick,
+  render,
+}: {
+  keys: readonly AccountKey[];
+  /** The picked key, shared by the usage and the rules panels. */
+  id: string | null;
+  onPick: (id: string) => void;
+  render: (k: AccountKey) => JSX.Element;
+}): JSX.Element {
+  const picked = keys.find((k) => k.id === id) ?? keys[0];
+  if (!picked) return <p className={T.body}>{copy.needKey}</p>;
+  return (
+    <div className="mt-5 grid gap-6">
+      {keys.length > 1 ? (
+        <label className="field max-w-sm">
+          {copy.pickKey}
+          <select value={picked.id} onChange={(e) => onPick(e.target.value)}>
+            {keys.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label} ({k.prefix})
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {render(picked)}
     </div>
   );
 }
@@ -390,11 +455,28 @@ export function Component(): JSX.Element {
   }, [reload]);
 
   return (
-    <Section id="account">
-      <div className="max-w-3xl">
-        <h1 id={titleIdOf("account")} className={`${T.h2} mb-8 text-[color:var(--fg)]`}>
-          {copy.title}
-        </h1>
+    <section className="wrap page-hero" aria-labelledby="account-title">
+      <div>
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <h1 id="account-title" className={T.h1Page}>
+            {copy.title}
+          </h1>
+          {state?.kind === "signedIn" ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <p className={T.small}>{fill(copy.signedIn, { name: state.account.account.name })}</p>
+              <button
+                type="button"
+                className={BUTTON}
+                onClick={async () => {
+                  await signOut();
+                  reload();
+                }}
+              >
+                {copy.signOut}
+              </button>
+            </div>
+          ) : null}
+        </div>
         <SignInNotice />
         {state === null ? (
           <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
@@ -404,7 +486,7 @@ export function Component(): JSX.Element {
         ) : state.kind === "signedIn" ? (
           <SignedIn state={state} reload={reload} />
         ) : state.kind === "signedOut" ? (
-          <div className="grid gap-6">
+          <div className="grid max-w-[60ch] gap-6">
             <p className={T.lead}>{copy.signedOut.body}</p>
             <ProviderButtons providers={state.providers} />
           </div>
@@ -427,6 +509,6 @@ export function Component(): JSX.Element {
         )}
         <p className={`${T.small} mt-10`}>{copy.notice}</p>
       </div>
-    </Section>
+    </section>
   );
 }

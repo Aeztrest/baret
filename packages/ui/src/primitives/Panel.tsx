@@ -34,7 +34,7 @@ export function Panel({
 /** The small uppercase label above a value. */
 export function Label({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <span className={cn("font-mono text-label uppercase text-[color:var(--fg-faint)]", className)}>
+    <span className={cn("text-label font-medium text-[color:var(--fg-faint)]", className)}>
       {children}
     </span>
   );

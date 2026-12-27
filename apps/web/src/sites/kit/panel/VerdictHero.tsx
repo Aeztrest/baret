@@ -75,7 +75,7 @@ export function VerdictHero({
         />
         <h3
           id="bp-verdict"
-          className={`font-display text-[2rem] leading-none font-extrabold uppercase md:text-[2.5rem] ${tone.ink}`}
+          className={`font-display text-[2rem] leading-none font-semibold md:text-[2.5rem] ${tone.ink}`}
         >
           {label ?? common.verdicts[verdict].label}
         </h3>
@@ -97,7 +97,7 @@ export function VerdictHero({
             </div>
           </dl>
           <p
-            className={`rounded-full px-2 py-0.5 font-mono text-label uppercase ${
+            className={`rounded-full px-2 py-0.5 text-label font-medium ${
               matches
                 ? "bg-[color:var(--safe-dim)] text-[color:var(--safe-ink)]"
                 : "bg-[color:var(--caution-dim)] text-[color:var(--caution-ink)]"

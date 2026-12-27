@@ -46,13 +46,13 @@ export function AmountField({
           onChange={(event) => onChange(event.target.value)}
           aria-invalid={error ? true : undefined}
           {...(error ? { "aria-describedby": errorId } : {})}
-          className="w-0 min-w-0 flex-1 bg-transparent px-4 py-4 font-display text-3xl font-extrabold tabular-nums text-[color:var(--fg)] outline-none"
+          className="w-0 min-w-0 flex-1 bg-transparent px-4 py-4 font-display text-3xl font-semibold tabular-nums text-[color:var(--fg)] outline-none"
         />
         {max ? (
           <button
             type="button"
             onClick={max.onMax}
-            className="px-4 font-mono text-label uppercase text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
+            className="px-4 text-label font-medium text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"
           >
             {max.label}
           </button>

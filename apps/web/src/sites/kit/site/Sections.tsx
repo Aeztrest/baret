@@ -43,7 +43,7 @@ export function Stats({ items, title }: { items: readonly Stat[]; title?: string
               className={`flex flex-col-reverse justify-end gap-1 py-8 ${i > 0 ? "sm:border-l sm:border-[color:var(--rule)] sm:pl-8" : ""} ${i > 0 ? "border-t border-[color:var(--rule)] sm:border-t-0" : ""}`}
             >
               <dt className={T.small}>{stat.label}</dt>
-              <dd className="font-display text-5xl font-extrabold tabular-nums text-[color:var(--fg)]">
+              <dd className="font-display text-5xl font-semibold tabular-nums text-[color:var(--fg)]">
                 <Figure value={stat.value} />
               </dd>
             </div>
@@ -161,7 +161,7 @@ export function SiteFooter({ note, hostname }: { note: string; hostname: string 
     <footer className="border-t border-[color:var(--rule)]">
       <div className={`${FRAME} flex flex-wrap items-center justify-between gap-4 py-8`}>
         <p className={T.small}>{note}</p>
-        <p className="font-mono text-label uppercase text-[color:var(--fg-muted)]">{hostname}</p>
+        <p className="text-label font-medium text-[color:var(--fg-muted)]">{hostname}</p>
       </div>
     </footer>
   );

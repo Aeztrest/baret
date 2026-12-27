@@ -65,7 +65,7 @@ export function ContributeCard({
       <dl className="grid border-t border-[color:var(--rule)]">
         <div className="flex items-baseline justify-between gap-4 border-b border-[color:var(--rule)] py-3">
           <dt className={T.small}>{panel.receive}</dt>
-          <dd className="text-right font-display text-2xl font-extrabold tabular-nums text-[color:var(--fg)]">
+          <dd className="text-right font-display text-2xl font-semibold tabular-nums text-[color:var(--fg)]">
             {tokensFor(value ?? 0)}{" "}
             <span className="text-base font-bold">{launchpadUnits.receive}</span>
           </dd>

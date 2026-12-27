@@ -238,7 +238,7 @@ function RequestCard({ item }: { item: (typeof near.requests.items)[number] }): 
         type="button"
         onClick={run}
         disabled={answer === "asking"}
-        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase disabled:opacity-60"
+        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm disabled:opacity-60"
       >
         {answer === "asking" ? copy.asking : copy.ask}
       </button>
@@ -421,6 +421,8 @@ function Market(): JSX.Element {
         <div className={`${CARD} grid content-start gap-4`}>
           <p className={T.label}>{copy.briefLabel}</p>
           <pre
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop
+            tabIndex={0}
             className="max-h-80 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-[color:var(--fg)]"
             data-testid="market-brief"
           >
@@ -431,7 +433,7 @@ function Market(): JSX.Element {
               type="button"
               onClick={copyBrief}
               disabled={!brief}
-              className="border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase disabled:opacity-60"
+              className="border border-[color:var(--fg)] px-4 py-2 font-mono text-sm disabled:opacity-60"
             >
               {copy.copy}
             </button>

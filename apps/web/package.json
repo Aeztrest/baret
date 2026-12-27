@@ -2,7 +2,7 @@
   "name": "@baret/web",
   "version": "0.2.0",
   "private": true,
-  "description": "Baret's public site: the landing, the threat showcase, the agents page, docs and install.",
+  "description": "Baret's public site: the landing with a live check, docs, pricing, benchmark, the dashboard and the live demos.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,7 +22,6 @@
     "@baret/ui": "workspace:*",
     "@baret/web-ui": "workspace:*",
     "@vercel/functions": "4.0.0",
-    "lenis": "1.3.30",
     "lucide-react": "1.91.0",
     "motion": "15.0.2",
     "react": "19.3.1",

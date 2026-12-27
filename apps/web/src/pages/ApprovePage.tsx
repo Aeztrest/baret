@@ -15,7 +15,7 @@ import { decideApproval, takeLinkToken, viewApproval } from "../account/api.js";
  * nothing): only a click does.
  */
 const BUTTON =
-  "border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase text-[color:var(--fg)] disabled:opacity-60";
+  "border border-[color:var(--fg)] px-4 py-2 font-mono text-sm text-[color:var(--fg)] disabled:opacity-60";
 
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);

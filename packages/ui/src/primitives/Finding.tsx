@@ -44,7 +44,7 @@ export function Finding({ severity, title, body, why, className }: FindingProps)
           className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", DOT[severity])}
         />
         <div className="grid gap-1">
-          <h3 className="font-display text-base uppercase tracking-[0.03em]">{title}</h3>
+          <h3 className="font-display text-base">{title}</h3>
           <p className="text-sm text-[color:var(--fg-muted)]">{body}</p>
 
           {why ? (
@@ -54,7 +54,7 @@ export function Finding({ severity, title, body, why, className }: FindingProps)
                 aria-expanded={open}
                 aria-controls={panelId}
                 onClick={() => setOpen((previous) => !previous)}
-                className="w-max font-mono text-label uppercase text-[color:var(--fg)] underline decoration-[color:var(--accent)] decoration-2 underline-offset-4"
+                className="w-max text-label font-medium text-[color:var(--fg)] underline decoration-[color:var(--accent)] decoration-2 underline-offset-4"
               >
                 {open ? "Less" : "Why this matters"}
               </button>

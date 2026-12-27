@@ -27,7 +27,7 @@ export function EmptyState({
         className,
       )}
     >
-      <h3 className="font-display text-display-m uppercase">{title}</h3>
+      <h3 className="font-display text-display-m ">{title}</h3>
       <p className="max-w-[46ch] text-sm text-[color:var(--fg-muted)]">{body}</p>
       {action ? <div className="mt-1.5">{action}</div> : null}
     </div>

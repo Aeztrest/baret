@@ -17,7 +17,7 @@ import { type JSX, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef }
 
 /** A dApp's page title: display face, 44 to 80 px, tight leading. */
 export const SITE_H1 =
-  "font-display text-[clamp(2.75rem,1.5rem+4vw,5rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.005em] text-[color:var(--fg)]";
+  "font-display text-[clamp(2.75rem,1.5rem+4vw,5rem)] font-semibold leading-[0.92] tracking-[-0.005em] text-[color:var(--fg)]";
 
 export function SiteHero({
   badge,
@@ -70,7 +70,7 @@ export function PageHead({
         as="h1"
         text={title}
         immediate
-        className="font-display text-[clamp(2.75rem,1.5rem+4vw,5rem)] font-extrabold uppercase leading-[0.92] text-[color:var(--fg)]"
+        className="font-display text-[clamp(2.75rem,1.5rem+4vw,5rem)] font-semibold leading-[0.92] text-[color:var(--fg)]"
       />
       <p className={T.lead}>{body}</p>
       <p className={T.label}>{note}</p>
