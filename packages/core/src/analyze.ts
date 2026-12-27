@@ -51,6 +51,15 @@ export const paymentContextSchema = z
      */
     previousPayees: z.array(z.string().min(1).max(128)).max(100).optional(),
     /**
+     * x402 `upto` through EIP-3009 (EVM): the payload's `salt`. The signed message names the
+     * x402 proxy as its receiver and the payee only inside its nonce, a hash of the terms
+     * and this salt; without it Baret reads a payment to the proxy.
+     */
+    salt: z
+      .string()
+      .regex(/^0x[0-9a-fA-F]{64}$/)
+      .optional(),
+    /**
      * The owner's approval this payment asks to use (TB.24g), from `POST /v1/approvals`.
      * Only a reference: the API checks it against its store and the engine trusts the API's
      * word, never this field.

@@ -53,8 +53,17 @@ export interface X402Payer<Offer extends X402OfferLike> {
   /**
    * The message for an entry: its `/v1/analyze` request, and how to sign it into the
    * scheme's `payload` (EVM: `{ signature, authorization }`; Stellar: `{ transaction }`).
+   * `payment` is what Baret needs beside the message to read it (EVM `upto` through
+   * EIP-3009: the `salt` its nonce hashes).
    */
-  authorize(offer: Offer, now: number): Promise<{ request: unknown; sign(): Promise<unknown> }>;
+  authorize(
+    offer: Offer,
+    now: number,
+  ): Promise<{
+    request: unknown;
+    payment?: Pick<PaymentContext, "salt">;
+    sign(): Promise<unknown>;
+  }>;
   /**
    * What the chain says about the settlement transaction the seller's receipt names
    * (TB.24d). Families without it leave `settlement` null.
@@ -333,6 +342,7 @@ export async function payX402<Offer extends X402OfferLike>(
     payment: {
       origin,
       requirements,
+      ...auth.payment,
       ...(options.history ? { spendHistory: [...options.history] } : {}),
       ...(previousPayees?.length ? { previousPayees: previousPayees.slice(-100) } : {}),
       ...(options.approval !== undefined ? { approval: options.approval } : {}),
@@ -572,13 +582,13 @@ function chooseOffer<Offer extends X402OfferLike>(
     ? options.assets.find((x) => payable.some((o) => same(o.requirements.asset, x)))
     : payable[0]?.requirements.asset;
   if (asset === undefined) return null;
-  // Permit2 needs an approval made beforehand, so the plain `exact` goes first.
-  const rank = (o: Offer) =>
-    o.requirements.scheme !== "exact"
-      ? 2
-      : extraOf(o.accept)?.assetTransferMethod === "permit2"
-        ? 1
-        : 0;
+  // Permit2 needs an approval made beforehand, so within a scheme it goes last. It is the
+  // default method of `upto` and not of `exact`.
+  const rank = (o: Offer) => {
+    const method = extraOf(o.accept)?.assetTransferMethod;
+    if (o.requirements.scheme === "exact") return method === "permit2" ? 1 : 0;
+    return method === "eip3009" ? 2 : 3;
+  };
   return (
     payable
       .filter((o) => same(o.requirements.asset, asset))
