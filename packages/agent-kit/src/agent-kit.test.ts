@@ -661,6 +661,29 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
     expect(off.settlement).toBeNull();
   });
 
+  it("waits briefly for a settlement that is not mined yet (TB.24d-1)", async () => {
+    const { client } = fakeClient();
+    let reads = 0;
+    let slept = 0;
+    client.receipt = async () => (++reads < 3 ? null : { status: "reverted", logs: [] });
+    const sleep = async (ms: number) => {
+      slept += ms;
+    };
+    const go = (settlementWait: Record<string, unknown>) =>
+      run(
+        null,
+        { success: true, transaction: `0x${"cd".repeat(32)}` },
+        { wallet: evmWallet({ chain: CHAIN, signer, client }), settlementWait },
+      ).result;
+    expect((await go({ sleep })).settlement?.status).toBe("mismatch");
+    expect([reads, slept]).toEqual([3, 2000]);
+    client.receipt = async () => null;
+    expect((await go({ sleep })).settlement).toEqual({ status: "pending" });
+    expect(slept).toBe(7000);
+    expect((await go({ sleep, timeoutMs: 0 })).settlement).toEqual({ status: "pending" });
+    expect(slept).toBe(7000);
+  });
+
   it("reports, without throwing, a receipt for another payer", async () => {
     const settle = {
       success: true,
@@ -883,7 +906,9 @@ describe("payX402: upto (TB.24e)", () => {
       "500000",
     );
     const over = run({ success: true, amount: "900000" }, { maxAmount: 500_000n });
-    expect((await over.result).spend?.amount).toBe("500000");
+    const claimed = await over.result;
+    expect(claimed.spend?.amount).toBe("500000");
+    expect(claimed.overclaimed).toBe("900000");
   });
 });
 
@@ -1010,6 +1035,12 @@ describe("payX402: which entry it pays (TB.24h)", () => {
     ).rejects.toBeInstanceOf(X402Error);
   });
 
+  it("pays plain exact before exact through Permit2, whatever the price", async () => {
+    const permit2 = entry("100", USDC, { assetTransferMethod: "permit2" });
+    expect((await paid([permit2, entry("300")]))?.amount).toBe("300");
+    expect((await paid([permit2]))?.amount).toBe("100");
+  });
+
   it("skips an entry that settles before serving, unless allowed", async () => {
     const upfront = entry("100", USDC, { paymentFlow: "upfront" });
     expect((await paid([upfront, entry("300")]))?.amount).toBe("300");
@@ -1056,6 +1087,26 @@ describe("SpendLedger", () => {
     expect(await ledger.payees(A, CHAIN, "https://shop.example")).toEqual([PAY_TO.toLowerCase()]);
     expect(await ledger.payees(A, "eip155:1", "https://shop.example")).toEqual([]);
     expect(await ledger.payees(A, CHAIN, "https://other.example")).toEqual([]);
+  });
+
+  it("keeps what came back for a payment, one entry per payment id", async () => {
+    const ledger = new SpendLedger(join(dir, "r", "spend.json"));
+    const proof = {
+      paymentId: "pay_aaaaaaaaaaaaaaaa",
+      url: "https://shop.example/answer",
+      network: CHAIN,
+      payTo: PAY_TO,
+      ...rec(NOW, "5"),
+      transaction: null,
+      settlement: "pending",
+      overclaimed: null,
+      signedReceipt: null,
+    };
+    await ledger.addProof(A, proof);
+    await ledger.addProof(A, { ...proof, settlement: "confirmed" });
+    await ledger.add(A, rec(NOW + 3 * 86_400));
+    expect(await ledger.proofs(A)).toEqual([{ ...proof, settlement: "confirmed" }]);
+    expect(await ledger.proofs("eip155:1:0xother")).toEqual([]);
   });
 
   it("refuses a file it cannot read instead of counting from zero", async () => {
@@ -1352,7 +1403,7 @@ describe("baret x402: owner approval (TB.24g-1)", () => {
     extra: { name: "USDC", version: "2" },
   };
 
-  async function cli(args: string[]) {
+  async function cli(args: string[], more: string[][] = []) {
     const paid: string[] = [];
     const later = Math.floor(Date.now() / 1000) + 60;
     vi.stubGlobal("fetch", async (url: string | URL | Request, init?: RequestInit) => {
@@ -1392,12 +1443,14 @@ describe("baret x402: owner approval (TB.24g-1)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const code = await main(["x402", "https://shop.example/answer", ...args], {
+      const env = {
         BARET_AGENT_PRIVATE_KEY: KEY,
         BARET_API_URL: "https://baret.test",
         BARET_API_KEY: "k1",
         BARET_SPEND_LEDGER: join(mkdtempSync(join(tmpdir(), "baret-")), "spend.json"),
-      });
+      };
+      const code = await main(["x402", "https://shop.example/answer", ...args], env);
+      for (const command of more) await main(command, env);
       return { code, paid, printed: log.mock.calls.map((c) => JSON.parse(String(c[0]))) };
     } finally {
       log.mockRestore();
@@ -1413,9 +1466,20 @@ describe("baret x402: owner approval (TB.24g-1)", () => {
     expect(r.printed).toEqual([{ refused: "owner", outcome: "unavailable", approval: null }]);
   });
 
-  it("pays with an approval given by id", async () => {
-    const r = await cli(["--approval", ID]);
+  it("pays with an approval given by id, and keeps what came back (TB.24d-1)", async () => {
+    const r = await cli(["--approval", ID], [["receipts"]]);
     expect(r.code).toBe(0);
     expect(r.paid).toHaveLength(1);
+    expect(r.printed[1]).toMatchObject([
+      { paymentId: r.printed[0].paymentId, payTo: PAY_TO, amount: "5000000", settlement: null },
+    ]);
+  });
+
+  it("pays only in the assets given with --asset (TB.24h-1)", async () => {
+    const usdc = await cli(["--approval", ID, "--asset", `${CHAIN}/erc20:${USDC}`]);
+    expect(usdc.code).toBe(0);
+    const other = await cli(["--approval", ID, "--asset", `${CHAIN}/erc20:${TO}`]);
+    expect([other.code, other.paid.length]).toEqual([2, 0]);
+    expect((await cli(["--asset", "USDC"])).code).toBe(2);
   });
 });

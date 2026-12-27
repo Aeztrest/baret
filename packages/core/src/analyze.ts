@@ -30,6 +30,11 @@ export const paymentRequirementsSchema = z
     amount: baseUnitsSchema,
     memo: z.string().nullable().optional(),
     facilitator: z.url().optional(),
+    /**
+     * The account the 402 says will settle (`extra.facilitatorAddress`; x402 `upto` names
+     * it). A payment that lets another one settle is `X402_FACILITATOR_MISMATCH`.
+     */
+    facilitatorAddress: z.string().min(1).max(128).optional(),
   })
   .strict();
 

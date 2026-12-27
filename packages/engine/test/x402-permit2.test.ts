@@ -1,7 +1,7 @@
 import { createEvmAdapter, MAX_TX_GAS } from "@baret/chain-evm/engine";
 import { getChain } from "@baret/chains";
 import type { ChainConfig, Verdict } from "@baret/core";
-import type { Address } from "viem";
+import { type Address, getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import { createEngine } from "../src/index.js";
 import { DRAINER, FakeRpc, NOW, SHOP, USER } from "./parity/metropolis-fake.js";
@@ -99,7 +99,7 @@ function permit2Payment(s: Sig = {}) {
   };
 }
 
-const analyze = (s: Sig = {}, amount = "1000000") =>
+const analyze = (s: Sig = {}, amount = "1000000", named?: string) =>
   engine().analyze({
     chain: "eip155:10143",
     request: { kind: "typed-data", typedData: permit2Payment(s) },
@@ -111,6 +111,7 @@ const analyze = (s: Sig = {}, amount = "1000000") =>
         payTo: SHOP,
         asset: `eip155:10143/erc20:${USDC}`,
         amount,
+        ...(named ? { facilitatorAddress: named } : {}),
       },
       spendHistory: [],
     },
@@ -134,6 +135,17 @@ describe("x402 payments through Permit2 (TB.3b)", () => {
     expect(codes(await analyze({ scheme: "upto" }))).toEqual([]);
     const over = await analyze({ scheme: "upto", amount: "5000000" });
     expect(codes(over)).toContain("X402_AMOUNT_MISMATCH");
+  });
+
+  it("warns when an upto payment lets another account settle than the 402 names (TB.3f)", async () => {
+    const same = await analyze({ scheme: "upto" }, "1000000", FACILITATOR.toLowerCase());
+    expect(codes(same)).toEqual([]);
+    const other = await analyze({ scheme: "upto" }, "1000000", SHOP);
+    expect(other.findings.find((f) => f.code === "X402_FACILITATOR_MISMATCH")?.values).toEqual({
+      expected: SHOP,
+      actual: getAddress(FACILITATOR),
+    });
+    expect(other.decision).toBe("caution");
   });
 
   it("reads a spender that is not an x402 proxy as an allowance, which pays nobody", async () => {

@@ -158,6 +158,27 @@ describe("x402 upto (TB.24e)", () => {
     expect(uptoContracts(BASE)?.proxy).toBe("0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002");
   });
 
+  it("pays exact through Permit2 when the entry asks for it, and no method it cannot sign (TB.3f)", () => {
+    const by = (assetTransferMethod: string) => ({
+      ...exact,
+      extra: { ...exact.extra, assetTransferMethod },
+    });
+    expect(x402Offer(BASE, [by("erc7710")])).toBeNull();
+    expect(x402Offer(BASE, [by("transaction-proof")])).toBeNull();
+    expect(x402Offer(BASE, [by("eip3009")])).not.toBeNull();
+    const offer = x402Offer(BASE, [by("permit2")]);
+    if (!offer) throw new Error("no offer");
+    const auth = x402Authorization(BASE, PAYER, offer, 1_800_000_000);
+    const request = evmRequestSchema.parse(auth.request);
+    const chain = getChain(BASE);
+    if (request.kind !== "typed-data" || !chain) throw new Error("not typed data");
+    const effects = effectsFromTypedData(request.typedData, 8453, x402Permit2Contracts(chain));
+    expect(effects.x402Permit2).toMatchObject({ scheme: "exact", facilitator: null });
+    expect(effects.transfers).toEqual([
+      { token: USDC, from: PAYER, to: PAY_TO, amount: 1000n, nft: false },
+    ]);
+  });
+
   it("signs a Permit2 witness Baret reads as a payment of at most the ceiling", () => {
     const offer = x402Offer(BASE, [upto], { upto: true });
     if (!offer) throw new Error("no offer");

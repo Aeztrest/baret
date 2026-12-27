@@ -267,9 +267,16 @@ export function x402Offer(
 
 /** Permit2 and the x402 upto proxy on this chain, from its chain file; null if either is missing. */
 export function uptoContracts(chain: Caip2): { permit2: Address; proxy: Address } | null {
+  return permit2Contracts(chain, "x402-upto-permit2-proxy");
+}
+
+function permit2Contracts(
+  chain: Caip2,
+  role: "x402-exact-permit2-proxy" | "x402-upto-permit2-proxy",
+): { permit2: Address; proxy: Address } | null {
   const known = getChain(chain)?.wellKnown ?? [];
   const permit2 = known.find((w) => w.role === "permit2")?.address;
-  const proxy = known.find((w) => w.role === "x402-upto-permit2-proxy")?.address;
+  const proxy = known.find((w) => w.role === role)?.address;
   if (!permit2 || !proxy || !isAddress(permit2) || !isAddress(proxy)) return null;
   return { permit2: getAddress(permit2), proxy: getAddress(proxy) };
 }
@@ -285,11 +292,18 @@ function offerOf(
     if (a?.scheme !== scheme || typeof a.network !== "string" || !names.has(a.network)) {
       continue;
     }
+    const method = a.extra?.assetTransferMethod;
+    let facilitator: Address | null = null;
     if (scheme === "upto") {
-      const method = a.extra?.assetTransferMethod;
       if (method !== undefined && method !== "permit2") continue;
       const f = a.extra?.facilitatorAddress;
       if (typeof f !== "string" || !isAddress(f)) continue;
+      facilitator = getAddress(f);
+    } else if (method === "permit2") {
+      if (!permit2Contracts(chain, "x402-exact-permit2-proxy")) continue;
+    } else if (method !== undefined && method !== "eip3009") {
+      // erc7710, transaction-proof: an EIP-3009 signature is not what the seller can settle.
+      continue;
     }
     const amount = a.amount ?? a.maxAmountRequired;
     if (typeof amount !== "string" || !/^\d+$/.test(amount)) continue;
@@ -304,6 +318,7 @@ function offerOf(
         payTo: getAddress(a.payTo),
         asset,
         amount,
+        ...(facilitator ? { facilitatorAddress: facilitator } : {}),
       },
     };
   }
@@ -337,7 +352,9 @@ export function x402Authorization(
   nonce: Hex = toHex(crypto.getRandomValues(new Uint8Array(32))),
 ): X402Authorization {
   const { accept, requirements } = offer;
-  if (requirements.scheme === "upto") return uptoAuthorization(chain, from, offer, now, nonce);
+  if (requirements.scheme === "upto" || accept.extra?.assetTransferMethod === "permit2") {
+    return permit2Authorization(chain, from, offer, now, nonce);
+  }
   const typed: TypedMessage = {
     domain: {
       name: accept.extra?.name ?? "USDC",
@@ -366,13 +383,13 @@ export function x402Payload(
   from?: Address,
 ): Record<string, unknown> {
   if (typed.primaryType === "PermitWitnessTransferFrom") {
-    // upto: the spec's `permit2Authorization`, numbers as decimal strings.
+    // Permit2: the spec's `permit2Authorization`, numbers as decimal strings.
     return { signature, permit2Authorization: { from, ...typed.message } };
   }
   return { signature, authorization: typed.message };
 }
 
-const PERMIT_WITNESS_UPTO = {
+const PERMIT_WITNESS = {
   PermitWitnessTransferFrom: [
     { name: "permitted", type: "TokenPermissions" },
     { name: "spender", type: "address" },
@@ -384,8 +401,15 @@ const PERMIT_WITNESS_UPTO = {
     { name: "token", type: "address" },
     { name: "amount", type: "uint256" },
   ],
-  // The upto proxy's WITNESS_TYPE_STRING (read on chain 2026-12-09, see the engine).
-  Witness: [
+};
+
+/** Each proxy's WITNESS_TYPE_STRING (read on chain 2026-12-09, see the engine). */
+const WITNESS = {
+  exact: [
+    { name: "to", type: "address" },
+    { name: "validAfter", type: "uint256" },
+  ],
+  upto: [
     { name: "to", type: "address" },
     { name: "facilitator", type: "address" },
     { name: "validAfter", type: "uint256" },
@@ -393,26 +417,32 @@ const PERMIT_WITNESS_UPTO = {
 };
 
 /**
- * x402 "upto": a Permit2 `PermitWitnessTransferFrom` to the upto proxy for at most
- * `requirements.amount`, to `payTo`, settled only by the facilitator the 402 names, for
- * at most ten minutes. The payer must have approved Permit2 for the token.
+ * x402 through Permit2: a `PermitWitnessTransferFrom` to the scheme's proxy, to `payTo`,
+ * for at most ten minutes. "exact" (for tokens without EIP-3009) moves
+ * `requirements.amount`; "upto" at most that, settled only by the facilitator the 402
+ * names. The payer must have approved Permit2 for the token.
  */
-function uptoAuthorization(
+function permit2Authorization(
   chain: Caip2,
   from: Address,
   offer: X402Offer,
   now: number,
   nonce: Hex,
 ): X402Authorization {
-  const contracts = uptoContracts(chain);
-  const facilitator = offer.accept.extra?.facilitatorAddress;
-  if (!contracts || !facilitator || !isAddress(facilitator)) {
-    throw new Error(`no x402 upto on ${chain}`);
-  }
   const { requirements } = offer;
+  const upto = requirements.scheme === "upto";
+  const contracts = permit2Contracts(
+    chain,
+    upto ? "x402-upto-permit2-proxy" : "x402-exact-permit2-proxy",
+  );
+  const facilitator = offer.accept.extra?.facilitatorAddress;
+  if (!contracts) throw new Error(`no x402 Permit2 proxy on ${chain}`);
+  if (upto && (!facilitator || !isAddress(facilitator))) {
+    throw new Error("the x402 upto entry names no facilitator");
+  }
   const typed: TypedMessage = {
     domain: { name: "Permit2", chainId: chainIdOf(chain), verifyingContract: contracts.permit2 },
-    types: PERMIT_WITNESS_UPTO,
+    types: { ...PERMIT_WITNESS, Witness: upto ? WITNESS.upto : WITNESS.exact },
     primaryType: "PermitWitnessTransferFrom",
     message: {
       permitted: { token: getAddress(offer.accept.asset), amount: requirements.amount },
@@ -421,7 +451,7 @@ function uptoAuthorization(
       deadline: String(now + validity(offer.accept.maxTimeoutSeconds)),
       witness: {
         to: requirements.payTo,
-        facilitator: getAddress(facilitator),
+        ...(upto ? { facilitator: getAddress(facilitator as string) } : {}),
         // A little in the past, for the facilitator's clock.
         validAfter: String(Math.max(0, now - 60)),
       },
