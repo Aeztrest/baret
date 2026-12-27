@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-11"
     }
   ],
+  "blockTimeMs": 300,
   "explorer": {
     "tx": "https://arbiscan.io/tx/{hash}",
     "address": "https://arbiscan.io/address/{address}"

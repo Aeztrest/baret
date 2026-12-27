@@ -50,6 +50,7 @@
       "checkedOnChain": "2026-12-07"
     }
   ],
+  "blockTimeMs": 300,
   "explorer": {
     "tx": "https://monadexplorer.com/tx/{hash}",
     "address": "https://monadexplorer.com/address/{address}"

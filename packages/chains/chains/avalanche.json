@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-13"
     }
   ],
+  "blockTimeMs": 1200,
   "explorer": {
     "tx": "https://snowtrace.io/tx/{hash}",
     "address": "https://snowtrace.io/address/{address}"

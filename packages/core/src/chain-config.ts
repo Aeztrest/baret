@@ -54,6 +54,11 @@ export const chainConfigSchema = z
           .strict(),
       )
       .optional(),
+    /**
+     * Average time between blocks, measured on chain. The EVM adapter turns its payment
+     * history window (hours) into blocks with it; a chain without one gets a fixed range.
+     */
+    blockTimeMs: z.number().int().positive().optional(),
     explorer: z
       .object({
         /** URL templates with {hash} / {address}. */

@@ -6,7 +6,14 @@ import type {
   FindingDraft,
   SourceStatus,
 } from "@baret/core";
-import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
+import {
+  InvalidRequestError,
+  looksLikeInstructions,
+  merchantPinFindings,
+  nameLooksLikeInstructions,
+  parseCaip10,
+  parseCaip19,
+} from "@baret/core";
 import { toTransaction } from "./decode.js";
 import type { NearHistory } from "./history.js";
 import type { IntentsClient } from "./intents.js";
@@ -46,6 +53,8 @@ export interface NearDeps {
   blocklist?: string;
 }
 
+/** Tokens whose label one check reads. */
+const MAX_LABELS = 10;
 /** The most accounts one `get_flags` read takes (the contract's MAX_QUERY). */
 const BLOCKLIST_QUERY = 50;
 
@@ -735,6 +744,22 @@ async function detect(
             details,
           },
     );
+  }
+
+  // TB.5b: a token Baret does not know whose symbol or name is a message to its reader. The
+  // verdict names tokens by contract, so the text itself is never repeated.
+  const tokens = [...new Set(a.movements.map((m) => m.asset))].filter(
+    (t) => t !== NATIVE && !known.has(t) && ACCOUNT_ID.test(t),
+  );
+  for (const token of tokens.slice(0, MAX_LABELS)) {
+    const meta = (await deps.rpc.callView(token, "ft_metadata", {}, block)) as {
+      symbol?: unknown;
+      name?: unknown;
+    } | null;
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    if (looksLikeInstructions(text(meta?.symbol)) || nameLooksLikeInstructions(text(meta?.name))) {
+      a.drafts.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract: token } });
+    }
   }
 
   const touched = new Set<string>([

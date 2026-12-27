@@ -3,8 +3,10 @@ import {
   type AdapterResult,
   type Allowance,
   type BalanceChange,
+  type ChainConfig,
   InvalidRequestError,
   looksLikeInstructions,
+  nameLooksLikeInstructions,
   parseCaip10,
   parseSignInMessage,
   type SourceStatus,
@@ -391,8 +393,9 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
   const symbols = new Map<Address, string>();
   tokenAddresses.forEach((t, i) => {
     const m = metas[i];
-    // A symbol that is a message is never shown: the address stands in for it (TB.5).
-    const lure = m?.symbol ? looksLikeInstructions(m.symbol) : false;
+    // A label that is a message is never shown: the address stands in for it (TB.5). The
+    // name is read for this only; no verdict carries it (TB.5b).
+    const lure = looksLikeInstructions(m?.symbol ?? "") || nameLooksLikeInstructions(m?.name ?? "");
     if (lure) extra.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract: t } });
     const symbol = lure ? unknownToken(t).symbol : m?.symbol;
     if (symbol) symbols.set(t, symbol);
@@ -583,14 +586,22 @@ function allowances(ctx: EvmContext, symbols: Map<Address, string>): Allowance[]
   }));
 }
 
+/** How far back the user's payments are read: poisoning follows the real one within minutes. */
+const HISTORY_HOURS = 24;
+/** The range where the chain file gives no block time. */
+const HISTORY_BLOCKS_DEFAULT = 10_000n;
+
 /**
- * Blocks of history asked for, ending at the pinned block: one `eth_getLogs` per side.
- * 10 000 blocks is about 33 h on Ethereum and 5.5 h on Base; a node that serves fewer gets
- * fewer (Monad's public RPC: 100 blocks, 40 s). Poisoning transfers follow the real one
- * within minutes (USENIX 2025), so the recent window is where the copy is planted.
- * Longer history needs an indexer.
+ * Blocks of history asked for, ending at the pinned block (TB.12a): a day's worth at the
+ * chain's block time. The RPC client reads them in pages and stops at its own bound, so a
+ * chain with fast blocks gets fewer hours; `blocks` in the answer says how many. Longer
+ * history needs an indexer (TP.19a).
  */
-export const HISTORY_BLOCKS = 10_000n;
+export function historyBlocks(chain: ChainConfig): bigint {
+  return chain.blockTimeMs === undefined
+    ? HISTORY_BLOCKS_DEFAULT
+    : BigInt(Math.ceil((HISTORY_HOURS * 3_600_000) / chain.blockTimeMs));
+}
 
 async function paymentHistory(
   rpc: EvmRpc,
@@ -605,10 +616,11 @@ async function paymentHistory(
   if (trusted.length === 0 || !named.some((a) => !known.has(a) && a !== user)) {
     return { status: "skipped", pastPayees: [], marks: [], blocks: 0 };
   }
+  const window = historyBlocks(network.chain);
   try {
     const [out, into] = await Promise.all([
-      rpc.tokenTransfers(trusted, user, "from", block, HISTORY_BLOCKS),
-      rpc.tokenTransfers(trusted, user, "to", block, HISTORY_BLOCKS),
+      rpc.tokenTransfers(trusted, user, "from", block, window),
+      rpc.tokenTransfers(trusted, user, "to", block, window),
     ]);
     const sent = out.transfers;
     const received = into.transfers;
