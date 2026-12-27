@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-05"
     }
   ],
+  "blockTimeMs": 12000,
   "explorer": {
     "tx": "https://etherscan.io/tx/{hash}",
     "address": "https://etherscan.io/address/{address}"

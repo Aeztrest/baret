@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-13"
     }
   ],
+  "blockTimeMs": 1500,
   "explorer": {
     "tx": "https://polygonscan.com/tx/{hash}",
     "address": "https://polygonscan.com/address/{address}"

@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-05"
     }
   ],
+  "blockTimeMs": 200,
   "explorer": {
     "tx": "https://basescan.org/tx/{hash}",
     "address": "https://basescan.org/address/{address}"

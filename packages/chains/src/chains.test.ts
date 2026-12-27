@@ -68,6 +68,12 @@ describe("chain registry", () => {
     );
   });
 
+  it("knows every EVM chain's block time, which its payment history is read by (TB.12a)", () => {
+    for (const c of CHAINS.filter((x) => x.family === "evm")) {
+      expect(c.blockTimeMs, c.id).toBeGreaterThan(0);
+    }
+  });
+
   it("fills a valid policy for every chain", () => {
     for (const c of CHAINS) {
       const p = createPolicy("balanced", policyContext(c));

@@ -10,6 +10,7 @@
     "symbol": "USDC",
     "decimals": 6
   },
+  "blockTimeMs": 300,
   "explorer": {
     "tx": "https://testnet.monadexplorer.com/tx/{hash}",
     "address": "https://testnet.monadexplorer.com/address/{address}"
