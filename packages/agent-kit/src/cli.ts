@@ -8,6 +8,7 @@
 import { parseArgs } from "node:util";
 import { getChain } from "@baret/chains";
 import {
+  caip19Schema,
   GuardUnreachableError,
   POLICY_TEMPLATE_NAMES,
   type PolicyTemplateName,
@@ -36,13 +37,19 @@ Commands:
   baret submit  <call>                            check, then sign and send when cleared
   baret pay <payment>                             pay through the agent's spend limit
   baret x402 <url> [--max <base units>] [--payment-id <id>]
+                 [--asset <CAIP-19>]... [--allow-upfront]
                  [--wait-approval] [--approval <id>]
                                                   pay an HTTP 402 (x402 v1 or v2) when
                                                   Baret clears it; to retry a payment,
                                                   give the paymentId it printed; above
                                                   your approval threshold, --wait-approval
                                                   asks you (the owner) and waits, and
-                                                  --approval pays one you approved later
+                                                  --approval pays one you approved later;
+                                                  --asset: the assets it may pay in, most
+                                                  preferred first; --allow-upfront: also
+                                                  sellers that settle before they serve
+  baret receipts                                  what came back for past x402 payments:
+                                                  settlement and the seller's receipt
   baret approve-permit2 --token <addr> --amount <base units>
                                                   EVM: let Permit2 move at most this much
                                                   of the token, once, for x402 upto; signed
@@ -125,6 +132,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       "payment-id": { type: "string" },
       "wait-approval": { type: "boolean" },
       approval: { type: "string" },
+      asset: { type: "string", multiple: true },
+      "allow-upfront": { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -174,8 +183,16 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         out({ hash, decision: verdict.decision, allowances: verdict.allowances });
         return EXIT.cleared;
       }
+      case "receipts":
+        out(await new SpendLedger(defaultLedgerPath(env)).proofs(wallet.account));
+        return EXIT.cleared;
       case "x402": {
         if (!sub) throw new UsageError("baret x402 <url>");
+        for (const a of values.asset ?? []) {
+          if (!caip19Schema.safeParse(a).success || !a.startsWith(`${chain.id}/`)) {
+            throw new UsageError(`--asset must be a CAIP-19 id on ${chain.id}`);
+          }
+        }
         const ledger = new SpendLedger(defaultLedgerPath(env));
         const now = Math.floor(Date.now() / 1000);
         const history = await ledger.history(wallet.account, now);
@@ -193,6 +210,8 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           previousPayees: (network, origin) => ledger.payees(wallet.account, network, origin),
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.approval ? { approval: values.approval } : {}),
+          ...(values.asset ? { assets: values.asset } : {}),
+          ...(values["allow-upfront"] ? { allowUpfront: true } : {}),
           ...(values["wait-approval"]
             ? {
                 waitApproval: {
@@ -217,6 +236,19 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
         if (result.spend && result.requirements) {
           const { network, payTo } = result.requirements;
           await ledger.addPayee(wallet.account, network, new URL(sub).origin, payTo);
+          await ledger.addProof(wallet.account, {
+            paymentId: result.paymentId ?? "",
+            url: sub,
+            network,
+            payTo,
+            ...result.spend,
+            transaction: result.receipt?.transaction ?? null,
+            settlement: result.settlement?.status ?? null,
+            overclaimed: result.overclaimed,
+            signedReceipt: result.signedReceiptRaw
+              ? { check: result.signedReceipt?.status ?? "none", raw: result.signedReceiptRaw }
+              : null,
+          });
         }
         out({
           status: result.response.status,
@@ -226,6 +258,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           signedOffer: result.signedOffer,
           signedReceipt: result.signedReceipt,
           settlement: result.settlement,
+          overclaimed: result.overclaimed,
           decision: result.verdict?.decision ?? null,
         });
         return result.response.ok ? EXIT.cleared : EXIT.error;

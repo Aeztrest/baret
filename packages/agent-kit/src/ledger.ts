@@ -20,6 +20,29 @@ export interface LedgerRecord extends SpendRecord {
   paymentId?: string;
 }
 
+/**
+ * What came back for a payment (TB.24d-1): what the chain said of the settlement and the
+ * seller's signed receipt, kept as proof of what was paid for.
+ */
+export interface PaymentProof {
+  paymentId: string;
+  url: string;
+  network: string;
+  payTo: string;
+  asset: string;
+  /** Counted against the caps, in base units. */
+  amount: string;
+  /** Unix seconds. */
+  timestamp: number;
+  /** The settlement transaction the seller named; null: none. */
+  transaction: string | null;
+  /** `confirmed`, `pending`, `mismatch`, `unavailable`; null: not read. */
+  settlement: string | null;
+  /** What the receipt claimed, when above the amount signed. */
+  overclaimed: string | null;
+  signedReceipt: { check: string; raw: unknown } | null;
+}
+
 interface LedgerFile {
   version: 1;
   accounts: Record<string, LedgerRecord[]>;
@@ -28,7 +51,12 @@ interface LedgerFile {
    * day the caps read: a payee change months later is still a change.
    */
   payees?: Record<string, Record<string, string[]>>;
+  /** What came back for each payment, newest last. Kept beyond the day the caps read. */
+  proofs?: Record<string, PaymentProof[]>;
 }
+
+/** The most proofs kept per account. */
+const PROOFS_PER_ACCOUNT = 1000;
 
 /** The most payees kept per site, newest last. */
 const PAYEES_PER_SITE = 100;
@@ -102,6 +130,20 @@ export class SpendLedger {
     await this.write(file);
   }
 
+  /** What came back for `account`'s payments, newest last. */
+  async proofs(account: string): Promise<PaymentProof[]> {
+    return (await this.read()).proofs?.[account] ?? [];
+  }
+
+  /** Keeps what came back for a payment; a retry of it (same id) replaces the entry. */
+  async addProof(account: string, proof: PaymentProof): Promise<void> {
+    const file = await this.read();
+    file.proofs ??= {};
+    const others = (file.proofs[account] ?? []).filter((p) => p.paymentId !== proof.paymentId);
+    file.proofs[account] = [...others, proof].slice(-PROOFS_PER_ACCOUNT);
+    await this.write(file);
+  }
+
   private async update(
     account: string,
     change: (rows: LedgerRecord[]) => LedgerRecord[],
@@ -159,6 +201,14 @@ export class SpendLedger {
           ),
       );
     if (!sitesOk) throw new Error(`${this.path} holds a payee list that is not one`);
+    const proofs = file.proofs ?? {};
+    const proofsOk =
+      typeof proofs === "object" &&
+      proofs !== null &&
+      Object.values(proofs).every(
+        (list) => Array.isArray(list) && list.every((p) => typeof p?.paymentId === "string"),
+      );
+    if (!proofsOk) throw new Error(`${this.path} holds a payment proof that is not one`);
     return file as LedgerFile;
   }
 }

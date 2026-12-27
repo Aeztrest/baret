@@ -49,6 +49,17 @@ interface Signed {
   payload?: unknown;
 }
 
+/** A signed receipt as the seller sent it: what a later dispute needs. */
+export type SignedReceiptRaw = Signed;
+
+/** The signed receipt in a settlement answer, unchecked; null when there is none. */
+export function signedReceiptOf(
+  settlement: Record<string, unknown> | null,
+): SignedReceiptRaw | null {
+  const receipt = infoOf(settlement?.extensions)?.receipt;
+  return isSigned(receipt) ? receipt : null;
+}
+
 /** How long a receipt's `issuedAt` may lie from the client's clock, in seconds. */
 const RECEIPT_CLOCK_SKEW = 600;
 

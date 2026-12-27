@@ -14,6 +14,8 @@ import {
   type OfferCheck,
   OfferRejected,
   type ReceiptCheck,
+  type SignedReceiptRaw,
+  signedReceiptOf,
 } from "./offer-receipt.js";
 import { type CheckOptions, guardOf, requireCleared, rulesOf } from "./wallet.js";
 
@@ -180,6 +182,11 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
   approver?: Approver;
   /** Read the receipt's settlement transaction on chain (default true). */
   checkSettlement?: boolean;
+  /**
+   * How long to wait for that transaction while it is not mined yet (default 5 s, asked
+   * every second). `timeoutMs: 0` reads it once.
+   */
+  settlementWait?: { timeoutMs?: number; pollMs?: number; sleep?: (ms: number) => Promise<void> };
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -217,6 +224,14 @@ export interface X402Result {
    * cannot read it, or `checkSettlement: false`.
    */
   settlement: SettlementCheck | null;
+  /**
+   * What the seller's receipt says it charged when that is above the amount signed
+   * (TB.24e-1); null otherwise. The signature cannot move more, so `spend` stays at the
+   * signed amount: the receipt is wrong, or the seller charged some other way.
+   */
+  overclaimed: string | null;
+  /** The seller's signed receipt as it sent it, to keep as proof; null when it sent none. */
+  signedReceiptRaw: SignedReceiptRaw | null;
 }
 
 /** What the seller says happened to the payment. Its word, not checked on chain. */
@@ -264,6 +279,8 @@ export async function payX402<Offer extends X402OfferLike>(
       signedOffer: null,
       signedReceipt: null,
       settlement: null,
+      overclaimed: null,
+      signedReceiptRaw: null,
     };
   }
   // The 402 must come from the site asked: a redirect to another site would have the agent
@@ -371,6 +388,10 @@ export async function payX402<Offer extends X402OfferLike>(
     BigInt(receipt.amount) <= BigInt(requirements.amount)
       ? receipt.amount
       : undefined;
+  const overclaimed =
+    receipt?.amount !== undefined && BigInt(receipt.amount) > BigInt(requirements.amount)
+      ? receipt.amount
+      : null;
   const paid: SpendRecord = charged !== undefined ? { ...spend, amount: charged } : spend;
   return {
     response,
@@ -385,8 +406,10 @@ export async function payX402<Offer extends X402OfferLike>(
       receipt?.success &&
       receipt.transaction &&
       wallet.x402.settled
-        ? await wallet.x402.settled(offer, receipt.transaction, charged)
+        ? await settledSoon(wallet.x402, offer, receipt.transaction, charged, options)
         : null,
+    overclaimed,
+    signedReceiptRaw: signedReceiptOf(settlement),
     signedReceipt: await checkReceipt(
       settlement,
       {
@@ -400,6 +423,28 @@ export async function payX402<Offer extends X402OfferLike>(
       binding,
     ),
   };
+}
+
+/**
+ * The settlement, read again for a short while when the transaction is not mined yet:
+ * sellers often answer before it is. Still `pending` after that is reported as it is.
+ */
+async function settledSoon<Offer extends X402OfferLike>(
+  payer: X402Payer<Offer>,
+  offer: Offer,
+  transaction: string,
+  charged: string | undefined,
+  options: Pick<X402Options<Offer>, "settlementWait">,
+): Promise<SettlementCheck | null> {
+  const wait = options.settlementWait ?? {};
+  const sleep = wait.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const pollMs = Math.max(wait.pollMs ?? 1_000, 1);
+  const timeoutMs = wait.timeoutMs ?? 5_000;
+  for (let waited = 0; ; waited += pollMs) {
+    const check = (await payer.settled?.(offer, transaction, charged)) ?? null;
+    if (check?.status !== "pending" || waited >= timeoutMs) return check;
+    await sleep(pollMs);
+  }
 }
 
 /**
@@ -508,7 +553,7 @@ async function paidFetch(doFetch: typeof fetch, url: string, init: RequestInit):
  * The entry to pay (TB.24h), not just the first the wallet can: each entry is offered to
  * the wallet alone, upfront-settling ones are skipped unless allowed, then the asset is
  * the caller's first choice the seller takes (else the seller's first), and within it
- * `exact` before `upto`, then the lowest amount.
+ * `exact` before `exact` through Permit2 before `upto`, then the lowest amount.
  */
 function chooseOffer<Offer extends X402OfferLike>(
   wallet: X402Wallet<Offer>,
@@ -527,7 +572,13 @@ function chooseOffer<Offer extends X402OfferLike>(
     ? options.assets.find((x) => payable.some((o) => same(o.requirements.asset, x)))
     : payable[0]?.requirements.asset;
   if (asset === undefined) return null;
-  const rank = (o: Offer) => (o.requirements.scheme === "exact" ? 0 : 1);
+  // Permit2 needs an approval made beforehand, so the plain `exact` goes first.
+  const rank = (o: Offer) =>
+    o.requirements.scheme !== "exact"
+      ? 2
+      : extraOf(o.accept)?.assetTransferMethod === "permit2"
+        ? 1
+        : 0;
   return (
     payable
       .filter((o) => same(o.requirements.asset, asset))
@@ -540,10 +591,12 @@ function chooseOffer<Offer extends X402OfferLike>(
 }
 
 function flowOf(accept: unknown): unknown {
+  return extraOf(accept)?.paymentFlow;
+}
+
+function extraOf(accept: unknown): Record<string, unknown> | null {
   const extra = (accept as { extra?: unknown } | null)?.extra;
-  return typeof extra === "object" && extra !== null
-    ? (extra as { paymentFlow?: unknown }).paymentFlow
-    : undefined;
+  return typeof extra === "object" && extra !== null ? (extra as Record<string, unknown>) : null;
 }
 
 const PAYMENT_ID = /^[A-Za-z0-9_-]{16,128}$/;

@@ -71,6 +71,19 @@ export const x402: Detector = (ctx) => {
     });
   }
 
+  // Only an `upto` payment names who may settle it; the 402's word is optional.
+  const settler = ctx.effects.x402Permit2?.facilitator;
+  if (
+    settler &&
+    req.facilitatorAddress !== undefined &&
+    settler.toLowerCase() !== req.facilitatorAddress.toLowerCase()
+  ) {
+    out.push({
+      code: "X402_FACILITATOR_MISMATCH",
+      values: { expected: req.facilitatorAddress, actual: settler },
+    });
+  }
+
   const asset = paid ? paid.token : expectedAsset;
   const allowed = p.allowedAssets
     .map((id) => assetAddress(ctx, id))
