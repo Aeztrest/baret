@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-12-03
+Last updated: 2026-12-27
 
 The single task list for the project. Every session reads "Now" and "Waiting on a decision" first (`CLAUDE.md`). Rules:
 
@@ -12,6 +12,15 @@ The single task list for the project. Every session reads "Now" and "Waiting on 
 ---
 
 ## Now
+
+**Two sessions work in parallel (owner, 2026-12-27).** Each has its own git worktree and branches; neither edits the other's paths.
+
+| Session | Works on | Paths it owns |
+|---|---|---|
+| **Frontend** | Phase F below, and nothing else | `apps/web`, `packages/ui`, `packages/web-ui`, `packages/routes`, `packages/content/src/web`, `packages/content/src/shared/common.content.ts`, `docs/architecture/frontend.md` |
+| **Everything else** | the queue "Order for the other session" in Phase F's section | every other path, including the rest of `packages/content/src/shared` (a new finding code brings its sentence) |
+
+Rules: work in a worktree of your own (`git worktree add ../<name> -b <branch> origin/main`), never in a checkout another session uses. A task marked **[F]** is the frontend session's. If a task needs a change on the other side, add it to "Asks between the sessions" and go on. `TASKS.md` is shared: touch only your own task lines and rebase before merging.
 
 **Phase B — Best in class (from 2026-12-08, `docs/STRATEGY.md`, accepted)** runs beside Phase P, in the order of "Order of work" in its section; TB.1 first. Owner decisions of 2026-12-08: D14, D15, D16 accepted; no second RPC provider for now (D17, TP.25 waits); build the largest threat database Baret can (pillar 6, TB.17–TB.21).
 
@@ -96,6 +105,39 @@ Owner decisions 2026-11-08 (hackathon notes K1, K2, K6, K7): this repository goe
   → 2026-11-09: vault 0.2 written (34 unit tests: per-asset receivers, hourly buckets, owner rotation, `update_contract`, 0.1 → 0.2 `migrate`); demo: `.env.agent` by allowlist, `deploy-vault` deletes the vault key, `upgrade-vault` migrates and locks a 0.1 vault, `update-vault`, `verify-vault`; `/near` shows the contract version and the vault's key count; CI prints the wasm's NEAR code hash. Testnet migration of the demo vault: done 2026-11-09 (owner's yes): tx `6gXZFtCb…HVWC` deployed the CI wasm (code hash `7dwH3FLPYFYtPu8weFjuapSrVRveDcqDQQcDyN9xf6sS`, matches CI), migrated (receivers split per asset, spends kept) and deleted the vault key; the vault account holds 0 keys. Owner `update_contract` with the same wasm: tx `E9F2MCz1…UsBU`, state kept. Live runs after it: pay Safe and paid; over-limit, wrong-receiver, add-key Blocked and refused on chain with `--force`; `evm-pay` Safe on both chains, Monad tx `0x736dd215…9004`. `pnpm near:verify` 11/11; after the owner moved staging to FastNEAR, 14/14 with three Intents checks (honest Caution, hostile `INTENTS_RECIPIENT_MISMATCH`, forged `INTENTS_QUOTE_UNVERIFIED`), `pnpm intents-check` runs the same three. Staging answered 503 for some NEAR calls: rpc.testnet.near.org took about 3 s per call; the RPC client now retries once and reads in parallel, the registry and the demo default to FastNEAR, and staging's `CHAIN_NEAR_*_RPC_URL` should move to FastNEAR (owner, Render).
   → 2026-11-09: reviewer guide `docs/hackathon/near-2026.md` (why agentic payments need both lines of defence, claims → evidence, threat model, what was built in the window), `AGENTS.md`, a reviewer note at the top of `CLAUDE.md` (the owner-session rules do not apply to judges' agents), README rewritten around it; `pnpm near:verify` (11 live checks, no key; 9/11 before the vault migration, the two left are the ones it fixes); Agent Market worker resubmits a deliverable it could not send; `keep-warm.yml` pings staging every 10 min through November.
 
+## Phase F — Frontend (from 2026-12-27, frontend session)
+
+The site sells the API: one page that lets a visitor run a real check, docs, prices, proof, and a dashboard a customer returns to. The wallet-era site (intro loop, extension copy, six fake sites in the nav) is replaced. Competitors looked at on 2026-12-27: Blockaid, Hypernative, GoPlus, Turnkey, Privy, Tenderly, Phylax.
+
+- [ ] **TF.1 Design direction** — type, colour, layout and the one idea the site is built on, from the competitor review; written in `docs/architecture/frontend.md`. Done when: an ADR or the doc says what replaces the ported look, and the tokens follow it.
+- [ ] **TF.2 Landing** (with TP.15) — the first screen is a working check against the live API; then integration, x402 attacks caught, spend limits, proof, chains, prices, get a key. No extension copy, no intro loop. Done when: live, no dead link, works at 360 px and by keyboard.
+- [ ] **TF.3 Header, footer, dead links** — `/install`, `/agents`, `/partners` are linked but not built: remove the links; the chain list comes from the registry, not from a sentence. Done when: `PENDING_PATHS` is empty.
+- [ ] **TF.4 `/pricing`** (TP.15) — Free, the paid tiers and licences from `docs/PRODUCT.md` §4, marked as not on sale yet; no quota for a paid tier until D13.
+- [ ] **TF.5 `/docs`** (T2.4's developer portal) — side navigation, samples in curl and TypeScript, x402, errors, the route reference from `/v1/openapi.json`.
+- [ ] **TF.6 `/dashboard`** (with TB.3e) — keys, usage by day and chain, the policy per key and chain (template, caps, pins), approval e-mail. Replaces `/account`, which redirects.
+- [ ] **TF.7 `/benchmark`** (with TB.15b) — results per release with their fingerprint, matrix and intervals.
+- [ ] **TF.8 Status page** (web half of TB.16) — Depends: latency numbers from the API.
+- [ ] **TF.9 Live demos** — the six sites, `/near` and `/stellar` behind one "Live demos" page, out of the main navigation.
+- [ ] **TF.10 Browser tests** (web half of T2.9; T1.15) — Playwright: the landing check, a sign-in state, the policy editor.
+- [ ] **TF.11 Decision history in the dashboard** — Depends: an account route that lists a key's checks, and TP.13 (privacy review).
+
+Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.
+
+**Order for the other session** (x402 first, owner 2026-12-16; one PR per task):
+
+1. x402: TB.24g-4 → TB.3f → TB.24b-1 → TB.24d-1 → TB.24e-1 → TB.24h-1 → TB.24i → TB.3d
+2. Engine and data: TB.1a → TB.12a → TB.12b → TB.12 → TB.2a → TB.2b → TB.19 → TB.19a → TB.19b → TB.24f-1 → T1.7 → TB.17 → TB.20 → TB.18 → TB.21 → TB.4a → TB.5a → TB.5b
+3. Baret Attest: TB.6 (ADR, owner accepts it) → TB.7 → TB.8 → TB.9 → TB.10 → TB.24g-3 → TB.22 → TB.23
+4. Platform: T2.7 (MCP part) → TB.11 → TB.15a → TB.15c → TB.14 with T3.7 → TB.16 (API half) → TP.27 → TP.23 → TP.8b → TP.6 → TP.19a → T1.14 → T1.13 → T2.6 → T2.8a → T2.13
+5. Families: T3.1, T3.1b, T3.1c → T3.3 → TN.12 → T4.1 → T4.2 → T4.3 → T5.1 → T5.2 → T5.3
+
+Left out on purpose, because they need the owner, money, a lawyer or a decision first: T0.x, T2.5, TB.24g-2 and TB.24g-2c (copy review), T3.2a, D-rows above, TP.10, TP.11, TP.13, TP.14, TP.16, TP.20 (npm publish), TP.25, TB.13, Phase 6, the extension and its wallet side (T2.2, T2.3, T3.4, T4.4), T4.5, and TS.x (its own session, D18).
+
+**Asks between the sessions**
+
+- (frontend → API) `GET /v1/account/keys/:id/checks`: a key's recent checks (time, chain, decision, codes), for TF.11, after TP.13.
+- (frontend → API) latency p95 per chain, for TF.8 (TB.16).
+
 ## Phase B — Best in class (`docs/STRATEGY.md`, from 2026-12-08)
 
 The plan behind these tasks, the pillars and the chain waves are in `docs/STRATEGY.md`. TP.19 (poisoning against the user's history) belongs to this phase too and stays where it is; TP.25 (a second RPC provider) waits (owner, 2026-12-08).
@@ -116,7 +158,7 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
   → done 2026-12-09 (ADR-0023): migration 11 `x402_ledger`; for managed keys the caps read the ledger instead of the caller's `spendHistory`, `X402_NEW_PAYEE` (warning) for a payee the key never paid and the owner did not pin, source `payment-ledger`; an allowed payment that cannot be recorded → 503. Owner keys and open calls unchanged. Tests: 2 store (PGlite), 6 API. Budgets per key moved to TB.3c.
 - [x] **TB.3c The owner's policy bound to a key** (from TB.3a) — today every request carries its policy or template, so an agent can loosen its own caps and pins. The owner stores a policy per managed key (dashboard, `keys` CLI); a request may only tighten it. Done when: store column with migration, the API merges (strictest wins), tests, docs.
   → done 2026-12-09 (ADR-0024): migration 12 `api_key_policies`; a bound policy replaces the request's for that key and chain (source `key-policy`; unreadable → 503); account routes `GET …/keys/:id/policies`, `PUT …/keys/:id/policy`; `keys policy` / `keys policies` CLI. Replace, not merge (ADR-0024 §4). Tests: 1 store, 3 analyze, 2 account (PGlite). Follow-up TB.3e.
-- [ ] **TB.3e Policy editor in the dashboard** (from TB.3c) — the web account page shows and edits the policy bound to each key per chain (template, caps, pins), using the routes TB.3c added.
+- [ ] **TB.3e Policy editor in the dashboard** **[F]** (from TB.3c) — the web account page shows and edits the policy bound to each key per chain (template, caps, pins), using the routes TB.3c added.
 - [ ] **TB.3d One cap check at a time per key** (from TB.3a) — two concurrent checks of one key can both pass a cap before either is recorded; serialise x402 checks per key (advisory lock) if traffic warrants it.
 - [x] **TB.3b x402 `upto` and Permit2 schemes** (from TB.3) — decode and check the `upto` scheme (a ceiling, not an exact amount) and Permit2-based x402 payments like the EIP-3009 ones; the pins and caps apply to the ceiling. Done when: request decoding, findings, tests, benchmark cases.
   → done 2026-12-09: a Permit2 `PermitWitnessTransferFrom` to an x402 proxy (exact or upto; addresses as `wellKnown` roles in the chain files, code and witness type read on Ethereum, Base, Monad, Monad testnet) is read as a payment to `witness.to`, so mismatch checks, caps, pins and the ledger apply; in `upto` they apply to the ceiling. Settlement check: deadline, `validAfter`, Permit2 nonce bitmap, the transfer from the payer. Tests: 6 engine end to end, 2 settlement; 863 in the workspace. Benchmark 3 Base cases, 59/59 locally. Follow-up TB.3f.
@@ -144,7 +186,7 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
 - [ ] **TB.15 Baret Bench** (D16) — the benchmark as a public protocol: frozen cases with hashes and blocks, labelling rules, a three-way confusion matrix with `caution` apart, a held-out set, results per release on the web; grow toward about 300 harmful and 3,000 benign cases by replaying public incidents at their block.
   - Done in part (2026-12-09): the protocol in `docs/architecture/benchmark.md` (labelling rules, held-out set kept out of the public repo, `source` per case); case-set fingerprints, the three-way confusion matrix and 95% Wilson rates in the command, the report and the daily summary.
 - [ ] **TB.15a Replay at a block** — an optional block in the analyze request (EVM: `eth_call`/`debug_traceCall` at that block, history and list checks as of then; NEAR: `block_id`), an archive-capable RPC, and the benchmark sending `source.block`; until then cases run at the latest block and can drift.
-- [ ] **TB.15b Results page** — results per release on the web: fingerprint, matrix, rates with intervals, the API version; public and held-out side by side.
+- [ ] **TB.15b Results page** **[F]** — results per release on the web: fingerprint, matrix, rates with intervals, the API version; public and held-out side by side.
 - [ ] **TB.15c Grow the set** — toward about 300 harmful and 3,000 benign cases by replaying public incidents at their block (needs TB.15a), every case with `source`; a first held-out file labelled by someone other than the detector's author (owner).
 - [ ] **TB.16 Status and latency** — a public status page, latency p95 per chain in `/health` or metrics, targets per chain.
 - [ ] **TB.17 Chain watcher (EVM)** — a scheduled job per EVM mainnet reads new blocks and records, with evidence and confidence: contracts whose bytecode matches known drainer kits, approvals or Permit2 grants to fresh wallets followed by a sweep, poisoning campaigns (zero-value and dust transfers from look-alikes), EIP-7702 delegates that sweep. Entries go to the reported list as `suspected` and block only with evidence rules. Done when: one chain watched, entries with evidence, false-positive review in `review`.
@@ -262,7 +304,7 @@ Order is the order of work. Owner-only steps are marked (owner).
 - [ ] **TP.13 Privacy review** (first drafts of `/privacy` and `/terms` published 2026-12-02 for Google's consent screen; the review replaces them) (before production logs checks or an outside customer's traffic is logged; with T6.6) — what the check log keeps and for how long, deletion on request, KVKK / GDPR basis, terms and privacy policy wording for derived data. (owner, with a lawyer).
 - [ ] **TP.14 Production** (with T6.2) — `baret-api` and its own database on Render, release from tag. (owner) the paid plans.
 - [ ] **TP.16 Admin page** (later, owner 2026-12-01) — an owner-only page to read the check log, usage, keys and metrics in a browser (what `pnpm data` and `keys` print today). Open: where it lives and how the owner signs in; what it may show before the privacy review (TP.13). Notion task: "Admin paneli: veri ve metrik takibi".
-- [ ] **TP.15 Web: API-first** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
+- [ ] **TP.15 Web: API-first** **[F]** — landing and header lead with the API (docs, pricing, get a key) instead of Install; `/install` stays pending. Depends: T2.4.
   → 2026-12-03 in part (with TP.18): the header action is "Get a key" (`/account`), the nav leads with "API docs", the landing's hero, agents block and closing lead to `/docs` and `/account`. Open: pricing on the site.
 - [x] **TP.18 No chain leads the presentation** (owner, 2026-12-03, after the NEAR result) — README, `AGENTS.md`, `CLAUDE.md`, header, landing and `/docs` chain-neutral; NEAR one family among the others. ADR-0020.
   → done 2026-12-03: ADR-0020 and `CLAUDE.md` hard rule 9; README opens with the product and a chain table (EVM, NEAR, Stellar, Casper), its NEAR walkthrough moved unchanged to `docs/chains/near-demo.md`; `AGENTS.md` reviewer section chain-neutral; `/near` out of the header nav (footer and README table keep it); landing and `/docs` actions lead to the API; `docs/hackathon/near-2026.md` marked as history.
@@ -323,7 +365,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
   → done 2026-12-07: USDC from Circle's address page and WMON in `monad.json`, checked on chain (TP.26); staging serves Monad through a QuickNode endpoint that answers `debug_traceCall`. x402 stays off until decided.
 - [ ] **T1.13 TypeScript 7 upgrade** — Dependabot PR #5 bumps TypeScript 6 → 7 (and Biome, Vitest) and fails CI. Do it as its own task: read the TS 7 migration notes, fix, then merge #5 or replace it. Until then Dependabot ignores TypeScript majors.
 - [ ] **T1.14 Flaky API test under load** — `apps/api` `src/app.test.ts` "answers a verdict" times out (13 s) during a full `pnpm check` on a loaded machine and passes alone (seen 2026-11-08 and 2026-11-09). Find the slow step (cold imports of the adapters?) and fix it, not the timeout.
-- [ ] **T1.15 Flaky web SSR test in CI** — `apps/web/src/entry-server.test.tsx` once ended with an unhandled `ReferenceError: window is not defined` (CI run 42542622239, PR #45, 2026-11-09); the same commit passed on main and locally. Likely a page effect (a fetch or timer) finishing after the happy-dom environment is torn down; find which page and clean it up.
+- [ ] **T1.15 Flaky web SSR test in CI** **[F]** — `apps/web/src/entry-server.test.tsx` once ended with an unhandled `ReferenceError: window is not defined` (CI run 42542622239, PR #45, 2026-11-09); the same commit passed on main and locally. Likely a page effect (a fetch or timer) finishing after the happy-dom environment is torn down; find which page and clean it up.
 
 ## Phase 2 — Frontend, agents and staging
 
@@ -331,7 +373,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
   → in progress: `packages/ui` ported 2026-11-07 (unchanged but for the network-colour comment and the test's Tailwind resolution; typecheck + Tailwind state test green). `content` shared strings ported 2026-11-07: findings re-keyed to v2 + 11 new entries, rules keyed by v2 paths (no hand-kept code lists), chain-neutral wording, copy linter in CI; x402 cap findings now carry `{asset}`. Page strings move with their apps. `web-ui` ported 2026-11-07: unchanged but for CheckBlocks, whose panel and "What changes" strings moved from Metropolis showcase/hub and wallet/sign into a new chain-neutral `shared/check` content; `content` re-exports `FindingCode`; the explain client stays (its `/v1/explain` route comes with T2.7). 76 web-ui + content tests green.
 - [ ] **T2.2 `packages/wallet-core` + `chain-evm` wallet side** — keyring with per-family derivation, check-then-sign.
 - [ ] **T2.3 `apps/extension`** — moved to Later on 2026-11-29 (ADR-0015); kept here for its history.
-- [ ] **T2.4 `apps/web`** — port showcase (Monad scenarios), landing, install, `/agents`, developer portal from route schemas; chain filter.
+- [ ] **T2.4 `apps/web`** **[F]** — port showcase (Monad scenarios), landing, install, `/agents`, developer portal from route schemas; chain filter.
   → in progress 2026-11-08: landing + not-found page ported with the build pipeline (prerender, heads, sitemap), `middleware.ts`, `vercel.json` (root `vercel.json` removed); `packages/routes` ported; landing copy rewritten for multichain (`content/src/web/home.content.ts`, **owner to review before production**). Showcase hub (`/showcase`) ported 2026-11-08: the six scenario cards now live in `content/src/web/hub.content.ts` (`sites`, each with its CAIP-2 chain) so the hub renders before the sites; the cards link to the pending demo paths. ADR-0010 (owner, 2026-11-08): demo-site chain code goes to `packages/demo-evm`; done the same day with the 18 demo addresses in the registry's `showcase` section (listed ones are known contracts in the API). Partners (owner, 2026-11-08): keep the providers Baret uses or plans to, drop the rest, and widen the page to Stellar and Casper. Live check of the 18 scenarios (`demo-evm` `verify`) against staging 2026-11-08: 16 agree; NovaSwap needed dUSDC listed (fixed). Demo kit ported 2026-11-08 (panel, frame, wallet in `demo-evm/wallet`, v2 verdict mapping; the Baret web wallet window dropped). The six demo sites ported 2026-11-08 (`/scrybe`, `/novaswap`, `/pixeldrop`, `/orbityield`, `/claimhub`, `/launchpad`; their copy in `content/src/web/<site>.content.ts`, sample answers moved to v2 codes and values). Not carried over: the Baret web wallet window paths and their tests; Scrybe's "pay with your wallet" calls `/api/demo/paywall`, which `apps/api` does not have yet (T2.13). Next, one PR each: `/docs`, `/partners`, then `/install` (after the extension, T2.3) and `/agents` (after agent-kit, T2.8). Each removes its path from `PENDING_PATHS`. Vercel project recreated by the owner 2026-11-08: https://baret-nine.vercel.app (production branch `main`, staging content); checked live: landing and 404 prerendered, sitemap/robots/canonical on that domain, `/api/health` through the rewrite answers with `viaEdge: true` (edge secret matches on both sides), security headers present, no console errors. Header and footer no longer link to the Metropolis site and wallet (usebaret.com, wallet.usebaret.com); the header action is Install. Domain choice (custom domain) open. → 2026-11-14 (owner): `usebaret.com` and its `www` redirect moved here from the Metropolis Vercel project; checked live: landing, `/near`, `/api/v1/analyze` through the rewrite; `wallet.usebaret.com` stays on Metropolis.
   → 2026-12-01: `/docs` written for the v2 API (quickstart with a real staging answer, the answer's fields, routes, keys and plan limits, errors); in the header nav as "API docs"; `/docs` out of `PENDING_PATHS`. Keys are asked for through a GitHub issue until TP.9. Not checked in a browser (no browser session); built and prerendered with its title and description.
 - [ ] **T2.5 Staging deploy** — `render.yaml` (`baret-api-staging`), Vercel project for `apps/web`, staging domains. Depends: T0.9, D4.
@@ -340,7 +382,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - [x] **T2.11 Per-client rate limits behind Render** — measure how many X-Forwarded-For entries Render's proxy adds (a `forwardedHops` count on `/health`, as Metropolis had), then set `BARET_PROXY_DIRECT_HOPS` on the service. Until then every visitor may share one bucket (Metropolis G-01).
   → done 2026-11-07: `/health` `forwardedHops` (#20) measured 3 on a direct request (4 and 5 with one and two forged entries); `BARET_PROXY_DIRECT_HOPS=3` in `render.yaml`; unit test of the measured shape. The web app's edge hops are set with T2.4.
 - [ ] **T2.13 Scrybe's x402 paywall route** — Metropolis served `/demo/paywall` (a 402 with Scrybe's terms, then settlement of the signed EIP-3009 transfer) for Scrybe's real payment. Port it into `apps/api` (behind a feature flag, testnet only, with the settlement key as a Render secret) or hide the pay button. Until then the button answers with an error. Depends: owner (a funded settlement key).
-- [ ] **T2.12 Per-chain network colour** — Metropolis has one network colour (Monad violet) that states "you are on this network". Add a `brandColor` to each chain registry entry and a `--color-network` token the UI sets per chain.
+- [ ] **T2.12 Per-chain network colour** **[F]** — Metropolis has one network colour (Monad violet) that states "you are on this network". Add a `brandColor` to each chain registry entry and a `--color-network` token the UI sets per chain.
 - [ ] **T2.6 Release pipeline** — changesets, `release.yml`, `chain-check.yml`, extension zips on releases.
 - [ ] **T2.7 `/v1/explain`, `/v1/policy/draft`, `/mcp`, `/v1/audit/*`** — depends D5; audit needs the Envio indexer (decide its location, porting plan §3).
 - [x] **T2.8 `packages/agent-kit` (EVM) + CLI** — port; x402 buyer (EIP-3009).
