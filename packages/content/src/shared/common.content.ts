@@ -246,8 +246,56 @@ export const common = {
     signIn: { label: "Sign in", href: "/account" },
     /** The logo leads to this site's front page. */
     home: { label: "Baret home", href: "/" },
-    /** The phone menu button and its sheet. */
-    menu: { open: "Open the menu", close: "Close the menu", label: "Menu" },
+    /** The menu button and what the header holds when it is open. */
+    menu: {
+      open: "Open the menu",
+      close: "Close the menu",
+      label: "Menu",
+      /** Accessible name of the large links. */
+      pages: "Pages",
+      main: [
+        { label: "Docs", body: "Send your first check", href: "/docs" },
+        { label: "Pricing", body: "10,000 checks a month are free", href: "/pricing" },
+        { label: "Benchmark", body: "The latest run, misses included", href: "/benchmark" },
+        { label: "Live demos", body: "Two agents and six staged sites", href: "/showcase" },
+        { label: "Dashboard", body: "Keys, usage and spending rules", href: "/account" },
+      ],
+      groups: [
+        {
+          title: "Build",
+          links: [
+            { label: "First request", href: "/docs#quickstart" },
+            { label: "Inside your agent", href: "/docs#agent" },
+            { label: "Routes", href: "/docs#routes" },
+            { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
+          ],
+        },
+        {
+          title: "Look up",
+          links: [
+            { label: "Finding codes", href: "/docs#codes" },
+            { label: "Chains", href: "/docs#chains" },
+            { label: "Errors", href: "/docs#errors" },
+            { label: "Threat data", href: "/docs#threats" },
+          ],
+        },
+        {
+          title: "Agents on chain",
+          links: [
+            { label: "NEAR agent", href: "/near" },
+            { label: "Stellar agent", href: "/stellar" },
+          ],
+        },
+        {
+          title: "Legal",
+          links: [
+            { label: "Privacy", href: "/privacy" },
+            { label: "Terms", href: "/terms" },
+          ],
+        },
+      ],
+      status: "The API is on staging. The contracts are not audited.",
+    },
     /** Read after a link that opens a new tab, for screen readers. */
     newTab: "(opens in a new tab)",
   },

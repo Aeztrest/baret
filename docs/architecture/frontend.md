@@ -47,7 +47,7 @@ Home (balances grouped by chain), account switcher (per family), network selecto
 
 ## 3. `apps/web` — public site
 
-Vite, React and a route registry (`apps/web/src/routes.ts`). Every route is prerendered with its own head and hydrated; `scripts/head.mjs` also writes the structured data and the sitemap. The site sells the API (ADR-0015); no chain leads (ADR-0020). Header: Docs, Pricing, Benchmark, Live demos, Sign in, Get a key. Pages:
+Vite, React and a route registry (`apps/web/src/routes.ts`). Every route is prerendered with its own head and hydrated; `scripts/head.mjs` also writes the structured data and the sitemap. The site sells the API (ADR-0015); no chain leads (ADR-0020). Pages:
 
 - **`/`**: the first screen is a working check (`src/check`): one x402 payment on Base, what the site asked for beside what the agent would sign, and Baret's answer. It opens on a **recorded** answer labelled with its day and block, so the page reads without a request; a press asks `/api/v1/analyze`. The signed payee and amount can be edited, which drops the answer. No answer in 15 s, an error or an unknown shape is shown as Blocked. Then: how to call it, the attacks by finding code, the on-chain limits with their state, the benchmark bars, prices. Copy: `web/home.content.ts`.
 - **`/docs`**: side navigation and one column: first request, the call inside an agent, the answer, chains (from the registry), keys, routes, errors, threat data, a searchable list of every finding code (from `shared/findings`). Samples are code in `src/docs/samples.ts`, built by the same function as the live check and held to the API's shapes by a test; the answer is a real staging answer, trimmed. The words for each attack class (`docs.threats.classes`) are typed against `THREAT_CLASSES`. The route list is written by hand, not generated from `/v1/openapi.json` yet.
@@ -65,6 +65,8 @@ No page may link to a path that is not in the registry: the route test checks ev
 
 Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/operations/deployment.md`).
 
+**Header** (`src/layouts/SiteHeader.tsx`, `SiteMenu.tsx`, `bar.css`; owner, 2026-12-27: the same system as a-identity.xyz, redrawn for Baret). One bar with three shapes. *Rest*: at the top of a page there is no bar, the logo, the links (Docs, Pricing, Benchmark, Live demos, from the route registry) and the actions stand on the page's edges. *Bar*: once the page scrolls, the row draws together into a floating bar; Sign in steps out and "Get a key" turns orange. *Open*: the menu is that bar opened downwards, at every width; its links are `common.nav.menu` in `@baret/content`. The frame of the menu button closes as the page is read. While the menu is open the rest of the page is `inert` and does not scroll; Escape, a click beside it or a followed link closes it. Under 900 px the links are only in the menu. A long page can hand its sections to the bar (`useProvideStops` in `barStops.ts`, used by `/docs`): under 1024 px they show as a second floor once the page's own row has scrolled away. The bar and what is in it are the one rounded thing on the site.
+
 ## 3a. Design (2026-12-27)
 
 **The idea: asked vs signed.** Baret's product is a comparison, so the site shows it running instead of describing it. The biggest colour on the page is a verdict.
@@ -77,7 +79,7 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 |---|---|
 | Colour | Concrete ground, ink text. Orange is the primary action and the closing field only. Green, amber and red are verdicts only, always with the word beside them. Dark theme has the same roles. |
 | Type | Archivo 600 (width 110) for headings, Instrument Sans for text, JetBrains Mono for data only (addresses, amounts, codes, samples). Sentence case. The stencil face is the wordmark's alone. |
-| Shape | Square corners, 1 px rules, tables and lists before cards. No shadow, gradient, texture, chamfer or numbered eyebrow. |
+| Shape | Square corners, 1 px rules, tables and lists before cards. The floating header is the one exception: it lies over the page, so it has rounded corners and a shadow. Elsewhere no shadow, gradient, texture, chamfer or numbered eyebrow. |
 | Pictures | None on the site's own pages. The demo sites keep theirs: they imitate products. |
 | Motion | State changes only. No intro, custom cursor, smooth scroll or WebGL. |
 | Proof | A number comes from a data file or the registry, with its date. Testnet, staging and "not audited" are said where the claim is made. |

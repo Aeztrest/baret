@@ -129,6 +129,9 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
 - [ ] **TF.10 Browser tests** (web half of T2.9; T1.15) — Playwright: the landing check, a sign-in state, the policy editor.
 - [ ] **TF.11 Decision history in the dashboard** — Depends: an account route that lists a key's checks, and TP.13 (privacy review).
 - [ ] **TF.12 Unused pictures** — `apps/web/public/assets` is 28 MB, mostly art of the old site that no page shows now. Delete what `shared/assets.ts` no longer needs. Needs: the owner's yes, the files were made for the brand.
+- [x] **TF.13 Header on the A-Identity system** (owner, 2026-12-27) — one bar with three shapes: none at the top, floating on scroll, opened downwards as the menu.
+  → done 2026-12-27 (branch `feat/web-redesign`, local only: the owner does not want the redesign merged yet): `docs/architecture/frontend.md` "Header".
+- [ ] **TF.14 Page design, second round** (owner, 2026-12-27: does not like the pages of PR #195) — nothing goes to `main` until the owner approves. Needs: what to change, from the owner.
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.
 

@@ -3,8 +3,9 @@ import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
-import { type JSX, type ReactNode, useEffect, useState } from "react";
+import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { sampleAnswer, sampleRequest, sampleThreatsRequest, sampleTs } from "../docs/samples.js";
+import { useProvideStops } from "../layouts/barStops.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { CHAINS } from "../site/chains.js";
 
@@ -133,6 +134,8 @@ function Codes(): JSX.Element {
 
 export function Component(): JSX.Element {
   const current = useCurrentSection();
+  const row = useRef<HTMLElement>(null);
+  useProvideStops(SECTIONS, docs.nav, current, row);
   const { quickstart: q, agent, answer, chains, keys, routes, errors, threats } = docs;
   return (
     <div className="wrap">
@@ -142,7 +145,7 @@ export function Component(): JSX.Element {
         <p className={`${T.small} mt-4 max-w-[60ch]`}>{docs.notice}</p>
       </header>
       <div className="docs">
-        <nav className="docs-nav" aria-label={docs.nav}>
+        <nav ref={row} className="docs-nav" aria-label={docs.nav}>
           <div>
             <ul>
               {SECTIONS.map((s) => (

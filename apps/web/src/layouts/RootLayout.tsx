@@ -16,7 +16,7 @@ import { SiteFooter } from "./SiteFooter.js";
 import { SiteHeader } from "./SiteHeader.js";
 
 /**
- * The marketing chrome: a sticky header and a three-column footer.
+ * The marketing chrome: the bar (SiteHeader) and a three-column footer.
  *
  * The six demo sites render without it. They are meant to look like real
  * products, and a Baret header on top would give the game away before the
@@ -33,7 +33,7 @@ import { SiteHeader } from "./SiteHeader.js";
  * page at the top. A new document load (a typed URL, an outside link) first
  * drops the saved position of the tab's first entry, so it opens at the top
  * too (forgetFreshLoadScroll). A hash in the URL scrolls to its target, which lands
- * under the 56 px header through the scroll-padding in tokens.css.
+ * under the bar through the --scroll-offset that bar.css sets.
  */
 
 /**
