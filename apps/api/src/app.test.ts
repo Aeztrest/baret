@@ -410,9 +410,13 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
               .map((r) => r.payTo.toLowerCase()),
           ),
         ],
+        version: String(rows.length),
       }),
-      recordPayment: async (e: Entry) => {
-        if (!rows.some((r) => r.paymentHash === e.paymentHash)) rows.push(e);
+      recordPayment: async (e: Entry, seen?: string) => {
+        if (rows.some((r) => r.paymentHash === e.paymentHash)) return "known" as const;
+        if (seen !== undefined && seen !== String(rows.length)) return "stale" as const;
+        rows.push(e);
+        return "recorded" as const;
       },
       ...over,
     };
@@ -484,6 +488,24 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
     expect(res.json().sources).toContainEqual({ name: "payment-ledger", status: "unavailable" });
     expect(res.json().findings.map((f: { code: string }) => f.code)).toContain("X402_NEW_PAYEE");
     expect(seen[0]).not.toHaveProperty("spendHistory");
+  });
+
+  it("gives no verdict when the ledger keeps changing under it", async () => {
+    let judged = 0;
+    const { store, rows } = ledgerStore({ recordPayment: async () => "stale" as const });
+    const a = await start(
+      async () => {
+        judged++;
+        return clean;
+      },
+      [],
+      store,
+    );
+    const res = await post(a, paying());
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("ledger_busy");
+    expect(judged).toBe(5);
+    expect(rows).toHaveLength(0);
   });
 
   it("gives no verdict when an allowed payment cannot be recorded", async () => {

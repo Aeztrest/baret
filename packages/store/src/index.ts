@@ -73,4 +73,4 @@ export {
   type ApprovalTerms,
   MAX_PENDING_APPROVALS,
 } from "./x402-approvals.js";
-export type { LedgerEntry, LedgerView } from "./x402-ledger.js";
+export type { LedgerEntry, LedgerView, RecordOutcome } from "./x402-ledger.js";

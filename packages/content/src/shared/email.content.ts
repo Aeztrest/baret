@@ -52,6 +52,18 @@ export const email = {
       "Do not forward this e-mail: anyone with the link can decide. If you did not expect it, reject the payment and revoke the key on your account page.",
   },
 
+  /** Sent to the owner once per asset and 24 hours when a key's spending nears its daily cap. */
+  capAlert: {
+    subject: "{key} has spent {percent}% of its daily limit",
+    lines: [
+      "Your agent ({key}) has spent {spent} of the {cap} {asset} it may spend in 24 hours.",
+      "Baret blocks its payments once the limit is reached.",
+    ],
+    terms: { spent: "Spent in 24 hours", cap: "Daily limit", network: "Network" },
+    action: "Open your account page",
+    note: "If you did not expect this spending, revoke the key on your account page. You get this alert at most once in 24 hours for each asset.",
+  },
+
   footer: "Baret, usebaret.com",
 } as const;
 

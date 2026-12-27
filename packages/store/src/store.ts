@@ -82,7 +82,15 @@ import {
   decideApproval,
   findApproval,
 } from "./x402-approvals.js";
-import { type LedgerEntry, type LedgerView, ledgerView, recordPayment } from "./x402-ledger.js";
+import {
+  claimCapAlert,
+  type LedgerEntry,
+  type LedgerView,
+  ledgerView,
+  type RecordOutcome,
+  recordPayment,
+  releaseCapAlert,
+} from "./x402-ledger.js";
 
 /** The API's store (ADR-0016). Features (keys, usage, check log) add their methods here. */
 export class Store {
@@ -169,7 +177,6 @@ export class Store {
     return setKeyPolicy(this.sql, keyId, chain, policy);
   }
 
-  /** One x402 payment Baret allowed for a managed key (ADR-0023); a retry is recorded once. */
   /** Replaces a fetched source's list (TB.19); null when another instance is writing it. */
   replaceReported(
     info: ReportedSourceInfo,
@@ -191,8 +198,21 @@ export class Store {
     return reportedEntries(this.sql, family);
   }
 
-  recordPayment(entry: LedgerEntry): Promise<void> {
-    return recordPayment(this.sql, entry);
+  /**
+   * One x402 payment Baret allowed for a managed key (ADR-0023); a retry is recorded once.
+   * `seen`: the version of the ledger view it was judged on (TB.3d).
+   */
+  recordPayment(entry: LedgerEntry, seen?: string): Promise<RecordOutcome> {
+    return recordPayment(this.sql, entry, seen);
+  }
+
+  /** The one alert per key, asset and 24 hours that spending nears the daily cap (TB.24g-4). */
+  claimCapAlert(keyId: string, asset: string, now: Date = new Date()): Promise<boolean> {
+    return claimCapAlert(this.sql, keyId, asset, now);
+  }
+
+  releaseCapAlert(keyId: string, asset: string, claimedAt: Date): Promise<void> {
+    return releaseCapAlert(this.sql, keyId, asset, claimedAt);
   }
 
   /**

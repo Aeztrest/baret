@@ -90,6 +90,7 @@ export function migratePolicyV1(input: unknown, ctx: MigrationContext): GuardPol
             perHour: cap(v1.maxHourlyCap),
             perDay: cap(v1.maxDailyCap),
             approveAbove: null,
+            alertAtPercent: null,
           },
         ]
       : [];
