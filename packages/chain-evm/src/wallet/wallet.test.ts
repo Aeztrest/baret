@@ -8,6 +8,8 @@ import {
   type EvmChainClient,
   type EvmReceipt,
   evmSettlement,
+  evmWallet,
+  localSigner,
   PAYMENT_GUARD_ABI,
   paymentGuardPay,
   uptoContracts,
@@ -150,11 +152,22 @@ describe("x402 upto (TB.24e)", () => {
     expect(x402Offer(BASE, [upto], { upto: true })?.requirements.scheme).toBe("upto");
     expect(x402Offer(BASE, [upto, exact], { upto: true })?.requirements.scheme).toBe("exact");
     expect(x402Offer(BASE, [{ ...upto, extra: {} }], { upto: true })).toBeNull();
-    expect(
-      x402Offer(BASE, [{ ...upto, extra: { ...upto.extra, assetTransferMethod: "eip3009" } }], {
-        upto: true,
-      }),
-    ).toBeNull();
+    const eip3009 = (chain: string, extra: Record<string, unknown> = {}) =>
+      x402Offer(
+        chain as typeof BASE,
+        [
+          {
+            ...upto,
+            network: chain,
+            extra: { ...upto.extra, assetTransferMethod: "eip3009", ...extra },
+          },
+        ],
+        { upto: true },
+      );
+    expect(eip3009(BASE)?.requirements.facilitatorAddress).toBe(FACILITATOR);
+    // No proxy on this chain; no token domain to sign for.
+    expect(eip3009("eip155:10")).toBeNull();
+    expect(eip3009(BASE, { version: undefined })).toBeNull();
     expect(uptoContracts(BASE)?.proxy).toBe("0x4020A4f3b7b90ccA423B9fabCc0CE57C6C240002");
   });
 
@@ -177,6 +190,56 @@ describe("x402 upto (TB.24e)", () => {
     expect(effects.transfers).toEqual([
       { token: USDC, from: PAYER, to: PAY_TO, amount: 1000n, nft: false },
     ]);
+  });
+
+  it("signs a ceiling to the EIP-3009 proxy and reads what it settled (TB.24e-2)", async () => {
+    const entry = { ...upto, extra: { ...upto.extra, assetTransferMethod: "eip3009" } };
+    const offer = x402Offer(BASE, [entry], { upto: true });
+    if (!offer) throw new Error("no offer");
+    const PROXY = "0x4020ddd34dA855d0f7C1ab62f92C304015840006";
+    const signer = localSigner(`0x${"1".repeat(64)}`);
+    const word = (hex: string) => hex.replace("0x", "").toLowerCase().padStart(64, "0");
+    let settledTo = PAY_TO;
+    const wallet = evmWallet({
+      chain: BASE,
+      signer,
+      client: {
+        prepare: async () => ({}),
+        send: async () => "0x",
+        receipt: async () => ({
+          status: "success",
+          logs: [
+            {
+              address: PROXY,
+              topics: [
+                keccak256(stringToHex("Settled(address,address,address,bytes32,uint256,uint256)")),
+                `0x${word(USDC)}`,
+                `0x${word(signer.address)}`,
+                `0x${word(settledTo)}`,
+              ],
+              data: `0x${"ab".repeat(32)}${word((1200).toString(16))}${word((4_998_800).toString(16))}`,
+            },
+          ],
+        }),
+      },
+    });
+    const auth = await wallet.x402.authorize(offer, 1_800_000_000);
+    const payload = (await auth.sign()) as { salt: string; authorization: Record<string, string> };
+    expect(auth.payment?.salt).toBe(payload.salt);
+    expect(payload.authorization).toMatchObject({
+      from: signer.address,
+      to: PROXY,
+      value: "5000000",
+      validBefore: String(1_800_000_600),
+    });
+    const tx = `0x${"cd".repeat(32)}`;
+    expect(await wallet.x402.settled(offer, tx, "1200")).toEqual({
+      status: "confirmed",
+      amount: "1200",
+    });
+    expect((await wallet.x402.settled(offer, tx, "900")).status).toBe("mismatch");
+    settledTo = FACILITATOR;
+    expect((await wallet.x402.settled(offer, tx, "1200")).status).toBe("mismatch");
   });
 
   it("signs a Permit2 witness Baret reads as a payment of at most the ceiling", () => {

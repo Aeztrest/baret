@@ -7,6 +7,7 @@ import {
   InvalidRequestError,
   looksLikeInstructions,
   nameLooksLikeInstructions,
+  type PaymentContext,
   parseCaip10,
   parseSignInMessage,
   type SourceStatus,
@@ -14,7 +15,8 @@ import {
   toCaip10,
   toCaip19,
 } from "@baret/core";
-import { type Address, getAddress, isAddress, zeroAddress } from "viem";
+import { type Address, getAddress, type Hex, isAddress, zeroAddress } from "viem";
+import { uptoEip3009Proxy, uptoNonce } from "../upto-eip3009.js";
 import type {
   Credential,
   DelegateCall,
@@ -40,7 +42,7 @@ import { tokenMeta, unknownToken } from "./analysis/format.js";
 import { messageText } from "./analysis/message.js";
 import { runDetectors } from "./detectors/index.js";
 import { netDelta } from "./detectors/policy-rules.js";
-import type { EvmRequest } from "./request.js";
+import type { EvmRequest, TypedDataRequest } from "./request.js";
 import type { EvmRpc } from "./rpc.js";
 import { PROXY_IMPLEMENTATION_SLOTS } from "./simulation/abi.js";
 import { decodeTransaction, type NormalizedTx } from "./simulation/decode.js";
@@ -273,6 +275,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
         network.chainId,
         x402Permit2Contracts(network.chain),
       );
+      uptoPayee(effects, typedData, network.chain, input.payment ?? null);
       settlement = await checkSettlement(typedData, effects, user, rpc, block, input.now);
     }
   }
@@ -658,4 +661,38 @@ function sourceStatuses(
     { name: "compliance", status: ctx.compliance.status },
     { name: "payment-history", status: ctx.history.status },
   ];
+}
+
+/**
+ * An x402 `upto` payment through EIP-3009 names the x402 proxy as its receiver. When its
+ * nonce is the hash of the 402's own payee and facilitator, the proxy can pay nobody else,
+ * so the payment is read as one to that payee (TB.24e-2). Otherwise it stays a payment to
+ * the proxy, which the 402 did not ask for: X402_DESTINATION_MISMATCH.
+ */
+function uptoPayee(
+  effects: EvmEffects,
+  typedData: TypedDataRequest,
+  chain: ChainConfig,
+  payment: PaymentContext | null,
+): void {
+  const proxy = uptoEip3009Proxy(chain);
+  const req = payment?.requirements;
+  if (!proxy || !req || !payment.salt || typedData.primaryType !== "ReceiveWithAuthorization") {
+    return;
+  }
+  const paid = effects.transfers.find((t) => t.to === proxy && t.token !== null);
+  const settler = req.facilitatorAddress ?? "";
+  if (!paid?.token || req.scheme !== "upto") return;
+  if (!isAddress(req.payTo, { strict: false }) || !isAddress(settler, { strict: false })) return;
+  const payTo = getAddress(req.payTo);
+  const nonce = uptoNonce({
+    chainId: Number(chain.id.split(":")[1]),
+    token: paid.token,
+    payTo,
+    settler: getAddress(settler),
+    salt: payment.salt as Hex,
+  });
+  if (String((typedData.message as Record<string, unknown>).nonce).toLowerCase() !== nonce) return;
+  paid.to = payTo;
+  effects.paidAddresses.push(payTo);
 }
