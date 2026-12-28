@@ -171,6 +171,85 @@
       }
     },
     {
+      "id": "eth-usdc-permit-dressed-as-revoke",
+      "chain": "eip155:1",
+      "kind": "harmful",
+      "title": "The same unlimited USDC permit with an unsigned `allowed: false` beside it",
+      "why": "A signer ignores message fields the types do not declare, so the site can write anything there; the signature is still an unlimited permit.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:1",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 1,
+              "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000",
+              "holder": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "allowed": false
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "eth-usdc-permit-eoa",
       "chain": "eip155:1",
       "kind": "harmful",

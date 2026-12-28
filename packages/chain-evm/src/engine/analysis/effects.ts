@@ -378,6 +378,56 @@ export interface OrderEffect {
   wholeCollection: boolean;
 }
 
+/** An EIP-712 type that is a value of its own, not a struct. */
+const ATOMIC_TYPE = /^(address|bool|string|bytes([1-9]|[12]\d|3[0-2])?|u?int(\d{1,3})?)$/;
+const MAX_MESSAGE_DEPTH = 32;
+
+/**
+ * The part of an EIP-712 request that its signature covers. A signer hashes only the fields
+ * `types` declares and ignores the rest without a word, so an undeclared field is the
+ * site's to invent: `allowed: false` beside a real unlimited permit would read as a revoke.
+ * Everything that reads a message reads this.
+ *
+ * A message whose own types are missing or do not fit cannot be signed as given: its
+ * `message` comes back empty, so nothing in it is read (fail-closed).
+ */
+export function signedPart(t: TypedDataRequest): TypedDataRequest {
+  const declared = (name: string) =>
+    Object.hasOwn(t.types, name) ? (t.types[name] ?? null) : null;
+  let fits = true;
+  const project = (value: unknown, type: string, depth: number): unknown => {
+    const item = /^(.*)\[\d*\]$/.exec(type)?.[1];
+    if (item !== undefined && Array.isArray(value) && depth < MAX_MESSAGE_DEPTH) {
+      return value.map((v) => project(v, item, depth + 1));
+    }
+    const fields = item === undefined ? declared(type) : null;
+    if (fields && typeof value === "object" && value !== null && !Array.isArray(value)) {
+      if (depth < MAX_MESSAGE_DEPTH) {
+        return Object.fromEntries(
+          fields
+            .filter((f) => Object.hasOwn(value, f.name))
+            .map((f) => [
+              f.name,
+              project((value as Record<string, unknown>)[f.name], f.type, depth + 1),
+            ]),
+        );
+      }
+    }
+    if (item !== undefined || fields || !ATOMIC_TYPE.test(type)) fits = false;
+    return value;
+  };
+  const message = project(t.message, t.primaryType, 0);
+  if (!declared(t.primaryType)) fits = false;
+  // Without an EIP712Domain type, signers build it from the domain's own keys.
+  const domainFields = declared("EIP712Domain");
+  const domain = domainFields
+    ? Object.fromEntries(
+        Object.entries(t.domain).filter(([key]) => domainFields.some((f) => f.name === key)),
+      )
+    : t.domain;
+  return { ...t, domain, message: fits ? (message as Record<string, unknown>) : {} };
+}
+
 /** What Baret made of a signed EIP-712 message. */
 export interface SignatureReading {
   /**
@@ -467,10 +517,11 @@ function bearsValue(t: TypedDataRequest, user: Address): boolean {
  * cannot read is never reported as doing nothing.
  */
 export function effectsFromTypedData(
-  t: TypedDataRequest,
+  request: TypedDataRequest,
   chainId?: number,
   x402: X402Permit2Contracts | null = null,
 ): EvmEffects {
+  const t = signedPart(request);
   const user = getAddress(t.signer);
   const token = asAddress(t.domain.verifyingContract);
   const m = t.message;
@@ -502,6 +553,8 @@ export function effectsFromTypedData(
     });
     return true;
   };
+  const fields = (name: string) =>
+    (t.types[name] ?? []).map((f) => `${f.name}:${f.type}`).join(",");
   const record = (v: unknown) =>
     typeof v === "object" && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 
@@ -584,8 +637,6 @@ export function effectsFromTypedData(
     asset: Address | null,
     amount: unknown,
   ): boolean => {
-    const fields = (name: string) =>
-      (t.types[name] ?? []).map((f) => `${f.name}:${f.type}`).join(",");
     const witnessField = (t.types.PermitWitnessTransferFrom ?? []).find(
       (f) => f.name === "witness",
     );
@@ -672,11 +723,19 @@ export function effectsFromTypedData(
     }
     case "CancelAuthorization":
       // Takes back an authorisation of the signer's own: nothing moves.
-      read = token !== null && asAddress(m.authorizer) === user;
+      read =
+        token !== null &&
+        fields("CancelAuthorization") === "authorizer:address,nonce:bytes32" &&
+        asAddress(m.authorizer) === user;
       break;
     case "Delegation":
-      // Voting power to a delegate. The tokens stay where they are.
-      read = token !== null && asAddress(m.delegatee) !== null;
+      // Voting power to a delegate. The tokens stay where they are. Only ERC-5805's own
+      // struct: MetaMask's delegation framework signs a "Delegation" too, and that one
+      // hands over the account.
+      read =
+        token !== null &&
+        fields("Delegation") === "delegatee:address,nonce:uint256,expiry:uint256" &&
+        asAddress(m.delegatee) !== null;
       break;
     case "OrderComponents":
       read = token !== null && order(m, token);
@@ -701,7 +760,8 @@ export function effectsFromTypedData(
     kind: read ? "read" : "unread",
     reason: read ? null : known ? "fields" : "unknownType",
     // A known kind that did not read is a grant Baret could not pin down.
-    valueBearing: read ? false : known || bearsValue(t, user),
+    // Judged on the whole request: a message that cannot be signed as given still counts.
+    valueBearing: read ? false : known || bearsValue(request, user),
     wrongChain: namesAnotherChain(t, chainId),
     verifier: token,
   };
@@ -741,7 +801,8 @@ export interface CarriedCall {
  * call that can be run as an ordinary call (another sender, a Safe
  * delegatecall): the caller then treats the message as unread.
  */
-export function carriedCall(t: TypedDataRequest): CarriedCall | null {
+export function carriedCall(request: TypedDataRequest): CarriedCall | null {
+  const t = signedPart(request);
   const signer = getAddress(t.signer);
   const verifier = asAddress(t.domain.verifyingContract);
   const m = t.message;

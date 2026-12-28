@@ -50,6 +50,7 @@ import {
   analyzeRequestSchema,
   FINDING_CODES,
 } from "./metropolis-v1.js";
+import { standardTypes } from "./typed-data-types.js";
 
 const emitted = new Set<string>();
 
@@ -58,7 +59,12 @@ async function run(
   rpc = new FakeRpc(),
   sources: Sources = cleanSources(),
 ): Promise<AnalyzeResponse> {
-  const res = await analyze(req, deps(rpc, sources));
+  const typed = req.typedData as
+    | { primaryType: string; message: Record<string, unknown> }
+    | undefined;
+  const types = typed && standardTypes(typed.primaryType, typed.message);
+  const full = typed && types ? { ...req, typedData: { ...typed, types } } : req;
+  const res = await analyze(full, deps(rpc, sources));
   for (const f of res.findings) emitted.add(f.code);
   return res;
 }
