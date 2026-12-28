@@ -1,4 +1,5 @@
-import type { ChainConfig, ChainHealth, EngineAdapter } from "@baret/core";
+import { type ChainConfig, type ChainHealth, type EngineAdapter, parseCaip19 } from "@baret/core";
+import { Asset, StrKey } from "@stellar/stellar-sdk";
 import { PASSPHRASES } from "./decode.js";
 import { analyzeStellar, type StellarDeps } from "./pipeline.js";
 import { stellarRequestSchema } from "./request.js";
@@ -28,6 +29,20 @@ export {
 export const STELLAR_ADAPTER_VERSION = "0.2.0";
 
 /**
+ * An x402 entry names its asset by contract (C…). The chain's USDC is `asset:USDC-…` to
+ * Baret's policies, by its Stellar Asset Contract; any other token is `sep41:C…`.
+ */
+export function x402Asset(chain: Pick<ChainConfig, "id" | "usdc">, contract: string): string {
+  const ref = chain.usdc ? parseCaip19(chain.usdc.id)?.assetReference : undefined;
+  const [code, issuer] = ref?.split("-") ?? [];
+  const passphrase = PASSPHRASES[chain.id];
+  if (chain.usdc && code && issuer && passphrase && StrKey.isValidContract(contract)) {
+    if (new Asset(code, issuer).contractId(passphrase) === contract) return chain.usdc.id;
+  }
+  return `${chain.id}/sep41:${contract}`;
+}
+
+/**
  * The Stellar family's EngineAdapter (ADR-0003). `depsFor` hands it one chain's RPC and
  * reported list; the API builds them from the registry and its environment.
  */
@@ -37,6 +52,7 @@ export function createStellarAdapter(depsFor: (chain: ChainConfig) => StellarDep
     version: STELLAR_ADAPTER_VERSION,
     requestSchema: stellarRequestSchema,
     analyze: (input) => analyzeStellar(input, depsFor(input.chain)),
+    x402Asset,
     async health(chain): Promise<ChainHealth> {
       const { rpc } = depsFor(chain);
       try {

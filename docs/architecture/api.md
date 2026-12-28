@@ -64,6 +64,8 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 
 `payment.requirements.facilitatorAddress` (the account the 402 says will settle, x402 `upto`) and `payment.salt` (x402 `upto` through EIP-3009, `docs/chains/evm.md`) are optional.
 
+`payment.signedOffer` (optional, TB.24b-2): the seller's signed offer for this payment exactly as its 402 sent it (`{ format, signature, payload? }`, x402 `offer-receipt`). Baret checks it itself (`apps/api/src/offer-check.ts`; the verification is `@baret/chain-evm/offer-receipt`, the same code the agent runs): the terms are the payment's, it is for this `origin`, it has not expired, and the key is the payee's or one the site publishes. Otherwise `X402_OFFER_INVALID`. Leaving the offer out raises nothing, so it protects against a changed 402, not against a caller that hides one. Finding the key asks a host the caller names, so that request is fenced: `https` on port 443 to a named host, public addresses only (checked on the address connected to), no redirects, at most 64 KB and 3 s. The `_controllers.<host>` record is read over HTTPS from Cloudflare's resolver, which validates DNSSEC: a forged answer for a signed zone is no record. A site whose key cannot be read does not vouch for the payment.
+
 `policy` (full `GuardPolicy` v2) or `policyTemplate`; neither → `balanced`. `origin` (TB.4): the site the wallet or agent is talking to; a sign-in message (EIP-4361 / CAIP-122; NEAR NEP-413; a Stellar SEP-10 challenge, TB.4a) for any other site is `SIGN_IN_DOMAIN_MISMATCH` (blocked), and one checked without `origin` is `SIGN_IN_ORIGIN_UNKNOWN` (caution).
 
 ## 3. Errors

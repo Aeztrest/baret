@@ -575,6 +575,17 @@ describe("payX402: signed offers and receipts (offer-receipt)", () => {
     expect(r.signedOffer).toEqual({ status: "verified", signer: seller.address, binding: "payTo" });
   });
 
+  it("gives Baret the offer as the seller sent it, to check itself (TB.24b-2)", async () => {
+    const sent = await offer();
+    const evaluate = vi.fn(async (_request: AnalyzeRequest) => verdict());
+    await run([sent], null, { guard: { evaluate } }).result;
+    const request = evaluate.mock.calls[0]?.[0];
+    expect(request?.payment?.signedOffer).toEqual(sent);
+    expect(analyzeRequestSchema.safeParse(request).success).toBe(true);
+    await run(null, null, { guard: { evaluate } }).result;
+    expect(evaluate.mock.calls[1]?.[0].payment).not.toHaveProperty("signedOffer");
+  });
+
   it.each([
     ["signed for another amount", () => offer({ amount: "1" })],
     ["signed by a key that is not the site's", () => offer({}, other)],

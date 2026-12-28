@@ -60,6 +60,18 @@ export const paymentContextSchema = z
       .regex(/^0x[0-9a-fA-F]{64}$/)
       .optional(),
     /**
+     * The seller's signed offer for this payment as its 402 sent it (x402 `offer-receipt`,
+     * TB.24b-2). Baret checks the signature, the terms and that the key is the site's;
+     * one that does not vouch for the payment is `X402_OFFER_INVALID`.
+     */
+    signedOffer: z
+      .object({
+        format: z.string().min(1).max(32),
+        signature: z.string().min(1).max(8192),
+        payload: z.unknown().optional(),
+      })
+      .optional(),
+    /**
      * The owner's approval this payment asks to use (TB.24g), from `POST /v1/approvals`.
      * Only a reference: the API checks it against its store and the engine trusts the API's
      * word, never this field.
