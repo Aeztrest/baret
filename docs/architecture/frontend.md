@@ -70,7 +70,7 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 
 ## 3a. Design (2026-12-27, third round 2026-12-28)
 
-**The idea: you would not notice.** An agent pays whoever the signature names, and one changed address is enough. The first screen shows that happening; the check under it lets the visitor try it. The fear is stated once, without invented numbers, and answered on the same screen.
+**The idea: you would not notice.** An agent pays whoever the signature names, and one changed address is enough. The first screen shows that happening and fills the window exactly (`100svh`; its type follows the height too, and it grows only on a phone held sideways); the check under it lets the visitor try it. The fear is stated once, without invented numbers, and answered on the same screen.
 
 **What the competitors do** (sites opened 2026-12-27): Blockaid (blurred orange gradient, "Request a demo"), Hypernative (white and cyan, an orbit drawing), GoPlus (black, green 3D objects), Turnkey (dark, 3D objects), Privy (lavender cards with product pictures), Tenderly (dark grid, terminal panels), Phylax (dark, an event log, a serif). In what we saw, the product sits behind abstract art or a demo request, and none lets a visitor run a check on the first screen. That is the gap this site takes.
 

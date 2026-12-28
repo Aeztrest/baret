@@ -183,13 +183,13 @@
   .hero {
     display: grid;
     align-items: center;
-    min-height: min(100svh, 60rem);
+    min-height: 100svh;
   }
   .hero-in {
     display: grid;
     justify-items: center;
-    gap: clamp(1.5rem, 3.4vh, 2.25rem);
-    padding-block: 2.5rem 4rem;
+    gap: clamp(0.75rem, 2.65svh, 3rem);
+    padding-block: clamp(0.75rem, 3svh, 3rem) clamp(1rem, 4svh, 5rem);
     text-align: center;
   }
   .hero h1 {
@@ -197,7 +197,7 @@
     text-wrap: balance;
   }
   .hero-in > p {
-    max-width: 38rem;
+    max-width: 34em;
     text-wrap: balance;
   }
   .hero .actions {
@@ -214,7 +214,7 @@
     visibility: hidden;
   }
   .board {
-    --board-size: clamp(2.25rem, 10.4vw, 6rem);
+    --board-size: clamp(2.25rem, min(10.4vw, 10.6svh), 9rem);
     --board-gap: clamp(3px, 0.6vw, 8px);
   }
   .board-label {
@@ -1188,6 +1188,15 @@
 }
 
 /* React Bits styles are not in a layer, so what overrides them is not either. */
+/* The first screen fills the window exactly: its type follows the height as well as the width.
+   Out of the layers, because the type scale is made of utilities. */
+.hero h1 {
+  font-size: clamp(2.75rem, min(1.5rem + 4.4vw, 10.2svh), 9rem);
+}
+.hero .board-label,
+.hero-in > p:not(:last-child) {
+  font-size: clamp(1.125rem, min(1.4vw, 2.2svh), 1.75rem);
+}
 .views .activity-ribbon {
   --ac-base: var(--surface);
   box-shadow: 0 0 0 1px var(--rule);
