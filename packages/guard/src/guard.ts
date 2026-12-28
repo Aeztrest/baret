@@ -4,6 +4,8 @@ import {
   analyzeRequestSchema,
   approvalViewSchema,
   type Caip2,
+  type KeyPolicyView,
+  keyPolicyViewSchema,
   type PaymentContext,
   paymentContextSchema,
   type Verdict,
@@ -84,6 +86,16 @@ export class TransactionGuard {
       `/v1/approvals/${encodeURIComponent(id)}`,
       undefined,
       approvalViewSchema,
+    );
+  }
+
+  /** The assets this managed key may pay x402 in, from the policy its owner bound to it. */
+  async keyPolicy(chain: Caip2): Promise<KeyPolicyView> {
+    return this.call(
+      "GET",
+      `/v1/key/policy?chain=${encodeURIComponent(chain)}`,
+      undefined,
+      keyPolicyViewSchema,
     );
   }
 

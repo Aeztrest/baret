@@ -106,6 +106,22 @@ export const analyzeRequestSchema = z
     message: "send `policy` or `policyTemplate`, not both",
   });
 
+/**
+ * What a managed key may read of the policy its owner bound to it (TB.24h-2): only the
+ * assets it may pay x402 in, so an agent can choose an entry that will be allowed. The caps
+ * and pins are not told: a verdict says when one is met.
+ */
+export const keyPolicyViewSchema = z
+  .object({
+    chain: caip2Schema,
+    /** Whether the owner bound a policy to this key on this chain. */
+    bound: z.boolean(),
+    /** `core.x402.allowedAssets` of that policy, in the owner's order; null: none bound. */
+    allowedAssets: z.array(caip19Schema).nullable(),
+  })
+  .strict();
+export type KeyPolicyView = z.infer<typeof keyPolicyViewSchema>;
+
 export type SpendRecord = z.infer<typeof spendRecordSchema>;
 
 /**

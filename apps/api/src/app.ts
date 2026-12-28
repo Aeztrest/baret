@@ -470,6 +470,44 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     },
   );
 
+  /**
+   * TB.24h-2: the assets the calling key may pay x402 in, from the policy its owner bound.
+   * Nothing else of the policy: the key's holder is the agent the policy restrains.
+   */
+  app.get<{ Querystring: { chain?: string } }>("/v1/key/policy", async (req, reply) => {
+    const caller = req.caller;
+    if (!deps.store) {
+      return sendError(reply, 503, "store_unavailable", "policies are not kept here");
+    }
+    if (caller?.kind !== "managed") {
+      return sendError(reply, 400, "managed_key_required", "a policy is bound to a managed key");
+    }
+    const chain = caip2Schema.safeParse(req.query.chain);
+    if (!chain.success) {
+      return sendError(reply, 400, "invalid_request", "`chain` must be a CAIP-2 id");
+    }
+    const unreadable = () =>
+      sendError(reply, 503, "store_unavailable", "the key's policy could not be read");
+    let stored: unknown;
+    try {
+      stored = await deps.store.keyPolicy(caller.id, chain.data);
+    } catch (err) {
+      if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "key policy not read");
+      return unreadable();
+    }
+    if (stored === null) return { chain: chain.data, bound: false, allowedAssets: null };
+    const policy = guardPolicySchema.safeParse(stored);
+    if (!policy.success) {
+      req.log.error({ issues: policy.error.issues }, "stored key policy is invalid");
+      return unreadable();
+    }
+    return {
+      chain: chain.data,
+      bound: true,
+      allowedAssets: policy.data.core.x402.allowedAssets,
+    };
+  });
+
   /** The caller's own usage, per UTC day and chain (managed keys only). */
   app.get<{ Querystring: { days?: string } }>("/v1/usage", async (req, reply) => {
     const caller = req.caller;

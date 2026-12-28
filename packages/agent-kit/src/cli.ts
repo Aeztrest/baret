@@ -47,7 +47,9 @@ Commands:
                                                   asks you (the owner) and waits, and
                                                   --approval pays one you approved later;
                                                   --asset: the assets it may pay in, most
-                                                  preferred first; --allow-upfront: also
+                                                  preferred first (default: those of the
+                                                  policy bound to the API key);
+                                                  --allow-upfront: also
                                                   sellers that settle before they serve;
                                                   --found: the service was found in the
                                                   catalogue with these words; refuse it if
@@ -230,7 +232,12 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           previousPayees: (network, origin) => ledger.payees(wallet.account, network, origin),
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.approval ? { approval: values.approval } : {}),
-          ...(values.asset ? { assets: values.asset } : {}),
+          // Without --asset: what the owner's policy allows, when one is bound to the key.
+          ...(values.asset
+            ? { assets: values.asset }
+            : check.baretApiKey
+              ? { assets: "policy" as const }
+              : {}),
           ...(found ? { found } : {}),
           ...(values["allow-upfront"] ? { allowUpfront: true } : {}),
           ...(values["wait-approval"]
