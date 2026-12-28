@@ -25,6 +25,7 @@ import nearMainnetDeployments from "../deployments/near-mainnet.json" with { typ
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
 import stellarPubnetDeployments from "../deployments/stellar-pubnet.json" with { type: "json" };
 import stellarTestnetDeployments from "../deployments/stellar-testnet.json" with { type: "json" };
+import x402Evm from "../facilitators/x402-evm.json" with { type: "json" };
 import ofacSdn from "../reported/ofac-sdn.json" with { type: "json" };
 
 /**
@@ -212,6 +213,35 @@ export function wellKnownContracts(chain: Caip2): string[] {
   if (!c) return [];
   const wrapped = c.wrappedNative ? [c.wrappedNative.id.split(":").pop() as string] : [];
   return [...wrapped, ...(c.wellKnown ?? []).map((w) => w.address)];
+}
+
+const facilitatorListSchema = z
+  .object({
+    family: z.enum(["evm"]),
+    retrieved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    accounts: z.array(
+      z
+        .object({
+          address: z.string().regex(/^0x[0-9a-f]{40}$/),
+          name: z.string().min(1),
+          source: z.string().min(1),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+const X402_FACILITATORS = facilitatorListSchema.parse(x402Evm);
+const facilitatorOf = new Map(X402_FACILITATORS.accounts.map((a) => [a.address, a.name]));
+
+/**
+ * The x402 facilitator an account is known to settle for (TB.24d-2), or null. Only a name
+ * for what settled: being listed is no reason to trust a payment, and not being listed no
+ * reason to refuse one. The list is built by `tooling/x402-facilitators.mjs`; an EVM
+ * account is the same key on every chain.
+ */
+export function x402Facilitator(chain: Caip2, account: string): string | null {
+  if (getChain(chain)?.family !== X402_FACILITATORS.family) return null;
+  return facilitatorOf.get(account.toLowerCase()) ?? null;
 }
 
 /** The name of a chain variable: CHAIN_<envSlug>_<suffix> (docs/operations/environments.md §2). */

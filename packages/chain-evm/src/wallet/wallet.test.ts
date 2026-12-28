@@ -94,6 +94,20 @@ describe("x402 settlement on chain (TB.24d)", () => {
     });
   });
 
+  it("names the facilitator that settled, when it is a known one (TB.24d-2)", async () => {
+    const logs = [transfer(PAYER, PAY_TO, 250_000n)];
+    const coinbase = "0x8F5cb67b49555E614892b7233CFdDEBFB746E531";
+    expect(await check({ status: "success", from: coinbase, logs })).toEqual({
+      status: "confirmed",
+      amount: "250000",
+      settledBy: { account: coinbase, facilitator: "Coinbase" },
+    });
+    expect(await check({ status: "success", from: PAY_TO, logs: [] })).toMatchObject({
+      status: "mismatch",
+      settledBy: { account: PAY_TO, facilitator: null },
+    });
+  });
+
   it.each([
     ["moved more", [transfer(PAYER, PAY_TO, 300_000n)]],
     [

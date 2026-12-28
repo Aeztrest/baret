@@ -76,11 +76,17 @@ export interface X402Payer<Offer extends X402OfferLike> {
   settled?(offer: Offer, transaction: string, charged?: string): Promise<SettlementCheck>;
 }
 
+/** Who sent the settlement, and the known facilitator it is (null: on no list; TB.24d-2). */
+export interface SettledBy {
+  account: string;
+  facilitator: string | null;
+}
+
 /** What the chain says about a seller's settlement transaction. */
 export type SettlementCheck =
-  | { status: "confirmed"; amount: string }
+  | { status: "confirmed"; amount: string; settledBy?: SettledBy }
   | { status: "pending" }
-  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "mismatch"; reason: string; amount?: string; settledBy?: SettledBy }
   | { status: "unavailable"; reason: string };
 
 export interface X402Wallet<Offer extends X402OfferLike> {
