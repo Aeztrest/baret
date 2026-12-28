@@ -36,6 +36,7 @@ import {
   effectsFromTrace,
   effectsFromTypedData,
   namesAnotherChain,
+  signedPart,
   x402Permit2Contracts,
 } from "./analysis/effects.js";
 import { tokenMeta, unknownToken } from "./analysis/format.js";
@@ -275,8 +276,9 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
         network.chainId,
         x402Permit2Contracts(network.chain),
       );
-      uptoPayee(effects, typedData, network.chain, input.payment ?? null);
-      settlement = await checkSettlement(typedData, effects, user, rpc, block, input.now);
+      const signed = signedPart(typedData);
+      uptoPayee(effects, signed, network.chain, input.payment ?? null);
+      settlement = await checkSettlement(signed, effects, user, rpc, block, input.now);
     }
   }
 
