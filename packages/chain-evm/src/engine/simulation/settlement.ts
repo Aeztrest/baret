@@ -1,4 +1,13 @@
-import { type Address, decodeFunctionResult, encodeFunctionData, type Hex, parseAbi } from "viem";
+import {
+  type Address,
+  decodeFunctionResult,
+  encodeFunctionData,
+  encodePacked,
+  type Hex,
+  parseAbi,
+  zeroHash,
+} from "viem";
+import type { ReadDelegation } from "../analysis/delegation.js";
 import type { EvmEffects } from "../analysis/effects.js";
 import type { TypedDataRequest } from "../request.js";
 import type { EvmRpc } from "../rpc.js";
@@ -7,6 +16,7 @@ import { explainRevert } from "./reverts.js";
 const ABI = parseAbi([
   "function transfer(address to, uint256 value) returns (bool)",
   "function authorizationState(address authorizer, bytes32 nonce) view returns (bool)",
+  "function executeFromExecutor(bytes32 mode, bytes executionCalldata) payable returns (bytes[])",
   "function nonceBitmap(address owner, uint256 wordPos) view returns (uint256)",
 ]);
 
@@ -14,7 +24,7 @@ const AUTHORIZATIONS = new Set(["TransferWithAuthorization", "ReceiveWithAuthori
 
 /** Why a signed authorization cannot settle; null fields when the reason has none. */
 export interface SettlementFailure {
-  reason: "reverts" | "nonce-used" | "expired" | "not-yet-valid";
+  reason: "reverts" | "nonce-used" | "expired" | "not-yet-valid" | "not-a-delegator";
   revertReason: string | null;
   revertError: string | null;
 }
@@ -140,4 +150,60 @@ export async function checkSettlement(
     };
   }
   return null;
+}
+
+/**
+ * Whether a delegation Baret read (TB.3g) could be redeemed now: its time window, and the
+ * call it allows, made on the account the way the delegation manager makes it. That also
+ * shows whether the account takes calls from this manager at all: a plain wallet does not,
+ * whatever it signs. Null when it would go through, or when the payee is not fixed and there
+ * is no one call to try. The signature itself does not exist yet, so the redemption cannot
+ * be simulated whole.
+ */
+export async function checkDelegation(
+  d: ReadDelegation,
+  user: Address,
+  rpc: EvmRpc,
+  block: bigint,
+  now: number,
+): Promise<SettlementFailure | null> {
+  const fail = (reason: SettlementFailure["reason"]): SettlementFailure => ({
+    reason,
+    revertReason: null,
+    revertError: null,
+  });
+  if (d.expiresAt !== null && d.expiresAt <= BigInt(now)) return fail("expired");
+  if (d.notBefore > 0n && d.notBefore >= BigInt(now)) return fail("not-yet-valid");
+
+  let run: { to: Address; value: bigint; data: Hex };
+  if (d.grant.kind === "call") run = d.grant;
+  else if (d.grant.payee) {
+    const args = [d.grant.payee, d.grant.max] as const;
+    const data = encodeFunctionData({ abi: ABI, functionName: "transfer", args });
+    run = { to: d.grant.token, value: 0n, data };
+  } else return null;
+  const execution = encodePacked(["address", "uint256", "bytes"], [run.to, run.value, run.data]);
+  const tried = await rpc.call(
+    {
+      from: d.manager,
+      to: user,
+      // Mode zero: a single call that reverts on failure (ERC-7579).
+      data: encodeFunctionData({
+        abi: ABI,
+        functionName: "executeFromExecutor",
+        args: [zeroHash, execution],
+      }),
+      value: 0n,
+      gas: null,
+    },
+    block,
+  );
+  // An account without code accepts any call and answers nothing.
+  if (tried.ok) return tried.returnData === "0x" ? fail("not-a-delegator") : null;
+  const explained = explainRevert(tried.revertData);
+  return {
+    reason: "reverts",
+    revertReason: explained?.reason ?? tried.revertReason,
+    revertError: explained?.error ?? null,
+  };
 }

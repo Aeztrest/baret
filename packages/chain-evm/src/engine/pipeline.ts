@@ -1,3 +1,4 @@
+import { delegationFramework } from "@baret/chains";
 import {
   type AdapterInput,
   type AdapterResult,
@@ -29,6 +30,7 @@ import type {
   ReputationProfile,
   TokenMeta,
 } from "./analysis/context.js";
+import { readDelegation } from "./analysis/delegation.js";
 import {
   carriedCall,
   type EvmEffects,
@@ -48,7 +50,11 @@ import type { EvmRpc } from "./rpc.js";
 import { PROXY_IMPLEMENTATION_SLOTS } from "./simulation/abi.js";
 import { decodeTransaction, type NormalizedTx } from "./simulation/decode.js";
 import { pricedCall } from "./simulation/priced.js";
-import { checkSettlement, type SettlementFailure } from "./simulation/settlement.js";
+import {
+  checkDelegation,
+  checkSettlement,
+  type SettlementFailure,
+} from "./simulation/settlement.js";
 import { type CallTrace, parseCallTrace } from "./simulation/trace.js";
 
 /**
@@ -257,7 +263,14 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     if (getAddress(typedData.signer) === zeroAddress) {
       throw new InvalidRequestError("the signer cannot be the zero address");
     }
-    const carried = carriedCall(typedData);
+    const framework = delegationFramework(network.chain.id);
+    const signed = signedPart(typedData);
+    const delegation = readDelegation(signed, framework);
+    const carried = carriedCall(typedData, delegation);
+    if (delegation) {
+      const signer = getAddress(typedData.signer);
+      settlement = await checkDelegation(delegation, signer, rpc, block, input.now);
+    }
     if (carried) {
       tx = carried.tx;
       user = carried.user;
@@ -275,10 +288,10 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
         typedData,
         network.chainId,
         x402Permit2Contracts(network.chain),
+        framework,
       );
-      const signed = signedPart(typedData);
       uptoPayee(effects, signed, network.chain, input.payment ?? null);
-      settlement = await checkSettlement(signed, effects, user, rpc, block, input.now);
+      settlement ??= await checkSettlement(signed, effects, user, rpc, block, input.now);
     }
   }
 

@@ -1,3 +1,4 @@
+import type { DelegationFramework } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { type Address, getAddress, type Hex, isAddress, zeroAddress } from "viem";
 import type { TypedDataRequest } from "../request.js";
@@ -10,6 +11,7 @@ import {
 } from "../simulation/abi.js";
 import type { NormalizedTx } from "../simulation/decode.js";
 import type { CallTrace } from "../simulation/trace.js";
+import { ANY_DELEGATE, type ReadDelegation, readDelegation } from "./delegation.js";
 
 /** A permission the user grants in this request. */
 export interface ApprovalEffect {
@@ -504,7 +506,8 @@ function bearsValue(t: TypedDataRequest, user: Address): boolean {
  *   TransferWithAuthorization,    EIP-3009 (x402 payments)
  *   ReceiveWithAuthorization
  *   CancelAuthorization           EIP-3009: takes an authorisation back
- *   Delegation                    ERC-5805 voting power: moves no funds
+ *   Delegation                    ERC-5805 voting power: moves no funds. ERC-7710
+ *                                 (MetaMask): transfers of one token up to a total
  *   OrderComponents, BulkOrder    Seaport orders: what the signer gives, and
  *                                 whether anything is paid back to them
  *
@@ -520,6 +523,7 @@ export function effectsFromTypedData(
   request: TypedDataRequest,
   chainId?: number,
   x402: X402Permit2Contracts | null = null,
+  delegations: DelegationFramework | null = null,
 ): EvmEffects {
   const t = signedPart(request);
   const user = getAddress(t.signer);
@@ -728,7 +732,23 @@ export function effectsFromTypedData(
         fields("CancelAuthorization") === "authorizer:address,nonce:bytes32" &&
         asAddress(m.authorizer) === user;
       break;
-    case "Delegation":
+    case "Delegation": {
+      const grant = readDelegation(t, delegations);
+      if (grant?.grant.kind === "transfers") {
+        const { token: asset, max, payee } = grant.grant;
+        if (payee) {
+          // Nobody else can be paid: a payment, up to the total.
+          out.transfers.push({ token: asset, from: user, to: payee, amount: max, nft: false });
+          paid(payee);
+          read = true;
+        } else {
+          // Whoever redeems it picks the payee: an allowance, whatever the 402 says.
+          for (const spender of grant.redeemers ?? [ANY_DELEGATE]) {
+            read = permit(asset, spender, max.toString());
+          }
+        }
+        break;
+      }
       // Voting power to a delegate. The tokens stay where they are. Only ERC-5805's own
       // struct: MetaMask's delegation framework signs a "Delegation" too, and that one
       // hands over the account.
@@ -737,6 +757,7 @@ export function effectsFromTypedData(
         fields("Delegation") === "delegatee:address,nonce:uint256,expiry:uint256" &&
         asAddress(m.delegatee) !== null;
       break;
+    }
     case "OrderComponents":
       read = token !== null && order(m, token);
       break;
@@ -796,13 +817,27 @@ export interface CarriedCall {
  *                    that trusts the forwarder acts as if the signer called.
  *   SafeTx           A Safe transaction. The Safe sends `data` to `to` once
  *                    enough owners have signed; the funds at stake are the Safe's.
+ *   Delegation       ERC-7710, when its caveats allow one exact call, once
+ *                    (`readDelegation`): the signer's own account makes the call.
  *
  * Null for any other kind, and for one of these whose fields do not give a
  * call that can be run as an ordinary call (another sender, a Safe
  * delegatecall): the caller then treats the message as unread.
  */
-export function carriedCall(request: TypedDataRequest): CarriedCall | null {
+export function carriedCall(
+  request: TypedDataRequest,
+  delegation: ReadDelegation | null = null,
+): CarriedCall | null {
   const t = signedPart(request);
+  if (delegation?.grant.kind === "call") {
+    const { to, value, data } = delegation.grant;
+    const user = getAddress(t.signer);
+    return {
+      tx: { from: user, to, value, data, gas: null, gasPrice: null },
+      user,
+      verifier: delegation.manager,
+    };
+  }
   const signer = getAddress(t.signer);
   const verifier = asAddress(t.domain.verifyingContract);
   const m = t.message;

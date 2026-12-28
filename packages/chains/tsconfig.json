@@ -13,7 +13,8 @@
     "chains/*.json",
     "deployments/*.json",
     "reported/*.json",
-    "facilitators/*.json"
+    "facilitators/*.json",
+    "delegation/*.json"
   ],
   "references": [{ "path": "../core" }]
 }
