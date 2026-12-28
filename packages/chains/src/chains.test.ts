@@ -32,7 +32,10 @@ describe("chain registry", () => {
 
   it("names every EVM native asset slip44:60, the EVM derivation coin type (T1.11)", () => {
     for (const c of CHAINS.filter((x) => x.family === "evm")) {
-      expect(c.nativeAsset.id).toBe(`${c.id}/slip44:60`);
+      // Where the native balance is an ERC-20 (TB.12b), it goes by the ERC-20's name.
+      expect(c.nativeAsset).toEqual(
+        c.nativeErc20 ? c.usdc : { ...c.nativeAsset, id: `${c.id}/slip44:60` },
+      );
     }
   });
 
