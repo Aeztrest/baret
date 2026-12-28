@@ -127,7 +127,7 @@ export const findings = {
     emitter: "simulation",
     values: [],
     title: "This payment cannot go through",
-    body: "Baret tried the transfer this signature allows, and the token refused it. Whoever submits it will fail the same way.",
+    body: "Baret tried the payment this signature allows, and it was refused. Whoever submits it will fail the same way.",
     why: "A signed payment that cannot settle buys nothing. The token may block one of the accounts, the balance may be too low, or the signature may be expired or already used.",
     fix: "Do not sign. Check the payer's balance and the recipient, then ask for a new payment request.",
   },

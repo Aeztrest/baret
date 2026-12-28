@@ -20,6 +20,7 @@ import optimism from "../chains/optimism.json" with { type: "json" };
 import polygon from "../chains/polygon.json" with { type: "json" };
 import stellarPubnet from "../chains/stellar-pubnet.json" with { type: "json" };
 import stellarTestnet from "../chains/stellar-testnet.json" with { type: "json" };
+import metamaskDelegation from "../delegation/metamask.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
@@ -242,6 +243,36 @@ const facilitatorOf = new Map(X402_FACILITATORS.accounts.map((a) => [a.address, 
 export function x402Facilitator(chain: Caip2, account: string): string | null {
   if (getChain(chain)?.family !== X402_FACILITATORS.family) return null;
   return facilitatorOf.get(account.toLowerCase()) ?? null;
+}
+
+const evmAddress = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+const delegationFrameworkSchema = z
+  .object({
+    $comment: z.string(),
+    name: z.string().min(1),
+    version: z.string().min(1),
+    source: z.string().min(1),
+    checkedOnChain: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    chains: z.array(z.string()),
+    manager: evmAddress,
+    enforcers: z
+      .object({
+        erc20TransferAmount: evmAddress,
+        allowedCalldata: evmAddress,
+        redeemer: evmAddress,
+        timestamp: evmAddress,
+        exactExecution: evmAddress,
+        limitedCalls: evmAddress,
+      })
+      .strict(),
+  })
+  .strict();
+export type DelegationFramework = z.infer<typeof delegationFrameworkSchema>;
+const METAMASK_DELEGATION = delegationFrameworkSchema.parse(metamaskDelegation);
+
+/** The ERC-7710 framework whose signed delegations Baret can read on this chain, or null. */
+export function delegationFramework(chain: Caip2): DelegationFramework | null {
+  return METAMASK_DELEGATION.chains.includes(chain) ? METAMASK_DELEGATION : null;
 }
 
 /** The name of a chain variable: CHAIN_<envSlug>_<suffix> (docs/operations/environments.md §2). */
