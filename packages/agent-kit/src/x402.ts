@@ -8,6 +8,12 @@ import {
   type Verdict,
 } from "@baret/guard";
 import {
+  checkListing,
+  type FoundListing,
+  type ListingCheck,
+  ListingRejected,
+} from "./catalogue.js";
+import {
   type BindingDeps,
   checkOffer,
   checkReceipt,
@@ -44,7 +50,6 @@ export interface X402OfferLike {
 
 /** The family half of an x402 payment. */
 export interface X402Payer<Offer extends X402OfferLike> {
-  /** The entry of the 402's `accepts` this wallet can pay, or null. */
   /**
    * The entry of the 402's `accepts` this wallet can pay, or null. `upto` entries (a
    * ceiling the seller charges up to) only when `allow.upto`.
@@ -89,6 +94,20 @@ export class X402Error extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
     this.name = "X402Error";
+  }
+}
+
+/**
+ * The 402 is not what the catalogue listed (TB.24i): another payee, a higher price, a price
+ * far above the other sellers', or a listing that does not cover it. Nothing was signed.
+ */
+export class X402ListingError extends X402Error {
+  constructor(
+    public readonly problem: ListingRejected["problem"],
+    message: string,
+  ) {
+    super(message);
+    this.name = "X402ListingError";
   }
 }
 
@@ -174,6 +193,13 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    */
   allowUpfront?: boolean;
   /**
+   * The catalogue listing this service was chosen from, and the other results
+   * (`searchCatalogue`, `findListing`). A 402 with another payee, a higher price than
+   * listed, or a price far above the other sellers' is refused with X402ListingError
+   * before Baret is asked (TB.24i). Left out, nothing is compared.
+   */
+  found?: FoundListing;
+  /**
    * An owner approval already granted for this payment (TB.24g): its id. Baret clears a
    * payment above the owner's `approveAbove` only with it, and only for the terms the
    * owner saw, once.
@@ -239,6 +265,8 @@ export interface X402Result {
    * signed amount: the receipt is wrong, or the seller charged some other way.
    */
   overclaimed: string | null;
+  /** How the 402 compared with the catalogue listing given as `found`; null: none given. */
+  listing: ListingCheck | null;
   /** The seller's signed receipt as it sent it, to keep as proof; null when it sent none. */
   signedReceiptRaw: SignedReceiptRaw | null;
 }
@@ -289,6 +317,7 @@ export async function payX402<Offer extends X402OfferLike>(
       signedReceipt: null,
       settlement: null,
       overclaimed: null,
+      listing: null,
       signedReceiptRaw: null,
     };
   }
@@ -314,6 +343,22 @@ export async function payX402<Offer extends X402OfferLike>(
   const amount = BigInt(requirements.amount);
   if (options.maxAmount !== undefined && amount > options.maxAmount) {
     throw new X402Error(`the 402 asks ${amount}, over the ${options.maxAmount} this call allows`);
+  }
+
+  let listing: ListingCheck | null = null;
+  if (options.found) {
+    const allow = { upto: options.maxAmount !== undefined };
+    try {
+      listing = checkListing(
+        url,
+        requirements,
+        options.found,
+        (a) => wallet.x402.offer([a], allow)?.requirements ?? null,
+      );
+    } catch (e) {
+      if (e instanceof ListingRejected) throw new X402ListingError(e.problem, e.message);
+      throw e;
+    }
   }
 
   const now = (options.now ?? (() => Math.floor(Date.now() / 1000)))();
@@ -419,6 +464,7 @@ export async function payX402<Offer extends X402OfferLike>(
         ? await settledSoon(wallet.x402, offer, receipt.transaction, charged, options)
         : null,
     overclaimed,
+    listing,
     signedReceiptRaw: signedReceiptOf(settlement),
     signedReceipt: await checkReceipt(
       settlement,

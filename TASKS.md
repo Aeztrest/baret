@@ -1,6 +1,6 @@
 # Tasks
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 The single task list for the project. Every session reads "Now" and "Waiting on a decision" first (`CLAUDE.md`). Rules:
 
@@ -28,7 +28,7 @@ Rules: work in a worktree of your own (`git worktree add ../<name> -b <branch> o
 
 ## Waiting on a decision (owner)
 
-Decided on 2026-12-14: D4 (the domain is `usebaret.com`; the API is `api.usebaret.com`, live on staging since 2026-12-16); ADR-0025 accepted. Decided on 2026-12-09: D18 (Stellar Instaward 2 is delivered on the legacy `Baret-Stellar` repo, SOW scope only, by a separate session; the date is not a hard limit). Decided on 2026-12-08: D14 (chain waves as in `docs/STRATEGY.md` §5), D15 (Baret Attest is the main bet for Q1 2027, ADR first), D16 (Baret Bench is published); D17 (a second RPC provider) not now. Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D11 decided 2026-12-01: developers sign in with GitHub (ADR-0018), and with Google as well (ADR-0019). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
+Decided on 2026-12-28: D18 is withdrawn (the Instaward programme closed globally; no more work on `Baret-Stellar`, one multichain project here). Decided on 2026-12-14: D4 (the domain is `usebaret.com`; the API is `api.usebaret.com`, live on staging since 2026-12-16); ADR-0025 accepted. Decided on 2026-12-09: D18 (Stellar Instaward 2 is delivered on the legacy `Baret-Stellar` repo, SOW scope only, by a separate session; the date is not a hard limit). Decided on 2026-12-08: D14 (chain waves as in `docs/STRATEGY.md` §5), D15 (Baret Attest is the main bet for Q1 2027, ADR first), D16 (Baret Bench is published); D17 (a second RPC provider) not now. Decided on 2026-11-07: D1 (ADRs 0002, 0003, 0006, 0008 accepted), D2 (repo `Aeztrest/baret`, private), D3 (proprietary core + MIT SDKs), D9 (option b: Metropolis's detectors are ported into `chain-evm` first, as they are; the universal ones move into `packages/engine` with the Stellar adapter, T3.7), D6 decided 2026-11-29: one Render Postgres per environment, no Redis yet (ADR-0016). D11 decided 2026-12-01: developers sign in with GitHub (ADR-0018), and with Google as well (ADR-0019). D8 (no GitHub Pro: no branch protection on the private repo; the PR-only rule in `CLAUDE.md` plus green CI is the gate, and the owner allows Claude to merge its own PRs once CI is green — architecture decisions, deploys, contract deploys and spending still need the owner).
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
@@ -37,20 +37,6 @@ Decided on 2026-12-14: D4 (the domain is `usebaret.com`; the API is `api.usebare
 | D13 | Monthly checks of the paid plans (Builder $99, Growth $499, Scale $1,500+; `docs/PRODUCT.md` §4) | numbers per tier | open; owner, 2026-12-14: a plan must never cost Baret more than it earns. Measure the cost of one check per chain first (TP.27), then set each tier's checks with a margin; decide before the first paid customer; each becomes one row in `plans` (a migration) |
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | leaning Paddle (owner, 2026-12-14): the owner will not form a company before there is revenue, and Paddle sells as merchant of record. Not verified yet: whether Paddle accepts an individual seller based in Turkey and how it pays out; check before TP.10 |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
-
-## Stellar Instaward 2 (SOW sent 2026-11-05, sprint from 2026-11-10, 30 days)
-
-The second Stellar Türkiye Instaward. The SOW and the Customer Development Plan are kept by the owner (local folder `stellar-SOW2/`, gitignored: they hold personal details). Scope is **Stellar only**, on the legacy `Baret-Stellar` code (`@stellar-thorn/agent-guard`, the browser wallet, the hosted analysis server); out of scope: a contract audit, mainnet caps in the extension, new detectors, other chains. Checked 2026-12-09: the last commit on `Baret-Stellar` `main` is from 2026-10-16 and `@stellar-thorn/agent-guard` is still 0.1.0, so the code deliverables below are open; whether sessions were recorded is not known in this repo. Evidence is reviewed by the chapter lead per deliverable (links a non-technical reader can open). Decided 2026-12-09 (D18): the work is done in `Baret-Stellar` by a separate session, SOW scope only; that repo is frozen afterwards and Stellar is ported here in Phase 3. Tick the tasks below when that session reports them done.
-
-- [ ] **TS.1 Protocol 30** (Deliverable 1) — upgrade the Stellar SDK in the wallet extension, the showcase, the analysis server and the agent SDK so they read protocol 30 ledger headers; restore the two demo flows that broke on testnet on 2026-11-05. Evidence: release notes linking a test run on protocol 30.
-- [ ] **TS.2 Browser store submissions** (Deliverable 1) — submit the extension, labelled testnet, to the Chrome Web Store and Firefox AMO: privacy policy, permission justifications, listing assets, the Chrome developer registration. Evidence: listing links or submission confirmations. Note: ADR-0015 moved this repo's extension to Later; this commitment is for the legacy Stellar extension.
-- [ ] **TS.3 Docs site, install guide, analytics** (Deliverable 1) — the API documentation site, a one-page install guide, privacy-friendly analytics on the showcase. Evidence: docs URL, an analytics screenshot.
-- [ ] **TS.4 Hosted Stellar mainnet analysis** (Deliverable 2) — a second analysis server bound to Stellar mainnet on an always-on host, so `agent-guard` gets fail-closed pre-sign checks without self-hosting; a public `/health`. Evidence: the `/health` URL, a screen recording of an agent getting a mainnet verdict.
-- [ ] **TS.5 Persistent keys and per-key counts** (Deliverable 2) — developer API keys and per-key request counts in persistent storage (they reset on every restart in the legacy server); one key per pilot developer. This repo already has both (TP.3, TP.4) but no Stellar adapter yet (Phase 3). Evidence: a screenshot of per-key usage.
-- [ ] **TS.6 `agent-guard` 0.2.0** (Deliverable 2) — protocol 30 ready, pointing at the mainnet endpoint, on npm. Evidence: the npm page with version and date.
-- [ ] **TS.7 Ten recorded sessions** (Deliverable 3, owner) — 5 developers and 5 end users (the first recorded 2026-11-05), with consent and English subtitles, a one-page note each; developer sessions ask H1, H3, H7, H8 and end with a timed integration from the README (H2).
-- [ ] **TS.8 Two pilot integrations** (Deliverable 3) — at least 2 developers running a Baret check or an on-chain cap in their own project, each with a commit or transaction to link; follow-up after a week of use.
-- [ ] **TS.9 Read-out and final report** (Deliverable 3) — pilot read-out (which hypotheses held), 30-day usage report (per-key counts, site analytics, npm), the final Instaward report with every claim linked.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
 
@@ -132,7 +118,7 @@ Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.
 4. Platform: T2.7 (MCP part) → TB.11 → TB.15a → TB.15c → TB.14 with T3.7 → TB.16 (API half) → TP.27 → TP.23 → TP.8b → TP.6 → TP.19a → T1.14 → T1.13 → T2.6 → T2.8a → T2.13
 5. Families: T3.1, T3.1b, T3.1c → T3.3 → TN.12 → T4.1 → T4.2 → T4.3 → T5.1 → T5.2 → T5.3
 
-Left out on purpose, because they need the owner, money, a lawyer or a decision first: T0.x, T2.5, TB.24g-2 and TB.24g-2c (copy review), T3.2a, D-rows above, TP.10, TP.11, TP.13, TP.14, TP.16, TP.20 (npm publish), TP.25, TB.13, Phase 6, the extension and its wallet side (T2.2, T2.3, T3.4, T4.4), T4.5, and TS.x (its own session, D18).
+Left out on purpose, because they need the owner, money, a lawyer or a decision first: T0.x, T2.5, TB.24g-2 and TB.24g-2c (copy review), T3.2a, D-rows above, TP.10, TP.11, TP.13, TP.14, TP.16, TP.20 (npm publish), TP.25, TB.13, Phase 6, the extension and its wallet side (T2.2, T2.3, T3.4, T4.4), T4.5.
 
 **Asks between the sessions**
 
@@ -256,7 +242,8 @@ The plan behind these tasks, the pillars and the chain waves are in `docs/STRATE
 - [x] **TB.24h-1 Offer choice follow-ups** (from TB.24h) — CLI `--asset` and `--allow-upfront`; the asset preference from the owner's policy (`core.x402.allowedAssets`) when the key has a bound policy; the `auth-capture` scheme where refunds matter.
   → 2026-12-27: `baret x402 --asset <CAIP-19>` (repeatable, in order of preference) and `--allow-upfront`. The rest: TB.24h-2.
 - [ ] **TB.24h-2 Offer choice from the policy** (from TB.24h-1) — the asset preference from the bound policy's `core.x402.allowedAssets` (needs a way for a key to read its policy); the `auth-capture` scheme where refunds matter.
-- [ ] **TB.24i Discovery hygiene** (from TB.24) — before paying a service found in a catalogue (Bazaar), compare its price with others for the same resource kind and flag outliers (the reported ≥$1,000-a-call honeypots), and a service whose catalogue `payTo` differs from its 402.
+- [x] **TB.24i Discovery hygiene** (from TB.24) — before paying a service found in a catalogue (Bazaar), compare its price with others for the same resource kind and flag outliers (the reported ≥$1,000-a-call honeypots), and a service whose catalogue `payTo` differs from its 402.
+  → 2026-12-28: `payX402({ found })` and `baret x402 --found <words>`: a 402 with another payee or a higher price than its catalogue listing, or over 10 times the median of at least 3 other sellers, is refused before Baret is asked (`X402ListingError`). `searchCatalogue` reads Coinbase's Bazaar (about 61,000 resources that day) or any catalogue with the same answer. 8 tests; a live search found a listed service and its peers, no live payment.
 - [x] **TB.24j The paid request's redirects** (from TB.24) — do not carry the payment header across a cross-origin redirect; follow same-origin redirects only.
   → done 2026-12-16: the paid request is sent with `redirect: "manual"`; same-site redirects are followed with the payment (303 as GET), at most three; a redirect to another site is not followed and its answer is returned (the payment still counts: it may have settled). A 402 reached through a redirect to another site is refused before anything is signed (every check would name the site asked, not the one paid). 4 tests.
 
@@ -470,3 +457,28 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 ## Done
 
 (Phase blocks move here when complete.)
+
+### Stellar Instaward 2 (SOW sent 2026-11-05, sprint from 2026-11-10, 30 days)
+
+**Closed 2026-12-28 (owner): the Instaward programme closed globally, so none of the open deliverables below will be done.** Baret is one multichain project, this repository; the legacy `Baret-Stellar` repo gets no more work, and Stellar goes on here in Phase 3. The text below is kept as it was.
+
+The second Stellar Türkiye Instaward. The SOW and the Customer Development Plan are kept by the owner (local folder `stellar-SOW2/`, gitignored: they hold personal details). Scope is **Stellar only**, on the legacy `Baret-Stellar` code (`@stellar-thorn/agent-guard`, the browser wallet, the hosted analysis server); out of scope: a contract audit, mainnet caps in the extension, new detectors, other chains. Checked 2026-12-09: the last commit on `Baret-Stellar` `main` is from 2026-10-16 and `@stellar-thorn/agent-guard` is still 0.1.0, so the code deliverables below are open; whether sessions were recorded is not known in this repo. Evidence is reviewed by the chapter lead per deliverable (links a non-technical reader can open). Decided 2026-12-09 (D18): the work is done in `Baret-Stellar` by a separate session, SOW scope only; that repo is frozen afterwards and Stellar is ported here in Phase 3. Tick the tasks below when that session reports them done.
+
+- [x] **TS.1 Protocol 30** (Deliverable 1) — upgrade the Stellar SDK in the wallet extension, the showcase, the analysis server and the agent SDK so they read protocol 30 ledger headers; restore the two demo flows that broke on testnet on 2026-11-05. Evidence: release notes linking a test run on protocol 30.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.2 Browser store submissions** (Deliverable 1) — submit the extension, labelled testnet, to the Chrome Web Store and Firefox AMO: privacy policy, permission justifications, listing assets, the Chrome developer registration. Evidence: listing links or submission confirmations. Note: ADR-0015 moved this repo's extension to Later; this commitment is for the legacy Stellar extension.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.3 Docs site, install guide, analytics** (Deliverable 1) — the API documentation site, a one-page install guide, privacy-friendly analytics on the showcase. Evidence: docs URL, an analytics screenshot.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.4 Hosted Stellar mainnet analysis** (Deliverable 2) — a second analysis server bound to Stellar mainnet on an always-on host, so `agent-guard` gets fail-closed pre-sign checks without self-hosting; a public `/health`. Evidence: the `/health` URL, a screen recording of an agent getting a mainnet verdict.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.5 Persistent keys and per-key counts** (Deliverable 2) — developer API keys and per-key request counts in persistent storage (they reset on every restart in the legacy server); one key per pilot developer. This repo already has both (TP.3, TP.4) but no Stellar adapter yet (Phase 3). Evidence: a screenshot of per-key usage.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.6 `agent-guard` 0.2.0** (Deliverable 2) — protocol 30 ready, pointing at the mainnet endpoint, on npm. Evidence: the npm page with version and date.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.7 Ten recorded sessions** (Deliverable 3, owner) — 5 developers and 5 end users (the first recorded 2026-11-05), with consent and English subtitles, a one-page note each; developer sessions ask H1, H3, H7, H8 and end with a timed integration from the README (H2).
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.8 Two pilot integrations** (Deliverable 3) — at least 2 developers running a Baret check or an on-chain cap in their own project, each with a commit or transaction to link; follow-up after a week of use.
+  → 2026-12-28: dropped, not done (the programme closed).
+- [x] **TS.9 Read-out and final report** (Deliverable 3) — pilot read-out (which hypotheses held), 30-day usage report (per-key counts, site analytics, npm), the final Instaward report with every claim linked.
+  → 2026-12-28: dropped, not done (the programme closed).

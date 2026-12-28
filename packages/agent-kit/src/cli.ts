@@ -15,6 +15,7 @@ import {
   type Verdict,
 } from "@baret/guard";
 import { onlyThisApproval } from "./approval.js";
+import { DEFAULT_CATALOGUE, type FoundListing, findListing, searchCatalogue } from "./catalogue.js";
 import { FAMILIES, UsageError, wholeNumber } from "./families.js";
 import { defaultLedgerPath, type LedgerRecord, SpendLedger } from "./ledger.js";
 import {
@@ -23,7 +24,7 @@ import {
   ReviewerVetoError,
   VerdictRefusedError,
 } from "./wallet.js";
-import { payX402, X402ApprovalError, X402Error } from "./x402.js";
+import { payX402, X402ApprovalError, X402Error, X402ListingError } from "./x402.js";
 
 const EXIT = { cleared: 0, refused: 1, error: 2 } as const;
 const DEFAULT_API = "https://api.usebaret.com";
@@ -38,7 +39,7 @@ Commands:
   baret pay <payment>                             pay through the agent's spend limit
   baret x402 <url> [--max <base units>] [--payment-id <id>]
                  [--asset <CAIP-19>]... [--allow-upfront]
-                 [--wait-approval] [--approval <id>]
+                 [--found <words>] [--wait-approval] [--approval <id>]
                                                   pay an HTTP 402 (x402 v1 or v2) when
                                                   Baret clears it; to retry a payment,
                                                   give the paymentId it printed; above
@@ -47,7 +48,11 @@ Commands:
                                                   --approval pays one you approved later;
                                                   --asset: the assets it may pay in, most
                                                   preferred first; --allow-upfront: also
-                                                  sellers that settle before they serve
+                                                  sellers that settle before they serve;
+                                                  --found: the service was found in the
+                                                  catalogue with these words; refuse it if
+                                                  its payee or price is not the listed one,
+                                                  or far above the other results
   baret receipts                                  what came back for past x402 payments:
                                                   settlement and the seller's receipt
   baret approve-permit2 --token <addr> --amount <base units>
@@ -73,6 +78,8 @@ Settings (environment or .env):
   BARET_STELLAR_WALLET   Stellar: the smart wallet (C…) the key is a limited signer of
   BARET_SPEND_LEDGER     the file x402 payments are counted in for the hourly and daily
                          caps (default ~/.baret/spend.json)
+  BARET_X402_CATALOGUE   the catalogue --found searches; it sees the words
+                         (default ${DEFAULT_CATALOGUE})
 
 Exit codes: 0 cleared (and, for submit, pay and x402, done); 1 not cleared, nothing
 signed; 2 any other error.`;
@@ -132,6 +139,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
       "payment-id": { type: "string" },
       "wait-approval": { type: "boolean" },
       approval: { type: "string" },
+      found: { type: "string" },
       asset: { type: "string", multiple: true },
       "allow-upfront": { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -193,6 +201,18 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
             throw new UsageError(`--asset must be a CAIP-19 id on ${chain.id}`);
           }
         }
+        let found: FoundListing | null = null;
+        if (values.found !== undefined) {
+          const results = await searchCatalogue(values.found, {
+            ...(env.BARET_X402_CATALOGUE ? { catalogue: env.BARET_X402_CATALOGUE } : {}),
+          }).catch((err: unknown) => {
+            throw new X402Error(`the catalogue could not be read: ${String(err)}`);
+          });
+          found = findListing(sub, results);
+          if (!found) {
+            throw new X402ListingError("not-listed", `${sub} is not in the catalogue's results`);
+          }
+        }
         const ledger = new SpendLedger(defaultLedgerPath(env));
         const now = Math.floor(Date.now() / 1000);
         const history = await ledger.history(wallet.account, now);
@@ -211,6 +231,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           ...(values["payment-id"] ? { paymentId: values["payment-id"] } : {}),
           ...(values.approval ? { approval: values.approval } : {}),
           ...(values.asset ? { assets: values.asset } : {}),
+          ...(found ? { found } : {}),
           ...(values["allow-upfront"] ? { allowUpfront: true } : {}),
           ...(values["wait-approval"]
             ? {
@@ -259,6 +280,7 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
           signedReceipt: result.signedReceipt,
           settlement: result.settlement,
           overclaimed: result.overclaimed,
+          listing: result.listing,
           decision: result.verdict?.decision ?? null,
         });
         return result.response.ok ? EXIT.cleared : EXIT.error;
@@ -277,6 +299,10 @@ export async function main(argv: string[], env: NodeJS.ProcessEnv = process.env)
     }
     if (err instanceof X402ApprovalError) {
       out({ refused: "owner", outcome: err.outcome, approval: err.approvalId });
+      return EXIT.refused;
+    }
+    if (err instanceof X402ListingError) {
+      out({ refused: "listing", problem: err.problem, reason: err.message });
       return EXIT.refused;
     }
     if (err instanceof X402Error || err instanceof UsageError) {
