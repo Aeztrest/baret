@@ -1,6 +1,7 @@
 import {
   type ApprovalView,
   type Caip2,
+  GuardUnreachableError,
   type PaymentContext,
   type PaymentRequirements,
   type SpendRecord,
@@ -191,8 +192,12 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * The assets (CAIP-19) this call may pay in, most preferred first (TB.24h). Left out, the
    * seller's first payable asset. Among entries in the chosen asset the wallet pays the
    * cheapest, `exact` before `upto`; it never compares prices across assets.
+   * `"policy"`: the assets of the policy the owner bound to the API key, in its order
+   * (TB.24h-2); with none bound, as left out.
    */
-  assets?: readonly string[];
+  assets?: readonly string[] | "policy";
+  /** Reads that policy. Default: `guard` when it can, else a client for `baretUrl`. */
+  policyReader?: Pick<TransactionGuard, "keyPolicy">;
   /**
    * Pay a seller whose entry settles before it serves (`extra.paymentFlow: "upfront"`):
    * a failed request is then already paid for. Default false: such entries are skipped.
@@ -342,7 +347,8 @@ export async function payX402<Offer extends X402OfferLike>(
     // A 402 that names another site's resource is asking to be paid for something else.
     throw new X402Error(`the 402 is for ${resourceUrl}, not for ${new URL(url).origin}`);
   }
-  const offer = chooseOffer(wallet, required.accepts, options);
+  const assets = options.assets === "policy" ? await policyAssets(options) : options.assets;
+  const offer = chooseOffer(wallet, required.accepts, { ...options, assets });
   if (!offer)
     throw new X402Error(`the 402 offers no payment this wallet can make on ${wallet.chain}`);
   const { requirements } = offer;
@@ -540,6 +546,36 @@ function approverOf(options: X402Options<X402OfferLike>): Approver {
 }
 
 /**
+ * The assets the owner's policy lets this key pay in; undefined when the key has no policy
+ * of its own (none bound, or not a managed key). Unreadable is an error: Baret would then
+ * not clear the payment either.
+ */
+async function policyAssets(
+  options: X402Options<X402OfferLike>,
+): Promise<readonly string[] | undefined> {
+  const guard = options.guard as Partial<TransactionGuard> | undefined;
+  const reader =
+    options.policyReader ??
+    (guard?.keyPolicy ? (guard as TransactionGuard) : undefined) ??
+    (options.baretUrl
+      ? new TransactionGuard({
+          baseUrl: options.baretUrl,
+          ...(options.baretApiKey ? { apiKey: options.baretApiKey } : {}),
+        })
+      : undefined);
+  if (!reader) throw new X402Error('`assets: "policy"` needs `baretUrl`');
+  try {
+    return (await reader.keyPolicy(options.wallet.chain)).allowedAssets ?? undefined;
+  } catch (err) {
+    if (!(err instanceof GuardUnreachableError)) throw err;
+    const code = (err.body as { error?: { code?: unknown } } | null)?.error?.code;
+    // 404: an API from before this route. The policy itself is still enforced on the check.
+    if (code === "managed_key_required" || err.status === 404) return undefined;
+    throw err;
+  }
+}
+
+/**
  * Opens an approval request and waits until the owner decides: the request's id when
  * they approve, X402ApprovalError otherwise. A read that fails is tried again until the
  * wait is over: the approval is only read, never assumed.
@@ -623,7 +659,9 @@ async function paidFetch(doFetch: typeof fetch, url: string, init: RequestInit):
 function chooseOffer<Offer extends X402OfferLike>(
   wallet: X402Wallet<Offer>,
   accepts: readonly unknown[],
-  options: Pick<X402Options<Offer>, "maxAmount" | "assets" | "allowUpfront">,
+  options: Pick<X402Options<Offer>, "maxAmount" | "allowUpfront"> & {
+    assets?: readonly string[] | undefined;
+  },
 ): Offer | null {
   const allow = { upto: options.maxAmount !== undefined };
   const payable = accepts

@@ -618,6 +618,26 @@ describe("the owner's policy bound to a managed key (TB.3c)", () => {
   const post = (a: FastifyInstance, key: string) =>
     a.inject({ method: "POST", url: "/v1/analyze", payload: body, headers: { "x-api-key": key } });
 
+  it("tells the key which assets it may pay in, and nothing else (TB.24h-2)", async () => {
+    const read = (a: FastifyInstance, key: string, chain = MONAD.id) =>
+      a.inject({ url: `/v1/key/policy?chain=${chain}`, headers: { "x-api-key": key } });
+    const { a, strict } = await bound("strict");
+    expect((await read(a, MANAGED)).json()).toEqual({
+      chain: MONAD.id,
+      bound: true,
+      allowedAssets: strict.core.x402.allowedAssets,
+    });
+    expect((await read(a, MANAGED, "monad")).statusCode).toBe(400);
+    expect((await read(a, "k1")).json().error.code).toBe("managed_key_required");
+    const none = await bound(null);
+    expect((await read(none.a, MANAGED)).json()).toMatchObject({
+      bound: false,
+      allowedAssets: null,
+    });
+    const broken = await bound({ version: 1 });
+    expect((await read(broken.a, MANAGED)).statusCode).toBe(503);
+  });
+
   it("judges a request with the key's policy, not the template it sends", async () => {
     const { a, policies, strict } = await bound("strict");
     const res = await post(a, MANAGED);

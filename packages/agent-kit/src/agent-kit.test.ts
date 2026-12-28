@@ -1040,6 +1040,31 @@ describe("payX402: which entry it pays (TB.24h)", () => {
     expect(r?.asset.toLowerCase()).toBe(usdt.toLowerCase());
   });
 
+  it("pays in the asset the owner's policy names (TB.24h-2)", async () => {
+    const both = [entry("300"), entry("400", USDT)];
+    const reader = (allowedAssets: string[] | null) => ({
+      assets: "policy",
+      policyReader: {
+        keyPolicy: async () => ({ chain: CHAIN, bound: allowedAssets !== null, allowedAssets }),
+      },
+    });
+    expect((await paid(both, reader([`${CHAIN}/erc20:${USDT}`])))?.amount).toBe("400");
+    expect((await paid(both, reader(null)))?.amount).toBe("300");
+    await expect(paid(both, reader([]))).rejects.toBeInstanceOf(X402Error);
+    const failing = (code: string) => ({
+      assets: "policy",
+      policyReader: {
+        keyPolicy: async () => {
+          throw new GuardUnreachableError("no", 400, { body: { error: { code } } });
+        },
+      },
+    });
+    expect((await paid(both, failing("managed_key_required")))?.amount).toBe("300");
+    await expect(paid(both, failing("store_unavailable"))).rejects.toBeInstanceOf(
+      GuardUnreachableError,
+    );
+  });
+
   it("refuses when the seller takes none of the caller's assets", async () => {
     await expect(
       paid([entry("300")], { assets: [`${CHAIN}/erc20:${USDT}`] }),
@@ -1421,6 +1446,9 @@ describe("baret x402: owner approval (TB.24g-1)", () => {
       const u = String(url);
       if (u === "https://baret.test/v1/approvals") {
         return Response.json({ error: { code: "approval_unavailable" } }, { status: 503 });
+      }
+      if (u.startsWith("https://baret.test/v1/key/policy?")) {
+        return Response.json({ chain: CHAIN, bound: false, allowedAssets: null });
       }
       if (u === "https://baret.test/v1/analyze") {
         const body = JSON.parse(String(init?.body));

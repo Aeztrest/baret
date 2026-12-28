@@ -382,6 +382,21 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/v1/key/policy": {
+        get: {
+          tags: ["Account"],
+          operationId: "keyPolicy",
+          summary:
+            "The assets the calling key may pay x402 in, from the policy its owner bound on this chain: `{ chain, bound, allowedAssets }` (`allowedAssets` null: no policy bound)",
+          parameters: [{ ...q("chain", "CAIP-2 chain id", { type: "string" }), required: true }],
+          responses: {
+            "200": { description: "The assets" },
+            ...common,
+            "400": err("managed_key_required or invalid_request"),
+            "503": err("store_unavailable"),
+          },
+        },
+      },
       "/v1/approvals": {
         post: {
           tags: ["Checks"],
