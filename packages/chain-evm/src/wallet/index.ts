@@ -1,4 +1,4 @@
-import { getChain } from "@baret/chains";
+import { getChain, x402Facilitator } from "@baret/chains";
 import type { Caip2, Caip19, PaymentRequirements } from "@baret/core";
 import {
   type Address,
@@ -69,6 +69,8 @@ export interface EvmChainClient {
 
 export interface EvmReceipt {
   status: "success" | "reverted";
+  /** Who sent the transaction. */
+  from?: Address;
   logs: { address: Address; topics: readonly Hex[]; data: Hex }[];
 }
 
@@ -109,6 +111,7 @@ export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
         const r = await client.getTransactionReceipt({ hash });
         return {
           status: r.status,
+          from: r.from,
           logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })),
         };
       } catch (err) {
@@ -124,10 +127,20 @@ export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
 // settled the payment only if that transaction moved the asset from the payer to `payTo`.
 
 /** What the chain says about a seller's settlement transaction. */
+/**
+ * The account that sent the settlement, and the x402 facilitator it is known as
+ * (`packages/chains/facilitators`, TB.24d-2); null: on no list. That is not a fault: a
+ * seller may settle its own payments.
+ */
+export interface SettledBy {
+  account: string;
+  facilitator: string | null;
+}
+
 export type SettlementCheck =
-  | { status: "confirmed"; amount: string }
+  | { status: "confirmed"; amount: string; settledBy?: SettledBy }
   | { status: "pending" }
-  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "mismatch"; reason: string; amount?: string; settledBy?: SettledBy }
   | { status: "unavailable"; reason: string };
 
 /** The EIP-3009 upto proxy's `Settled`: token, payer and payee indexed; nonce, amount, refund. */
@@ -157,6 +170,24 @@ export async function evmSettlement(
     return { status: "unavailable", reason: (err as Error).message.slice(0, 200) };
   }
   if (!r) return { status: "pending" };
+  const by = r.from
+    ? {
+        settledBy: {
+          account: r.from,
+          facilitator: x402Facilitator(requirements.network, r.from),
+        },
+      }
+    : {};
+  return { ...judged(r, token, payer, requirements, charged), ...by };
+}
+
+function judged(
+  r: EvmReceipt,
+  token: string,
+  payer: Address,
+  requirements: PaymentRequirements,
+  charged: string | undefined,
+): Extract<SettlementCheck, { status: "confirmed" | "mismatch" }> {
   if (r.status !== "success") return { status: "mismatch", reason: "the transaction reverted" };
   const topicOf = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
   let paid = 0n;
