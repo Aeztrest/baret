@@ -1,22 +1,20 @@
 import { approve as copy } from "@baret/content";
 import type { ApprovalView } from "@baret/core";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
-import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
 import { LoaderCircle } from "lucide-react";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { assetAmount, chainName } from "../account/amount.js";
 import { decideApproval, takeLinkToken, viewApproval } from "../account/api.js";
+import { PageHero } from "../shared/PageHero.js";
+import { Hold } from "../site/Hold.js";
 
 /**
  * /approve (TB.24g-2b): opened from the approval e-mail. Shows the exact terms the agent
  * asked to pay and takes one decision. The token stays in the fragment and then in memory
  * only. Opening the page decides nothing (a mail scanner that follows links approves
- * nothing): only a click does.
+ * nothing): only holding the button down does, or a second press after a question (site/Hold).
  */
-const BUTTON =
-  "border border-[color:var(--fg)] px-4 py-2 font-mono text-sm text-[color:var(--fg)] disabled:opacity-60";
-
 const fill = (text: string, values: Record<string, string>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => values[k] ?? m);
 
@@ -45,7 +43,7 @@ function Terms({ approval }: { approval: ApprovalView }): JSX.Element {
       <p className={`${T.lead} text-[color:var(--fg)]`}>
         {fill(copy.ask, { amount, asset, site })}
       </p>
-      <dl className="grid gap-2 border border-[color:var(--rule)] p-5 md:grid-cols-[auto_1fr]">
+      <dl className="panel grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)]">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className={T.label}>{label}</dt>
@@ -93,52 +91,54 @@ export function Component(): JSX.Element {
   };
 
   return (
-    <Section id="approve">
-      <div className="grid max-w-3xl gap-6">
-        <h1 id={titleIdOf("approve")} className={`${T.h2} text-[color:var(--fg)]`}>
-          {copy.title}
-        </h1>
-        {state.kind === "loading" ? (
-          <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
-            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-            {copy.loading}
-          </p>
-        ) : state.kind === "pending" ? (
-          <>
-            <Terms approval={state.approval} />
-            <p className={T.body}>{copy.note}</p>
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                className={`${BUTTON} border-[color:var(--accent)]`}
-                disabled={busy}
-                onClick={() => decide("approve")}
-              >
-                {copy.approve}
-              </button>
-              <button
-                type="button"
-                className={BUTTON}
-                disabled={busy}
-                onClick={() => decide("reject")}
-              >
-                {copy.reject}
-              </button>
-            </div>
-          </>
-        ) : state.kind === "done" ? (
-          <p className={T.lead} role="status">
-            {copy.outcome[state.outcome]}
-          </p>
-        ) : (
-          <p className={T.body} role="alert">
-            {copy.error}
-          </p>
-        )}
-        <div>
-          <LinkButton href={copy.action.href} label={copy.action.label} />
+    <PageHero
+      id="approve"
+      title={copy.title}
+      after={
+        <div className="grid max-w-3xl grid-cols-1 gap-6 [overflow-wrap:anywhere]">
+          {state.kind === "loading" ? (
+            <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
+              <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+              {copy.loading}
+            </p>
+          ) : state.kind === "pending" ? (
+            <>
+              <Terms approval={state.approval} />
+              <p className={T.body}>{copy.note}</p>
+              <div className="flex flex-wrap gap-3">
+                <Hold
+                  tone="approve"
+                  label={copy.approve}
+                  done={copy.sending}
+                  yes={copy.confirm}
+                  no={copy.back}
+                  busy={busy}
+                  onConfirm={() => void decide("approve")}
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy}
+                  onClick={() => decide("reject")}
+                >
+                  {copy.reject}
+                </button>
+              </div>
+            </>
+          ) : state.kind === "done" ? (
+            <p className={T.lead} role="status">
+              {copy.outcome[state.outcome]}
+            </p>
+          ) : (
+            <p className={T.body} role="alert">
+              {copy.error}
+            </p>
+          )}
+          <div>
+            <LinkButton href={copy.action.href} label={copy.action.label} />
+          </div>
         </div>
-      </div>
-    </Section>
+      }
+    />
   );
 }

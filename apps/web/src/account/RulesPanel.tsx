@@ -172,7 +172,7 @@ function RulesForm({
             <button
               key={name}
               type="button"
-              className="flex flex-col border border-[color:var(--control-edge)] p-4 text-left hover:border-[color:var(--fg)]"
+              className="flex flex-col rounded-[14px] border border-[color:var(--control-edge)] p-4 text-left hover:border-[color:var(--fg)]"
               onClick={() => start(name)}
             >
               <span className="block font-semibold">{copy.templates[name].name}</span>

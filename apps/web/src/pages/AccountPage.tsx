@@ -23,6 +23,9 @@ import {
 } from "../account/api.js";
 import { RulesPanel } from "../account/RulesPanel.js";
 import { UsagePanel } from "../account/UsagePanel.js";
+import { HexField } from "../site/HexField.js";
+import { Hold } from "../site/Hold.js";
+import { Segments } from "../site/Segments.js";
 
 /**
  * /account (TP.9, ADR-0018): sign in with GitHub, create, list and revoke your own API keys,
@@ -31,6 +34,8 @@ import { UsagePanel } from "../account/UsagePanel.js";
  */
 const CARD = "panel";
 const BUTTON = "btn";
+const VIEWS = ["keys", "usage", "rules", "approvals"] as const;
+type View = (typeof VIEWS)[number];
 
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
@@ -77,7 +82,7 @@ function ProviderButtons({ providers }: { providers: readonly Provider[] }): JSX
               }}
               aria-busy={busy || undefined}
               aria-disabled={waiting || undefined}
-              className={`${BUTTON} ${waiting ? "pointer-events-none opacity-60" : ""}`}
+              className={`btn btn-door ${waiting ? "pointer-events-none opacity-60" : ""}`}
             >
               {busy ? <Spinner /> : null}
               {busy ? copy.signedOut.opening[p] : copy.signedOut.actions[p]}
@@ -122,16 +127,14 @@ function SignInNotice(): JSX.Element | null {
 }
 
 function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX.Element {
-  const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const revoke = async () => {
     setBusy(true);
     if (await revokeKey(k.id)) onRevoked();
     setBusy(false);
-    setConfirming(false);
   };
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 border-t border-[color:var(--rule)] py-4">
+    <li className="panel flex flex-wrap items-center justify-between gap-3">
       <div className="grid gap-1">
         <p className="font-semibold">
           {k.label} <code className="ml-2 text-sm font-normal">{k.prefix}…</code>
@@ -143,19 +146,16 @@ function KeyRow({ k, onRevoked }: { k: AccountKey; onRevoked: () => void }): JSX
             : fill(copy.keys.created, { date: day(k.createdAt) })}
         </p>
       </div>
-      {k.revokedAt ? null : confirming ? (
-        <div className="flex gap-2">
-          <button type="button" className={BUTTON} disabled={busy} onClick={revoke}>
-            {copy.keys.confirm}
-          </button>
-          <button type="button" className={BUTTON} onClick={() => setConfirming(false)}>
-            {copy.keys.cancel}
-          </button>
-        </div>
-      ) : (
-        <button type="button" className={BUTTON} onClick={() => setConfirming(true)}>
-          {copy.keys.revoke}
-        </button>
+      {k.revokedAt ? null : (
+        <Hold
+          tone="danger"
+          label={copy.keys.revoke}
+          done={copy.keys.revoking}
+          yes={copy.keys.confirm}
+          no={copy.keys.cancel}
+          busy={busy}
+          onConfirm={() => void revoke()}
+        />
       )}
     </li>
   );
@@ -274,29 +274,19 @@ function SignedIn({
 
   const [pickedId, setPickedId] = useState<string | null>(null);
   const liveKeys = keys.filter((k) => !k.revokedAt);
-  const sections = [
-    { id: "keys", label: copy.tabs.keys },
-    { id: "usage", label: copy.tabs.usage },
-    { id: "rules", label: copy.tabs.rules },
-    { id: "approvals", label: copy.tabs.approvals },
-  ];
+  const [view, setView] = useState<View>("keys");
 
   return (
-    <div className="docs !py-0">
-      <nav className="docs-nav" aria-label={copy.tabs.label}>
-        <div>
-          <ul>
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a href={`#${s.id}`}>{s.label}</a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </nav>
-
-      <div className="docs-body">
-        <section id="keys" aria-labelledby="keys-title">
+    <div className="grid gap-8">
+      <Segments
+        label={copy.tabs.label}
+        items={VIEWS.map((v) => ({ value: v, label: copy.tabs[v] }))}
+        value={view}
+        onChange={setView}
+      />
+      {/* Every view stays mounted, so an unsaved rule survives a look at another view. */}
+      <div className="views">
+        <section id="keys" hidden={view !== "keys"} aria-labelledby="keys-title">
           <h2 id="keys-title" className={T.h3Large}>
             {copy.keys.title}
           </h2>
@@ -323,7 +313,7 @@ function SignedIn({
             </div>
           ) : null}
           {keys.length === 0 ? <p className={`${T.body} mb-5`}>{copy.keys.empty}</p> : null}
-          <ul className="mb-6">
+          <ul className="mb-4 grid gap-3">
             {keys.map((k) => (
               <KeyRow key={k.id} k={k} onRevoked={reload} />
             ))}
@@ -368,7 +358,7 @@ function SignedIn({
           </form>
         </section>
 
-        <section id="usage" aria-labelledby="usage-title">
+        <section id="usage" hidden={view !== "usage"} aria-labelledby="usage-title">
           <h2 id="usage-title" className={T.h3Large}>
             {copy.usage.title}
           </h2>
@@ -380,7 +370,7 @@ function SignedIn({
           />
         </section>
 
-        <section id="rules" aria-labelledby="rules-title">
+        <section id="rules" hidden={view !== "rules"} aria-labelledby="rules-title">
           <h2 id="rules-title" className={T.h3Large}>
             {copy.tabs.rules}
           </h2>
@@ -393,7 +383,7 @@ function SignedIn({
           />
         </section>
 
-        <section id="approvals" aria-label={copy.tabs.approvals}>
+        <section id="approvals" hidden={view !== "approvals"} aria-label={copy.tabs.approvals}>
           <ApprovalEmail current={account.approvalEmail} reload={reload} />
         </section>
       </div>
@@ -454,37 +444,16 @@ export function Component(): JSX.Element {
     return () => current.current?.abort();
   }, [reload]);
 
-  return (
-    <section className="wrap page-hero" aria-labelledby="account-title">
-      <div>
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <h1 id="account-title" className={T.h1Page}>
-            {copy.title}
-          </h1>
-          {state?.kind === "signedIn" ? (
-            <div className="flex flex-wrap items-center gap-4">
-              <p className={T.small}>{fill(copy.signedIn, { name: state.account.account.name })}</p>
-              <button
-                type="button"
-                className={BUTTON}
-                onClick={async () => {
-                  await signOut();
-                  reload();
-                }}
-              >
-                {copy.signOut}
-              </button>
-            </div>
-          ) : null}
-        </div>
+  // Everything but the dashboard itself: signing in, or why that is not possible.
+  const door =
+    state?.kind === "signedIn" ? null : (
+      <>
         <SignInNotice />
         {state === null ? (
           <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
             <Spinner />
             {copy.loading}
           </p>
-        ) : state.kind === "signedIn" ? (
-          <SignedIn state={state} reload={reload} />
         ) : state.kind === "signedOut" ? (
           <div className="grid max-w-[60ch] gap-6">
             <p className={T.lead}>{copy.signedOut.body}</p>
@@ -508,7 +477,50 @@ export function Component(): JSX.Element {
           </p>
         )}
         <p className={`${T.small} mt-10`}>{copy.notice}</p>
-      </div>
-    </section>
+      </>
+    );
+
+  return (
+    <>
+      <section
+        className="night page-top account-top"
+        data-door={state?.kind === "signedIn" ? undefined : ""}
+        aria-labelledby="account-title"
+      >
+        <HexField clear="start" />
+        <div className="wrap page-hero">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <h1 id="account-title" className={T.h1Page}>
+              {copy.title}
+            </h1>
+            {state?.kind === "signedIn" ? (
+              <div className="flex flex-wrap items-center gap-4">
+                <p className={T.small}>
+                  {fill(copy.signedIn, { name: state.account.account.name })}
+                </p>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  onClick={async () => {
+                    await signOut();
+                    reload();
+                  }}
+                >
+                  {copy.signOut}
+                </button>
+              </div>
+            ) : null}
+          </div>
+          {state?.kind === "signedIn" ? null : <div className="mt-6">{door}</div>}
+        </div>
+      </section>
+      {state?.kind === "signedIn" ? (
+        <div className="wrap py-10">
+          <SignInNotice />
+          <SignedIn state={state} reload={reload} />
+          <p className={`${T.small} mt-10`}>{copy.notice}</p>
+        </div>
+      ) : null}
+    </>
   );
 }

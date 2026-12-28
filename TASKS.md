@@ -133,7 +133,8 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
   → done 2026-12-27 (branch `feat/web-redesign`, local only: the owner does not want the redesign merged yet): `docs/architecture/frontend.md` "Header".
 - [~] **TF.14 Page design, second round** (owner, 2026-12-27: did not like the first pages; asked for the A-Identity direction) — nothing goes to `main` until the owner approves.
   → 2026-12-27 (branch `feat/web-redesign`, local only): the landing rebuilt around a helmet; the owner did not like the first screen or its drawing.
-  → 2026-12-28 (same branch): the helmet is gone. New first screen (one question, a board whose payee turns into a thief), React Bits components across the site (ADR-0028), the inner pages open and close on the same dark ground. Left: the owner's view, then the dashboard and `/docs`, which still open the old way.
+  → 2026-12-28 (same branch): the helmet is gone. New first screen (one question, a board whose payee turns into a thief), React Bits components across the site (ADR-0028), the inner pages open and close on the same dark ground. The owner approved the first screen and had it pushed.
+  → 2026-12-28 (same branch, local): the rest in the same language: the home sections, `/docs`, the dashboard, `/approve`, `/account/confirm-email`, the legal pages, `/benchmark`, the agent pages, the footer. Left: the owner's view of these.
 - [x] **TF.15 Remove the staged demo sites** (owner, 2026-12-27) — the six sites, `/showcase`, their copy and pictures.
   → done 2026-12-27 (same branch): ADR-0027; `packages/demo-evm` keeps the scenarios and `verify`, without the wallet connection.
 - [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).

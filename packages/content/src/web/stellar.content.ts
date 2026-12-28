@@ -61,6 +61,7 @@ export const stellar = {
       "The wallet could not be read. Stellar RPC did not answer; nothing below is shown until it does.",
     retry: "Read again",
     labels: {
+      leftShare: "Share of the daily limit that is left, in percent",
       wallet: "Smart wallet",
       agent: "Agent key",
       merchant: "Allowed receiver",

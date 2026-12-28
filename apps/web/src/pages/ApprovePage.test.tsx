@@ -38,18 +38,21 @@ beforeEach(() => window.history.replaceState({}, "", `/approve#${TOKEN}`));
 afterEach(() => vi.unstubAllGlobals());
 
 describe("/approve", () => {
-  it("shows the terms, takes the token out of the address, and approves only on a click", async () => {
+  it("shows the terms, takes the token out of the address, and approves only after a second yes", async () => {
     const calls = api({ view: { body: view("pending") }, decide: { body: view("approved") } });
     render(
       <MemoryRouter>
         <ApprovePage />
       </MemoryRouter>,
     );
-    await screen.findByText(copy.approve);
+    const hold = await screen.findByRole("button", { name: new RegExp(copy.approve) });
     expect(window.location.hash).toBe("");
     expect(screen.getByText("shop.example")).toBeTruthy();
     expect(calls.map((c) => c.path)).toEqual(["view"]);
-    fireEvent.click(screen.getByText(copy.approve));
+    // One press decides nothing: it asks.
+    fireEvent.click(hold);
+    expect(calls).toHaveLength(1);
+    fireEvent.click(await screen.findByText(copy.confirm));
     await screen.findByText(copy.outcome.approved);
     expect(calls[1]).toEqual({ path: "decide", body: { token: TOKEN, decision: "approve" } });
   });

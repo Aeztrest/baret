@@ -23,6 +23,7 @@ import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
 import { ANALYZE_URL } from "../site/api.js";
 import { Card } from "../site/Card.js";
+import { LeftGauge } from "../site/LeftGauge.js";
 
 /**
  * /near, the NEAR agent demo panel (TASKS.md TN.9). The claim, the two lines of
@@ -151,42 +152,51 @@ function VaultPanel(): JSX.Element {
           </div>
         ) : null}
         {typeof state === "object" ? (
-          <dl>
-            <Row label={copy.labels.account}>
-              <AccountLink id={ACCOUNTS.vault} />
-            </Row>
-            <Row label={copy.labels.owner}>
-              <AccountLink id={state.owner} />
-            </Row>
-            <Row label={copy.labels.agent}>
-              <span className="grid gap-1">
-                {state.agents.map((a) => (
-                  <AccountLink key={a} id={a} />
-                ))}
-              </span>
-            </Row>
-            <Row label={copy.labels.receivers}>
-              <span className="grid gap-1">
-                {state.receivers.map((r) => (
-                  <AccountLink key={r} id={r} />
-                ))}
-              </span>
-            </Row>
+          <div className="live">
             {native ? (
-              <>
-                <Row label={copy.labels.perTransfer}>{amount(native.perTransfer)}</Row>
-                <Row label={copy.labels.perDay}>{amount(native.perDay)}</Row>
-              </>
+              <LeftGauge
+                left={native.perDay - state.spentToday}
+                of={native.perDay}
+                label={copy.labels.leftShare}
+              />
             ) : null}
-            <Row label={copy.labels.spent}>{amount(state.spentToday)}</Row>
-            <Row label={copy.labels.next}>{amount(state.nextTransferMax)}</Row>
-            <Row label={copy.labels.balance}>{amount(state.balance)}</Row>
-            <Row label={copy.labels.version}>{state.version ?? "0.1.0"}</Row>
-            <Row label={copy.labels.keys}>
-              {state.accessKeys === 0 ? copy.locked : `${state.accessKeys}. ${copy.unlocked}`}
-            </Row>
-            <Row label={copy.labels.block}>{state.block.toLocaleString("en-US")}</Row>
-          </dl>
+            <dl>
+              <Row label={copy.labels.account}>
+                <AccountLink id={ACCOUNTS.vault} />
+              </Row>
+              <Row label={copy.labels.owner}>
+                <AccountLink id={state.owner} />
+              </Row>
+              <Row label={copy.labels.agent}>
+                <span className="grid gap-1">
+                  {state.agents.map((a) => (
+                    <AccountLink key={a} id={a} />
+                  ))}
+                </span>
+              </Row>
+              <Row label={copy.labels.receivers}>
+                <span className="grid gap-1">
+                  {state.receivers.map((r) => (
+                    <AccountLink key={r} id={r} />
+                  ))}
+                </span>
+              </Row>
+              {native ? (
+                <>
+                  <Row label={copy.labels.perTransfer}>{amount(native.perTransfer)}</Row>
+                  <Row label={copy.labels.perDay}>{amount(native.perDay)}</Row>
+                </>
+              ) : null}
+              <Row label={copy.labels.spent}>{amount(state.spentToday)}</Row>
+              <Row label={copy.labels.next}>{amount(state.nextTransferMax)}</Row>
+              <Row label={copy.labels.balance}>{amount(state.balance)}</Row>
+              <Row label={copy.labels.version}>{state.version ?? "0.1.0"}</Row>
+              <Row label={copy.labels.keys}>
+                {state.accessKeys === 0 ? copy.locked : `${state.accessKeys}. ${copy.unlocked}`}
+              </Row>
+              <Row label={copy.labels.block}>{state.block.toLocaleString("en-US")}</Row>
+            </dl>
+          </div>
         ) : null}
       </div>
     </Section>

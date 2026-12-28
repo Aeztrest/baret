@@ -8,6 +8,7 @@ import { report, reportDate } from "../benchmark/report.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
 import { chainName } from "../site/chains.js";
+import { Segments } from "../site/Segments.js";
 import { TextLink } from "../site/TextLink.js";
 
 /** /benchmark (TB.15b, TF.7): the daily run in full, the wrong answers included. */
@@ -64,16 +65,12 @@ function Cases(): JSX.Element {
         {c.title}
       </h2>
       <div className="filters">
-        <label className="field w-48">
-          {c.show}
-          <select value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
-            {FILTERS.map((f) => (
-              <option key={f} value={f}>
-                {c.filters[f]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Segments
+          label={c.show}
+          items={FILTERS.map((f) => ({ value: f, label: c.filters[f] }))}
+          value={filter}
+          onChange={setFilter}
+        />
         <label className="field w-48">
           {c.chain}
           <select value={chain} onChange={(e) => setChain(e.target.value)}>

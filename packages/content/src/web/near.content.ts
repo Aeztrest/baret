@@ -58,6 +58,7 @@ export const near = {
       "The vault could not be read. NEAR testnet RPC did not answer; nothing below is shown until it does.",
     retry: "Read again",
     labels: {
+      leftShare: "Share of the daily limit that is left, in percent",
       account: "Vault",
       owner: "Owner",
       agent: "Agent",

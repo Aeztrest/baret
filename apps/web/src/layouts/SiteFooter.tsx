@@ -14,7 +14,7 @@ import { ROW } from "./nav.js";
  */
 export function SiteFooter(): JSX.Element {
   return (
-    <footer className="border-t border-[color:var(--rule-strong)]">
+    <footer className="night border-t border-[color:var(--rule)]">
       <div
         className={`mx-auto grid w-full grid-cols-2 gap-x-4 gap-y-8 py-10 sm:grid-cols-[1.4fr_1fr_1fr_1fr] sm:gap-8 sm:py-12 ${ROW}`}
       >

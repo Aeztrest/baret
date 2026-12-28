@@ -3,14 +3,16 @@ import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import type { JSX } from "react";
 import { MatrixBars } from "../benchmark/MatrixBars.js";
-import { report, reportDate } from "../benchmark/report.js";
+import { report, reportDate, totalOf } from "../benchmark/report.js";
 import { PaymentCheck } from "../check/PaymentCheck.js";
 import { sampleAnswer, sampleRequest, sampleTs } from "../docs/samples.js";
 import { Attacks } from "../landing/Attacks.js";
 import { Hero } from "../landing/Hero.js";
-import { LimitDay } from "../landing/LimitDay.js";
+import { LimitTank } from "../landing/LimitTank.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
+import { Card } from "../site/Card.js";
 import { CodeTabs } from "../site/CodeTabs.js";
+import { Count } from "../site/Count.js";
 import { MAINNETS } from "../site/chains.js";
 import { TextLink } from "../site/TextLink.js";
 
@@ -28,20 +30,12 @@ export function Component(): JSX.Element {
       <Attacks />
 
       <section className="band band-ink" data-band="dark" aria-labelledby="integrate-title">
-        <div className="wrap split">
-          <div>
+        <div className="wrap">
+          <div className="section-head">
             <h2 id="integrate-title" className={T.h2}>
               {integrate.title}
             </h2>
             <p className="band-lead">{integrate.body}</p>
-            <dl className="points">
-              {integrate.points.map((p) => (
-                <div key={p.title}>
-                  <dt>{p.title}</dt>
-                  <dd>{p.body}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
           <CodeTabs
             label={integrate.tabs.label}
@@ -52,6 +46,14 @@ export function Component(): JSX.Element {
               { id: "answer", label: integrate.tabs.answer, code: sampleAnswer },
             ]}
           />
+          <dl className="points">
+            {integrate.points.map((p) => (
+              <div key={p.title}>
+                <dt>{p.title}</dt>
+                <dd>{p.body}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
         <div className="wrap chains">
           <h3>{chains.title}</h3>
@@ -72,7 +74,7 @@ export function Component(): JSX.Element {
             </h2>
             <p>{limits.body}</p>
           </div>
-          <LimitDay />
+          <LimitTank />
           <dl className="states">
             {limits.rows.map((r) => (
               <div key={r.family}>
@@ -92,24 +94,29 @@ export function Component(): JSX.Element {
           </h2>
           <p className={T.lead}>{fill(proof.body, { total: String(report.total) })}</p>
         </div>
-        <MatrixBars />
-        <div className="proof-foot">
-          <p>
-            {report.matrix.harmful.safe === 0
-              ? proof.noneMissed
-              : fill(proof.missed, { count: String(report.matrix.harmful.safe) })}{" "}
-            {fill(proof.date, { date: reportDate })}.
+        <div className="proof">
+          <p className="proof-big">
+            <strong>
+              <Count to={report.matrix.harmful.safe} />
+            </strong>
+            {fill(proof.missedOf, { count: String(totalOf(report.matrix.harmful)) })}
           </p>
+          <MatrixBars />
+        </div>
+        <div className="proof-foot">
+          <p>{fill(proof.date, { date: reportDate })}</p>
           <TextLink href={proof.action.href} label={proof.action.label} />
         </div>
       </section>
 
-      <section className="wrap price-line" aria-labelledby="price-title">
-        <h2 id="price-title" className={T.h3Large}>
-          {pricing.title}
-        </h2>
-        <p className={T.body}>{pricing.body}</p>
-        <TextLink href={pricing.action.href} label={pricing.action.label} />
+      <section className="wrap" aria-labelledby="price-title">
+        <Card className="price-line">
+          <h2 id="price-title" className={T.h3Large}>
+            {pricing.title}
+          </h2>
+          <p className={T.body}>{pricing.body}</p>
+          <TextLink href={pricing.action.href} label={pricing.action.label} />
+        </Card>
       </section>
 
       <ClosingBand

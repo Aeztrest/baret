@@ -18,10 +18,10 @@ export function PageHero({
 }: {
   id?: string;
   title: string;
-  body: string;
+  body?: string;
   /** The action row: one primary LinkButton at most. */
   actions?: ReactNode;
-  /** Small print under the actions. */
+  /** Small print or a panel under the actions. */
   after?: ReactNode;
   picture?: ReactNode;
   below?: ReactNode;
@@ -35,7 +35,7 @@ export function PageHero({
             <h1 id={titleIdOf(id)} className={T.h1Page}>
               {title}
             </h1>
-            <p className={`${T.lead} mt-5 max-w-[56ch]`}>{body}</p>
+            {body ? <p className={`${T.lead} mt-5 max-w-[56ch]`}>{body}</p> : null}
             {actions ? <div className="actions mt-8">{actions}</div> : null}
             {after ? <div className="mt-6">{after}</div> : null}
           </div>

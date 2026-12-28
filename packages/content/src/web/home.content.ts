@@ -168,11 +168,11 @@ export const home = {
     title: "If the agent skips the check, the chain still says no",
     body: "An API can be ignored. A spending limit on chain cannot. You own the wallet or the vault, the agent holds a key that can only pay inside your limits.",
     demo: {
-      title: "A day with a 2 USDC limit",
       note: "An example day, with the limits of Baret's demo wallet on Stellar: 0.5 USDC a payment, 2 USDC a day.",
+      pay: "Agent pays {amount} USDC",
+      again: "Start a new day",
       paid: "Paid",
       refused: "Refused by the contract",
-      notPaid: "Not paid",
       total: "{spent} of {cap} USDC spent",
     },
     columns: { family: "Chains", how: "Where the limit lives", state: "State" },
@@ -198,11 +198,11 @@ export const home = {
   proof: {
     title: "Tested on transactions with known answers",
     body: "Every day the live API judges the same {total} transactions. The cases, the labels and the misses are public.",
+    /** Beside the count of harmful transactions that were called Safe. */
+    missedOf: "of {count} harmful transactions were called Safe",
     harmful: "{count} harmful",
     benign: "{count} ordinary",
     bars: { safe: "Safe", caution: "Caution", blocked: "Blocked" },
-    missed: "{count} harmful transactions were called Safe.",
-    noneMissed: "No harmful transaction was called Safe.",
     action: { label: "See every case", href: "/benchmark" },
     date: "Run of {date}",
   },

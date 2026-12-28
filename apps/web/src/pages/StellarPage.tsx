@@ -20,6 +20,7 @@ import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
 import { ANALYZE_URL } from "../site/api.js";
 import { Card } from "../site/Card.js";
+import { LeftGauge } from "../site/LeftGauge.js";
 
 /**
  * /stellar, the Stellar agent demo panel (TASKS.md T3.5). The claim, the two lines of
@@ -159,32 +160,37 @@ function WalletPanel(): JSX.Element {
           </div>
         ) : null}
         {typeof state === "object" ? (
-          <dl>
-            <Row label={copy.labels.wallet}>
-              <AddressLink id={ACCOUNTS.wallet} />
-            </Row>
-            <Row label={copy.labels.agent}>
-              <AddressLink id={a?.signer ?? ACCOUNTS.agent} />
-            </Row>
-            <Row label={copy.labels.merchant}>
-              <AddressLink id={ACCOUNTS.merchant} />
-            </Row>
-            <Row label={copy.labels.policy}>
-              <AddressLink id={ACCOUNTS.policy} />
-            </Row>
+          <div className="live">
             {a ? (
-              <>
-                <Row label={copy.labels.perPayment}>{usdc(a.capPerTx)}</Row>
-                <Row label={copy.labels.perDay}>{usdc(a.capPerDay)}</Row>
-                <Row label={copy.labels.left}>{usdc(a.availableToday)}</Row>
-                <Row label={copy.labels.until}>
-                  {new Date(a.expiresAt * 1000).toISOString().replace(".000Z", "Z")}
-                </Row>
-              </>
+              <LeftGauge left={a.availableToday} of={a.capPerDay} label={copy.labels.leftShare} />
             ) : null}
-            <Row label={copy.labels.balance}>{usdc(state.balance)}</Row>
-            <Row label={copy.labels.ledger}>{state.ledger.toLocaleString("en-US")}</Row>
-          </dl>
+            <dl>
+              <Row label={copy.labels.wallet}>
+                <AddressLink id={ACCOUNTS.wallet} />
+              </Row>
+              <Row label={copy.labels.agent}>
+                <AddressLink id={a?.signer ?? ACCOUNTS.agent} />
+              </Row>
+              <Row label={copy.labels.merchant}>
+                <AddressLink id={ACCOUNTS.merchant} />
+              </Row>
+              <Row label={copy.labels.policy}>
+                <AddressLink id={ACCOUNTS.policy} />
+              </Row>
+              {a ? (
+                <>
+                  <Row label={copy.labels.perPayment}>{usdc(a.capPerTx)}</Row>
+                  <Row label={copy.labels.perDay}>{usdc(a.capPerDay)}</Row>
+                  <Row label={copy.labels.left}>{usdc(a.availableToday)}</Row>
+                  <Row label={copy.labels.until}>
+                    {new Date(a.expiresAt * 1000).toISOString().replace(".000Z", "Z")}
+                  </Row>
+                </>
+              ) : null}
+              <Row label={copy.labels.balance}>{usdc(state.balance)}</Row>
+              <Row label={copy.labels.ledger}>{state.ledger.toLocaleString("en-US")}</Row>
+            </dl>
+          </div>
         ) : null}
       </div>
     </Section>

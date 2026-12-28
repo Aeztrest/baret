@@ -1,10 +1,10 @@
 import { account } from "@baret/content";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
-import { Section, titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
 import { LoaderCircle } from "lucide-react";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { confirmApprovalEmail, takeLinkToken } from "../account/api.js";
+import { PageHero } from "../shared/PageHero.js";
 
 /**
  * /account/confirm-email (TB.24g-2b): opened from the confirmation e-mail. The token is in
@@ -30,25 +30,26 @@ export function Component(): JSX.Element {
   }, []);
 
   return (
-    <Section id="confirm-email">
-      <div className="grid max-w-3xl gap-6">
-        <h1 id={titleIdOf("confirm-email")} className={`${T.h2} text-[color:var(--fg)]`}>
-          {copy.title}
-        </h1>
-        {state === null ? (
-          <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
-            <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
-            {copy.working}
-          </p>
-        ) : (
-          <p className={T.lead} role={typeof state === "object" ? "status" : "alert"}>
-            {typeof state === "object" ? copy.done.replace("{email}", state.email) : copy[state]}
-          </p>
-        )}
-        <div>
-          <LinkButton href={copy.action.href} label={copy.action.label} />
+    <PageHero
+      id="confirm-email"
+      title={copy.title}
+      after={
+        <div className="grid grid-cols-1 gap-6">
+          {state === null ? (
+            <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
+              <LoaderCircle aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+              {copy.working}
+            </p>
+          ) : (
+            <p className={T.lead} role={typeof state === "object" ? "status" : "alert"}>
+              {typeof state === "object" ? copy.done.replace("{email}", state.email) : copy[state]}
+            </p>
+          )}
+          <div>
+            <LinkButton href={copy.action.href} label={copy.action.label} />
+          </div>
         </div>
-      </div>
-    </Section>
+      }
+    />
   );
 }

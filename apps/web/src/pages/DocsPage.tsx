@@ -6,6 +6,7 @@ import { fill } from "@baret/web-ui/lib/util";
 import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { sampleAnswer, sampleRequest, sampleThreatsRequest, sampleTs } from "../docs/samples.js";
 import { useProvideStops } from "../layouts/barStops.js";
+import { PageHero } from "../shared/PageHero.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { CHAINS } from "../site/chains.js";
 
@@ -59,7 +60,7 @@ function Part({
 }): JSX.Element {
   return (
     <section id={id} aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} className={T.h3Large}>
+      <h2 id={`${id}-title`} className={T.h2}>
         {title}
       </h2>
       {body ? <p className={`${T.body} max-w-[68ch]`}>{body}</p> : null}
@@ -117,12 +118,9 @@ function Codes(): JSX.Element {
           {fill(c.count, { shown: String(shown.length), total: String(CODES.length) })}
         </p>
       </div>
-      <ul className="mt-4">
+      <ul className="codes">
         {shown.map(({ code, title }) => (
-          <li
-            key={code}
-            className="grid gap-x-8 border-t border-[color:var(--rule)] py-3 md:grid-cols-2"
-          >
+          <li key={code} className="grid gap-x-8 py-3 md:grid-cols-2">
             <code className="text-sm [overflow-wrap:anywhere]">{code}</code>
             <span className="text-[color:var(--fg-muted)]">{title}</span>
           </li>
@@ -138,13 +136,13 @@ export function Component(): JSX.Element {
   useProvideStops(SECTIONS, docs.nav, current, row);
   const { quickstart: q, agent, answer, chains, keys, routes, errors, threats } = docs;
   return (
-    <div className="wrap">
-      <header className="page-hero !pb-0">
-        <h1 className={`${T.h1Page} max-w-[18ch]`}>{docs.title}</h1>
-        <p className={`${T.lead} mt-5 max-w-[60ch]`}>{docs.body}</p>
-        <p className={`${T.small} mt-4 max-w-[60ch]`}>{docs.notice}</p>
-      </header>
-      <div className="docs">
+    <>
+      <PageHero
+        title={docs.title}
+        body={docs.body}
+        after={<p className={T.small}>{docs.notice}</p>}
+      />
+      <div className="wrap docs">
         <nav ref={row} className="docs-nav" aria-label={docs.nav}>
           <div>
             <ul>
@@ -188,9 +186,7 @@ export function Component(): JSX.Element {
 
           <Part id="answer" title={answer.title} body={answer.body}>
             <Defs items={named(answer.fields)} code />
-            <p className="mt-6 max-w-[60ch] border-l-4 border-[color:var(--blocked)] pl-4 font-semibold">
-              {answer.rule}
-            </p>
+            <p className="docs-rule">{answer.rule}</p>
           </Part>
 
           <Part id="chains" title={chains.title} body={chains.body}>
@@ -268,6 +264,6 @@ export function Component(): JSX.Element {
           <Codes />
         </div>
       </div>
-    </div>
+    </>
   );
 }

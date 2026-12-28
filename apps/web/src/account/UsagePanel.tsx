@@ -2,10 +2,12 @@ import { account } from "@baret/content";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import { type JSX, useEffect, useState } from "react";
+import ActivityRibbon from "../reactbits/ActivityRibbon.js";
+import SloshGauge from "../reactbits/SloshGauge.js";
 import { chainName } from "./amount.js";
 import { type AccountKey, type KeyUsage, keyUsage } from "./api.js";
 
-/** One key's checks: this month against the plan, a bar per day, and a table per chain. */
+/** One key's checks: this month against the plan, a line over the days, and a table per chain. */
 const copy = account.usage;
 const DAYS = 30;
 /** The Free plan's monthly limit (packages/store PLANS); other plans show no remainder. */
@@ -45,41 +47,55 @@ export function UsagePanel({ k }: { k: AccountKey }): JSX.Element | null {
     );
   }
   const days = daily(usage.usage, Date.now());
-  const max = Math.max(...days.map((d) => d.checks), 1);
   const byChain = new Map<string, number>();
   for (const u of usage.usage) byChain.set(u.chain, (byChain.get(u.chain) ?? 0) + u.checks);
   const chains = [...byChain].sort((a, b) => b[1] - a[1]);
 
   return (
-    <div className="grid gap-6">
-      <div>
-        <p className={T.label}>{copy.month}</p>
-        <p className={`${T.stat} mt-1`}>{number.format(usage.usedThisMonth)}</p>
-        <p className={`${T.small} mt-2`}>
-          {k.plan === "free"
-            ? `${fill(copy.left, {
-                left: number.format(Math.max(FREE_LIMIT - usage.usedThisMonth, 0)),
-                limit: number.format(FREE_LIMIT),
-              })}. `
-            : ""}
-          {fill(copy.resets, { date: usage.resetsAt.slice(0, 10) })}.
-        </p>
+    <div className="grid grid-cols-1 gap-6">
+      <div className="usage-top panel">
+        {k.plan === "free" ? (
+          <SloshGauge
+            value={Math.min(100, (usage.usedThisMonth / FREE_LIMIT) * 100)}
+            interactive={false}
+            ariaLabel={copy.gauge}
+            liquidColor="#ff5a0f"
+            glassColor="#1a1b1f"
+            width={120}
+            height={160}
+            radius={20}
+            ticks={4}
+          />
+        ) : null}
+        <div>
+          <p className={T.label}>{copy.month}</p>
+          <p className={`${T.stat} mt-1`}>{number.format(usage.usedThisMonth)}</p>
+          <p className={`${T.small} mt-2`}>
+            {k.plan === "free"
+              ? `${fill(copy.left, {
+                  left: number.format(Math.max(FREE_LIMIT - usage.usedThisMonth, 0)),
+                  limit: number.format(FREE_LIMIT),
+                })}. `
+              : ""}
+            {fill(copy.resets, { date: usage.resetsAt.slice(0, 10) })}.
+          </p>
+        </div>
       </div>
       {chains.length === 0 ? (
         <p className={T.body}>{copy.none}</p>
       ) : (
         <>
-          <ul className="usage" aria-label={copy.title}>
-            {days.map((d) => {
-              const text = fill(copy.day, { date: d.day, checks: number.format(d.checks) });
-              return (
-                <li key={d.day} title={text}>
-                  <span style={{ height: `${(d.checks / max) * 100}%` }} />
-                  <span className="sr-only">{text}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <ActivityRibbon
+            data={days.map((d) => ({ label: d.day, value: d.checks }))}
+            label={copy.title}
+            unit={copy.unit}
+            defaultIndex={DAYS - 1}
+            formatValue={(v) => number.format(v)}
+            color="#ff5a0f"
+            showDelta={false}
+            width={1180}
+            className="ribbon"
+          />
           <table className="ruled !mb-0">
             <caption className="sr-only">{copy.byChain}</caption>
             <thead>
