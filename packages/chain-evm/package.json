@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     "./engine": "./src/engine/index.ts",
-    "./wallet": "./src/wallet/index.ts"
+    "./wallet": "./src/wallet/index.ts",
+    "./offer-receipt": "./src/offer-receipt.ts"
   },
   "scripts": {
     "typecheck": "tsc -b",

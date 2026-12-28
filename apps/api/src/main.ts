@@ -39,6 +39,7 @@ import type { AccountStore } from "./auth.js";
 import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
+import { offerChecker } from "./offer-check.js";
 import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
@@ -178,6 +179,7 @@ const engine = createEngine({
   adapters,
   chains: config.chains.map((c) => c.chain).filter((c) => c.family in adapters),
   verdictTtlSeconds: config.verdictTtlSeconds,
+  checkOffer: offerChecker(),
 });
 
 const app = await buildApp({

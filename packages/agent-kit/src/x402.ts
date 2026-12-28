@@ -364,15 +364,16 @@ export async function payX402<Offer extends X402OfferLike>(
   const now = (options.now ?? (() => Math.floor(Date.now() / 1000)))();
   const binding: BindingDeps = { fetch: doFetch, ...options.binding };
   let signedOffer: OfferCheck;
+  let offerAsSent: Awaited<ReturnType<typeof checkOffer>>["signed"];
   try {
-    signedOffer = await checkOffer(
+    ({ check: signedOffer, signed: offerAsSent } = await checkOffer(
       required.extensions,
       offer.accept as unknown as Record<string, unknown>,
       wallet.chain,
       url,
       now,
       binding,
-    );
+    ));
   } catch (e) {
     if (e instanceof OfferRejected) throw new X402Error(e.message);
     throw e;
@@ -388,6 +389,8 @@ export async function payX402<Offer extends X402OfferLike>(
       origin,
       requirements,
       ...auth.payment,
+      // Baret checks the offer itself: this side's word on it would prove nothing.
+      ...(offerAsSent ? { signedOffer: offerAsSent } : {}),
       ...(options.history ? { spendHistory: [...options.history] } : {}),
       ...(previousPayees?.length ? { previousPayees: previousPayees.slice(-100) } : {}),
       ...(options.approval !== undefined ? { approval: options.approval } : {}),
