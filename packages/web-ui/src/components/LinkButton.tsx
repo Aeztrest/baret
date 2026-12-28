@@ -3,7 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { Link } from "react-router";
 import { cx } from "../lib/util.js";
 
-/** A link that looks like a button: flat, square, sentence case. One primary per view. */
+/** A link that looks like a button: flat, sentence case. One primary per view. */
 
 type Variant = "primary" | "ghost" | "ghostInverse" | "ink" | "inkGhost";
 type Icon = "none" | "arrow-right" | "arrow-down" | "arrow-up-right";
@@ -30,10 +30,10 @@ const SIZE: Record<Size, string> = { sm: "h-9 px-3", md: "h-11 px-4", lg: "h-12 
 const HIT: Record<Size, string> = { sm: "min-h-11 items-center", md: "", lg: "" };
 
 const OUTER =
-  "group inline-flex focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]";
+  "group inline-flex rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]";
 
 const INNER =
-  "relative inline-flex items-center justify-center gap-2 text-base font-semibold transition-colors duration-150 ease-out";
+  "relative inline-flex items-center justify-center gap-2 rounded-[12px] text-base font-semibold transition-colors duration-150 ease-out";
 
 function IconGlyph({ icon }: { icon: Icon }): JSX.Element | null {
   const props = { className: "size-4", strokeWidth: 2, "aria-hidden": true } as const;

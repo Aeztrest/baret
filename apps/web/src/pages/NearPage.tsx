@@ -21,7 +21,7 @@ import { T } from "@baret/web-ui/lib/type";
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
-import { ANALYZE_URL } from "../sites/kit/live.js";
+import { ANALYZE_URL } from "../site/api.js";
 
 /**
  * /near, the NEAR agent demo panel (TASKS.md TN.9). The claim, the two lines of

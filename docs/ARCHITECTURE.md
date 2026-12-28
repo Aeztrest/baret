@@ -42,7 +42,7 @@ For agents, a second line of defence lives **on chain**: a spend limit the agent
 ```
 ┌───────────────────────────── Surfaces ─────────────────────────────────────┐
 │ apps/extension  multichain browser wallet (MV3)                            │
-│ apps/web        landing, docs, pricing, benchmark, dashboard, live demos   │
+│ apps/web        landing, docs, pricing, benchmark, dashboard, agent pages  │
 │ apps/api        Fastify HTTP API + MCP (the engine as a service)           │
 │ SDK consumers   @baret/guard (dApps, wallets) · @baret/agent-kit (agents)  │
 └────────────────────────────────────────────────────────────────────────────┘

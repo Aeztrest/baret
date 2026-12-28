@@ -66,7 +66,7 @@ These have no shadcn equivalent, or the equivalent would fight the identity.
 
 Every generated component is edited before it ships. Three rules:
 
-1. **No radius.** `--radius` is 0 and stays 0.
+1. **No radius.** `--radius` is 0 and stays 0. The web app rounds its own buttons and panels in `apps/web/src/site/site.css` (`docs/architecture/frontend.md` §3a).
 2. **No shadow.** Depth comes from the ground colours and the rule lines.
 3. **shadcn's `--accent` is not our accent.** In shadcn's palette `--accent` is the subtle hover surface behind a menu item. Ours is International Orange. Mapping one to the other would paint every hover state orange and destroy the 90/8/2 ratio the brand depends on, so shadcn's `--accent` maps to `--ground-deep` and only `--primary` gets the orange.
 

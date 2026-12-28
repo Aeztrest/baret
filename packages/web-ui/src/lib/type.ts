@@ -10,12 +10,12 @@
 const HEAD = "font-display font-semibold text-balance";
 
 export const T = {
-  /** The landing's title. 40 to 68 px. */
-  h1: `${HEAD} text-[clamp(2.5rem,1.6rem+3.6vw,4.25rem)] leading-[1] tracking-[-0.035em]`,
+  /** The landing's title. 44 to 84 px. */
+  h1: `${HEAD} text-[clamp(2.75rem,1.5rem+4.4vw,5.25rem)] leading-[0.98] tracking-[-0.04em]`,
   /** An inner page's title. 36 to 56 px. */
   h1Page: `${HEAD} text-[clamp(2.25rem,1.6rem+2.6vw,3.5rem)] leading-[1.02] tracking-[-0.03em]`,
-  /** Section titles. 28 to 42 px. */
-  h2: `${HEAD} text-[clamp(1.75rem,1.3rem+1.8vw,2.625rem)] leading-[1.08] tracking-[-0.025em]`,
+  /** Section titles. 32 to 52 px. */
+  h2: `${HEAD} text-[clamp(2rem,1.4rem+2.2vw,3.25rem)] leading-[1.04] tracking-[-0.025em]`,
   /** Card and row titles. 20 px. */
   h3: `${HEAD} text-xl leading-[1.25] tracking-[-0.015em]`,
   h3Large: `${HEAD} text-2xl leading-[1.2] tracking-[-0.02em]`,

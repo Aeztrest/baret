@@ -17,8 +17,5 @@
 - [Docs](/docs): first request, the answer, chains, routes, errors and finding codes
 - [Pricing](/pricing): the Free plan and the planned plans
 - [Benchmark](/benchmark): every test case with the right answer and Baret's answer
-- [Live demos](/showcase): agents with an on-chain limit, and six staged sites
-
-## Notes
-
-- The staged sites (/scrybe, /novaswap, /pixeldrop, /orbityield, /claimhub, /launchpad) imitate products on purpose and carry noindex. They are not real services.
+- [Stellar agent](/stellar): an agent that pays from a wallet with an on-chain limit
+- [NEAR agent](/near): an agent that asks a vault to pay

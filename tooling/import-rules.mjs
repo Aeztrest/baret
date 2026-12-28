@@ -69,7 +69,6 @@ const RULES = {
     "core",
     "wallet-core",
     "routes",
-    "demo-evm",
     "demo-near",
     "demo-stellar",
   ],

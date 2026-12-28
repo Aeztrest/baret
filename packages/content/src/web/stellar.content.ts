@@ -213,7 +213,7 @@ export const stellar = {
     body: "The limit contract, the wallet tooling and the steps to rehearse it all on Stellar testnet are in the repository.",
     actions: {
       primary: { label: "Open the repository", href: "https://github.com/Aeztrest/baret" },
-      secondary: { label: "See the live demos", href: "/showcase" },
+      secondary: { label: "See the NEAR agent", href: "/near" },
     },
   },
 } as const;

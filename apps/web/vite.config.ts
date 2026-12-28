@@ -85,7 +85,6 @@ export default defineConfig({
         handler(level, log);
       },
       output: {
-        // The six demo sites are heavy and rarely visited together.
         codeSplitting: {
           groups: [{ name: "react", test: /node_modules[\\/](react|react-dom|react-router)[\\/]/ }],
         },

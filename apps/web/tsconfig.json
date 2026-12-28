@@ -27,9 +27,6 @@
       "path": "../../packages/chains"
     },
     {
-      "path": "../../packages/demo-evm"
-    },
-    {
       "path": "../../packages/demo-near"
     },
     {

@@ -1,7 +1,7 @@
 import { common, home } from "@baret/content";
 import { Tag } from "@baret/ui/primitives/Tag";
 import { LandingMotion } from "@baret/web-ui/components/LandingMotion";
-import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Link,
   ScrollRestoration,
@@ -10,17 +10,13 @@ import {
   useOutlet,
   useRouteError,
 } from "react-router";
-import { DEMO_PATHS, routes } from "../routes.js";
+import { routes } from "../routes.js";
 import { ROW } from "./nav.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { SiteHeader } from "./SiteHeader.js";
 
 /**
  * The marketing chrome: the bar (SiteHeader) and a three-column footer.
- *
- * The six demo sites render without it. They are meant to look like real
- * products, and a Baret header on top would give the game away before the
- * visitor has pressed anything.
  *
  * The document title comes from the registry. React 19 hoists a <title>
  * rendered anywhere in the tree into the head, so there is no effect to run
@@ -63,66 +59,25 @@ function forgetFreshLoadScroll(): void {
 }
 forgetFreshLoadScroll();
 
-/** The page's main region: #main on marketing routes, the site's own <main> on a demo. */
-function pageMain(): HTMLElement | null {
-  return document.getElementById("main") ?? document.querySelector("main");
+/** Moves focus to the page's main region without scrolling. */
+function focusMain(): void {
+  document.getElementById("main")?.focus({ preventScroll: true });
 }
 
-/**
- * Moves focus to the page's main region without scrolling. A demo site's
- * <main> is not focusable by itself, so it gets tabindex -1 and, like #main,
- * no focus ring (it is a region, not a control).
- */
-function focusMain(): HTMLElement | null {
-  const main = pageMain();
-  if (!main) return null;
-  if (!main.hasAttribute("tabindex")) {
-    main.setAttribute("tabindex", "-1");
-    main.style.outline = "none";
-  }
-  main.focus({ preventScroll: true });
-  return main;
+/** The page's own description, from the deepest route handle that has one (router.tsx). */
+function useHandleDescription(): string | undefined {
+  return useMatches()
+    .map((m) => (m.handle as { description?: string } | undefined)?.description)
+    .findLast((d) => d);
 }
 
-/**
- * The deepest route handle's title and description. router.tsx loads them
- * with each lazy page (the same text scripts/head.mjs writes into
- * dist/<route>/index.html), so the live head agrees with the static one
- * after hydration.
- */
-function useHandleMeta(): { title?: string; description?: string } {
-  const matches = useMatches();
-  for (let i = matches.length - 1; i >= 0; i--) {
-    const handle = matches[i]?.handle as { title?: unknown; description?: unknown } | undefined;
-    const title = typeof handle?.title === "string" ? handle.title : undefined;
-    const description = typeof handle?.description === "string" ? handle.description : undefined;
-    if (title || description) {
-      return { ...(title ? { title } : {}), ...(description ? { description } : {}) };
-    }
-  }
-  return {};
-}
-
-/**
- * The head for the current URL: the registry's, with the page's own title
- * and description from its route handle when it has them (a demo site's
- * scenario title, for one). `own` is the handle's description alone.
- */
+/** The head for the current URL: the registry's, with the page's own description if it has one. */
 function usePageHead() {
-  const { pathname } = useLocation();
-  const head = headFor(pathname);
-  const meta = useHandleMeta();
-  return {
-    ...head,
-    title: meta.title ?? head.title,
-    own: meta.description,
-    description: meta.description ?? head.description,
-  };
+  const head = headFor(useLocation().pathname);
+  return { ...head, description: useHandleDescription() ?? head.description };
 }
 
 export function Component() {
-  // One ScrollRestoration for every route, so a hop between a demo site and
-  // the marketing chrome never remounts it and loses the saved positions.
   // LandingMotion gives every page the motion features (m.* elements, the
   // BRAND ease-out default and the reduced-motion switch).
   return (
@@ -138,7 +93,7 @@ export function Component() {
  * After a client-side navigation, focus moves to the new page's main region
  * (without scrolling, so ScrollRestoration keeps its position) and the page
  * title is read out through a polite live region. The region is mounted
- * once, above both chromes, and stays empty on the first load, where the
+ * once and stays empty on the first load, where the
  * browser announces the document itself. A hash-only change keeps focus
  * where the hash put it.
  */
@@ -166,27 +121,11 @@ function RouteAnnouncer() {
 }
 
 function Chrome() {
-  const { path: pathname, title, description, own, noindex, demo } = usePageHead();
+  const { path: pathname, title, description, noindex } = usePageHead();
   // Null while a lazy page loads on first visit: this layout is also the
   // route's HydrateFallback (router.tsx), so the header paints at once and
   // the footer waits for the page instead of jumping down when it lands.
   const outlet = useOutlet();
-
-  if (demo) {
-    return (
-      <>
-        <title>{title}</title>
-        {own ? <meta name="description" content={own} /> : null}
-        {/* The demo sites imitate products on purpose; keep them out of search (G4). */}
-        <meta name="robots" content="noindex" />
-        <SkipLink />
-        {/* Room at the end of the page for the fixed bar, so the site's
-            footer can scroll clear of it (K5). */}
-        <div className="pb-[calc(4rem+env(safe-area-inset-bottom))]">{outlet}</div>
-        {outlet ? <DemoRibbon /> : null}
-      </>
-    );
-  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -206,21 +145,12 @@ function Chrome() {
 
 /**
  * The first tab stop on every route (WCAG 2.4.1). Hidden until it takes
- * keyboard focus. The label lives in the copy as common.nav.skip. A demo
- * site's own <main> has no id, so there the click finds it and moves focus
- * by hand.
+ * keyboard focus. The label lives in the copy as common.nav.skip.
  */
 function SkipLink() {
-  const skip = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (document.getElementById("main")) return;
-    event.preventDefault();
-    focusMain()?.scrollIntoView({ block: "start" });
-  };
   return (
-    // biome-ignore lint/a11y/useValidAnchor: a real in-page link; the handler only stands in for a missing #main on demo sites
     <a
       href="#main"
-      onClick={skip}
       // The padding sits on the focus variants because `not-sr-only` resets
       // it: a plain px-4 left a 145x17 px target (IMPROVE F3).
       className="sr-only z-50 bg-[color:var(--ground)] font-mono text-[12px] text-[color:var(--fg)] focus-visible:not-sr-only focus-visible:fixed focus-visible:top-2 focus-visible:left-2 focus-visible:inline-flex focus-visible:min-h-11 focus-visible:items-center focus-visible:border focus-visible:border-[color:var(--fg)] focus-visible:px-4 focus-visible:py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
@@ -233,67 +163,28 @@ function SkipLink() {
 /**
  * The head for a URL. React Router also matches "/agents/", and a static host
  * serves the built dist/agents/index.html there, so the trailing slash is
- * dropped once here and every lookup below (title, description, the demo set,
- * the header) sees the canonical path. The registry is the only place a title
+ * dropped once here and every lookup below (title, description, the
+ * header) sees the canonical path. The registry is the only place a title
  * is written. The landing has its own description here; a lazy page with
  * one gets it from its route handle (useHandleDescription) and every other
  * route the brand line. A path the registry does not know is the not-found
- * page, which a static host answers with 200, so it carries noindex like the
- * demo sites.
+ * page, which a static host answers with 200, so it carries noindex.
  */
 export function headFor(raw: string): {
   path: string;
   title: string;
   description: string;
   noindex: boolean;
-  demo: boolean;
 } {
   const path = raw.length > 1 ? raw.replace(/\/+$/, "") || "/" : raw;
   const match = Object.values(routes).find((route) => route.path === path);
-  const demo = DEMO_PATHS.has(path);
   return {
     path,
     title: match?.title ?? routes.notFound.title,
     description: path === routes.home.path ? home.meta.description : common.brand.description,
     // Utility routes (the hidden /kit gallery, not found) stay out of search too.
-    noindex: demo || !match || match.group === "utility",
-    demo,
+    noindex: !match || match.group === "utility",
   };
-}
-
-/**
- * Pinned to every demo site so nobody mistakes one for a real product: a
- * slim Baret bar across the foot of the screen, in its own landmark. It is
- * opaque, so the site scrolls under its edge instead of under a floating
- * tag that covered whatever sat at the bottom of a phone screen (K5). The
- * demo layout reserves room at the end of the page so the site's footer
- * scrolls clear of it, and index.css keeps anything scrolled or tabbed to
- * above it (WCAG 2.4.11). Sheets and dialogs (z-50) open over it.
- */
-function DemoRibbon() {
-  return (
-    // data-scope="baret": the bar is Baret's, so it keeps Baret's palette
-    // on top of a dApp theme (sites/theme).
-    <aside
-      aria-label={common.demo.label}
-      data-scope="baret"
-      data-demo-bar=""
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[color:var(--rule-strong)] bg-[color:var(--surface)] pb-[env(safe-area-inset-bottom)] text-[color:var(--fg)]"
-    >
-      <div className="mx-auto flex h-12 w-full max-w-[1276px] items-center justify-between gap-4 px-4 md:px-8 lg:px-12">
-        <Tag tone="brand" size="sm">
-          {common.demo.ribbon}
-        </Tag>
-        <Link
-          to={routes.showcase.path}
-          viewTransition
-          className="inline-flex min-h-11 items-center text-sm font-medium text-[color:var(--fg)] underline decoration-[color:var(--rule-strong)] underline-offset-4 hover:decoration-[color:var(--fg)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
-        >
-          {common.demo.back}
-        </Link>
-      </div>
-    </aside>
-  );
 }
 
 /**

@@ -2,7 +2,7 @@
   "name": "@baret/web",
   "version": "0.2.0",
   "private": true,
-  "description": "Baret's public site: the landing with a live check, docs, pricing, benchmark, the dashboard and the live demos.",
+  "description": "Baret's public site: the landing with a live check, docs, pricing, benchmark, the dashboard and the agent pages.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -15,7 +15,6 @@
     "@baret/chains": "workspace:*",
     "@baret/content": "workspace:*",
     "@baret/core": "workspace:*",
-    "@baret/demo-evm": "workspace:*",
     "@baret/demo-near": "workspace:*",
     "@baret/demo-stellar": "workspace:*",
     "@baret/routes": "workspace:*",
@@ -41,7 +40,6 @@
     "babel-plugin-react-compiler": "1.0.0",
     "happy-dom": "21.0.4",
     "tailwindcss": "4.3.5",
-    "viem": "2.58.13",
     "vite": "8.3.6"
   }
 }

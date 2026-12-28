@@ -16,6 +16,5 @@ describe("headFor", () => {
     expect(headFor("/does-not-exist").noindex).toBe(true);
     expect(headFor("/does-not-exist/").title).toBe(routes.notFound.title);
     expect(headFor("/").noindex).toBe(false);
-    expect(headFor("/").demo).toBe(false);
   });
 });

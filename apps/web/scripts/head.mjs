@@ -26,17 +26,10 @@ import { common } from "../../../packages/content/src/shared/common.content.ts";
 import { account } from "../../../packages/content/src/web/account.content.ts";
 import { approve } from "../../../packages/content/src/web/approve.content.ts";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
-import { claimhub } from "../../../packages/content/src/web/claimhub.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
-import { hub } from "../../../packages/content/src/web/hub.content.ts";
-import { launchpad } from "../../../packages/content/src/web/launchpad.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
-import { novaswap } from "../../../packages/content/src/web/novaswap.content.ts";
-import { orbityield } from "../../../packages/content/src/web/orbityield.content.ts";
-import { pixeldrop } from "../../../packages/content/src/web/pixeldrop.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
-import { scrybe } from "../../../packages/content/src/web/scrybe.content.ts";
 import { writeRouteHeads } from "./route-heads.mjs";
 
 export const HEAD_MARK = "<!-- baret:head -->";
@@ -68,7 +61,7 @@ const esc = (s) =>
 /**
  * One route's head. `path` "/" gets the landing copy; every other route gets
  * its registry title and the brand line. `preload` adds the route's own chunks
- * (route-heads.mjs). `noindex` pages (the demo sites, the utility pages) get
+ * (route-heads.mjs). `noindex` pages (the utility pages) get
  * a robots tag and no canonical; main.tsx swaps the tag for RootLayout's.
  */
 export function headFor({ path, title, description, site, noindex = false, preload = [] }) {
@@ -162,11 +155,9 @@ export function baretHead() {
     },
     async closeBundle() {
       if (!isBuild) return;
-      // Registry key -> that page's own description, and a demo site's key ->
-      // its scenario { title, description }. Both fill as the pages land
-      // (TASKS.md T2.4); until then every route unfurls with the brand line.
+      // Registry key -> that page's own description; a route without one unfurls
+      // with the brand line.
       const descriptions = {
-        showcase: hub.meta.description,
         docs: docs.meta.description,
         pricing: pricing.meta.description,
         benchmark: benchmark.meta.description,
@@ -175,17 +166,12 @@ export function baretHead() {
         privacy: legal.privacy.meta.description,
         terms: legal.terms.meta.description,
       };
-      const demos = { scrybe, novaswap, pixeldrop, orbityield, claimhub, launchpad };
-      const heads = Object.fromEntries(
-        Object.entries(demos).map(([key, site]) => [key, site.meta]),
-      );
       await writeRouteHeads({
         outDir,
         routesFile,
         site,
         description: common.brand.description,
         descriptions,
-        heads,
       });
     },
   };

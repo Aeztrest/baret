@@ -18,7 +18,7 @@ import { T } from "@baret/web-ui/lib/type";
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
-import { ANALYZE_URL } from "../sites/kit/live.js";
+import { ANALYZE_URL } from "../site/api.js";
 
 /**
  * /stellar, the Stellar agent demo panel (TASKS.md T3.5). The claim, the two lines of

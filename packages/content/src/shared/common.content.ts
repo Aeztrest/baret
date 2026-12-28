@@ -235,7 +235,7 @@ export const common = {
     today24h: "last 24 hours",
   },
 
-  /** Showcase navigation and footer. */
+  /** The site's navigation and footer. */
   nav: {
     /** Accessible name of the primary navigation landmark. */
     label: "Main",
@@ -257,7 +257,6 @@ export const common = {
         { label: "Docs", body: "Send your first check", href: "/docs" },
         { label: "Pricing", body: "10,000 checks a month are free", href: "/pricing" },
         { label: "Benchmark", body: "The latest run, misses included", href: "/benchmark" },
-        { label: "Live demos", body: "Two agents and six staged sites", href: "/showcase" },
         { label: "Dashboard", body: "Keys, usage and spending rules", href: "/account" },
       ],
       groups: [
@@ -313,7 +312,6 @@ export const common = {
         links: [
           { label: "Pricing", href: "/pricing" },
           { label: "Benchmark", href: "/benchmark" },
-          { label: "Live demos", href: "/showcase" },
         ],
       },
       {
@@ -350,19 +348,6 @@ export const common = {
       back: { label: "Back to your wallet", href: "/" },
     },
   },
-
-  /** The corner ribbon on a fake showcase site. */
-  demo: {
-    ribbon: "Demo site",
-    /** The ribbon's link back to the showcase hub. */
-    back: "Back to the live demos",
-    /** Accessible name of the landmark that holds the ribbon. */
-    label: "Baret live demos",
-  },
-
-  /** One line repeated wherever a showcase site could be taken for a real one. */
-  demoNotice:
-    "These sites are fakes built for the showcase. They run on testnets, where tokens have no real value.",
 } as const;
 
 export type Common = typeof common;

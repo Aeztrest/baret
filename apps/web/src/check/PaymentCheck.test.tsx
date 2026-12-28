@@ -28,7 +28,7 @@ it("shows no answer as Blocked", async () => {
     vi.fn(async () => new Response("", { status: 503 })),
   );
   render(<PaymentCheck />);
-  fireEvent.click(screen.getByLabelText(copy.scenarios.match));
+  fireEvent.click(screen.getByRole("radio", { name: new RegExp(copy.scenarios.match.name) }));
   expect(screen.getByText(common.verdicts.safe.label)).toBeTruthy();
   fireEvent.click(screen.getByText(copy.run));
   await screen.findByText(copy.unreachable.title);

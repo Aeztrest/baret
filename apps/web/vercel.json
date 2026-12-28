@@ -13,6 +13,13 @@
     }
   },
   "ignoreCommand": "[ -n \"$VERCEL_GIT_PREVIOUS_SHA\" ] && git diff --quiet \"$VERCEL_GIT_PREVIOUS_SHA\" HEAD -- . ../../packages ../../pnpm-lock.yaml",
+  "redirects": [
+    {
+      "source": "/:site(showcase|scrybe|novaswap|pixeldrop|orbityield|claimhub|launchpad)",
+      "destination": "/",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",

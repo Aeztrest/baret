@@ -7,7 +7,6 @@ import { defineRoutes } from "@baret/routes";
  *
  * Groups:
  *   marketing  the header nav, in this order
- *   demo       the six threat sites, linked from "Live demos"
  *   utility    reachable but not in the header, and out of search
  */
 export const routes = defineRoutes({
@@ -46,64 +45,8 @@ export const routes = defineRoutes({
     load: () => import("./pages/BenchmarkPage.js"),
   },
 
-  showcase: {
-    path: "/showcase",
-    title: "Live demos · Baret",
-    label: "Live demos",
-    group: "marketing",
-    load: () => import("./pages/DemosPage.js"),
-  },
-
-  scrybe: {
-    path: "/scrybe",
-    title: "Scrybe",
-    label: "Scrybe",
-    group: "demo",
-    load: () => import("./sites/ScrybePage.js"),
-  },
-
-  novaswap: {
-    path: "/novaswap",
-    title: "NovaSwap",
-    label: "NovaSwap",
-    group: "demo",
-    load: () => import("./sites/NovaSwapPage.js"),
-  },
-
-  pixeldrop: {
-    path: "/pixeldrop",
-    title: "PixelDrop",
-    label: "PixelDrop",
-    group: "demo",
-    load: () => import("./sites/PixelDropPage.js"),
-  },
-
-  orbityield: {
-    path: "/orbityield",
-    title: "OrbitYield",
-    label: "OrbitYield",
-    group: "demo",
-    load: () => import("./sites/OrbitYieldPage.js"),
-  },
-
-  claimhub: {
-    path: "/claimhub",
-    title: "ClaimHub",
-    label: "ClaimHub",
-    group: "demo",
-    load: () => import("./sites/ClaimHubPage.js"),
-  },
-
-  launchpad: {
-    path: "/launchpad",
-    title: "LaunchPad",
-    label: "LaunchPad",
-    group: "demo",
-    load: () => import("./sites/LaunchPadPage.js"),
-  },
-
-  // One chain's demo among peers (ADR-0020): linked from /showcase and the
-  // README's chain list, not from the header nav.
+  // One chain's agent among peers (ADR-0020): linked from the header's menu and
+  // the README's chain list, not from the bar.
   near: {
     path: "/near",
     title: "NEAR agent vault · Baret",
@@ -166,13 +109,6 @@ export const routes = defineRoutes({
 });
 
 export type WebRoute = keyof typeof routes;
-
-/** The six demo paths, so the layout knows when to drop the marketing chrome. */
-export const DEMO_PATHS: ReadonlySet<string> = new Set(
-  Object.values(routes)
-    .filter((route) => route.group === "demo")
-    .map((route) => route.path),
-);
 
 const warmed = new Set<WebRoute>();
 

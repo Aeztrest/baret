@@ -35,6 +35,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0024](0024-policy-bound-to-a-key.md) | The owner's policy can be bound to a managed key | Accepted |
 | [0025](0025-fetched-reported-lists.md) | Public lists the API fetches into its store | Accepted |
 | [0026](0026-account-e-mail.md) | Account e-mail: a verified address from sign-in, and mail to owners | Accepted |
+| [0027](0027-remove-the-demo-sites.md) | The staged demo sites leave the web app | Accepted |
 
 ## Template
 

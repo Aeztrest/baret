@@ -8,18 +8,19 @@ import { report, reportDate } from "../benchmark/report.js";
 import { PaymentCheck } from "../check/PaymentCheck.js";
 import { sampleAnswer, sampleRequest, sampleTs } from "../docs/samples.js";
 import { LimitDay } from "../landing/LimitDay.js";
+import { Rack } from "../landing/Rack.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { MAINNETS } from "../site/chains.js";
 import { TextLink } from "../site/TextLink.js";
 
 /**
- * The landing (TF.2): the check itself on the first screen, then how to call it, what it stops,
- * the limit that holds when it is skipped, and the public test results. Words come from
+ * The landing (TF.2, TF.14): the check itself on the first screen as a helmet that looks at a
+ * payment, then how to call it, what it stops, the limit that holds when it is skipped, and the public test results. Words come from
  * home.content.ts, numbers from the benchmark report and the chain registry.
  */
 export function Component(): JSX.Element {
-  const { hero, chains, integrate, attacks, limits, proof, pricing, closing } = home;
+  const { hero, chains, integrate, limits, proof, pricing, closing } = home;
   return (
     <>
       <section className="wrap hero" aria-labelledby="hero-title">
@@ -44,16 +45,6 @@ export function Component(): JSX.Element {
           <p className={T.small}>{hero.note}</p>
         </div>
         <PaymentCheck />
-      </section>
-
-      <section className="wrap chains" aria-labelledby="chains-title">
-        <h2 id="chains-title">{chains.title}</h2>
-        <ul>
-          {MAINNETS.map((c) => (
-            <li key={c.id}>{c.name}</li>
-          ))}
-        </ul>
-        <p>{chains.note}</p>
       </section>
 
       <section className="band band-ink" data-band="dark" aria-labelledby="integrate-title">
@@ -82,57 +73,37 @@ export function Component(): JSX.Element {
             ]}
           />
         </div>
-      </section>
-
-      <section className="wrap section" aria-labelledby="attacks-title">
-        <div className="section-head">
-          <h2 id="attacks-title" className={T.h2}>
-            {attacks.title}
-          </h2>
-          <p className={T.lead}>{attacks.body}</p>
-        </div>
-        <table className="ruled">
-          <thead>
-            <tr>
-              <th scope="col">{attacks.columns.attack}</th>
-              <th scope="col">{attacks.columns.detail}</th>
-              <th scope="col">{attacks.columns.code}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {attacks.items.map((a) => (
-              <tr key={a.code}>
-                <th scope="row">{a.name}</th>
-                <td>{a.detail}</td>
-                <td>
-                  <code>{a.code}</code>
-                </td>
-              </tr>
+        <div className="wrap chains">
+          <h3>{chains.title}</h3>
+          <ul>
+            {MAINNETS.map((c) => (
+              <li key={c.id}>{c.name}</li>
             ))}
-          </tbody>
-        </table>
-        <TextLink href={attacks.more.href} label={attacks.more.label} />
+          </ul>
+          <p>{chains.note}</p>
+        </div>
       </section>
 
-      <section className="band band-deep" aria-labelledby="limits-title">
-        <div className="wrap split split-top">
-          <div>
+      <Rack />
+
+      <section className="band band-signal" aria-labelledby="limits-title">
+        <div className="wrap">
+          <div className="section-head">
             <h2 id="limits-title" className={T.h2}>
               {limits.title}
             </h2>
-            <p className={`${T.lead} mt-5`}>{limits.body}</p>
-            <dl className="states">
-              {limits.rows.map((r) => (
-                <div key={r.family}>
-                  <dt>
-                    {r.family} <span>{r.state}</span>
-                  </dt>
-                  <dd>{r.how}</dd>
-                </div>
-              ))}
-            </dl>
+            <p>{limits.body}</p>
           </div>
           <LimitDay />
+          <dl className="states">
+            {limits.rows.map((r) => (
+              <div key={r.family}>
+                <dt>{r.family}</dt>
+                <dd>{r.how}</dd>
+                <dd className="states-now">{r.state}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 

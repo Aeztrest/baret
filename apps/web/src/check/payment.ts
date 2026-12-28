@@ -1,5 +1,6 @@
 import type { FindingCode } from "@baret/core";
 import { z } from "zod";
+import { ANALYZE_URL } from "../site/api.js";
 import { chainName, usdcOf } from "../site/chains.js";
 
 /**
@@ -165,7 +166,7 @@ export async function askBaret(payment: Payment, signal: AbortSignal): Promise<A
   const body = analyzeBody(payment);
   if (!body) return null;
   try {
-    const res = await fetch("/api/v1/analyze", {
+    const res = await fetch(ANALYZE_URL, {
       method: "POST",
       headers: { "content-type": "application/json", accept: "application/json" },
       body: JSON.stringify(body),
