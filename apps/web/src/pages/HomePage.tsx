@@ -1,5 +1,4 @@
 import { home } from "@baret/content";
-import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import type { JSX } from "react";
@@ -7,45 +6,26 @@ import { MatrixBars } from "../benchmark/MatrixBars.js";
 import { report, reportDate } from "../benchmark/report.js";
 import { PaymentCheck } from "../check/PaymentCheck.js";
 import { sampleAnswer, sampleRequest, sampleTs } from "../docs/samples.js";
+import { Attacks } from "../landing/Attacks.js";
+import { Hero } from "../landing/Hero.js";
 import { LimitDay } from "../landing/LimitDay.js";
-import { Rack } from "../landing/Rack.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { MAINNETS } from "../site/chains.js";
 import { TextLink } from "../site/TextLink.js";
 
 /**
- * The landing (TF.2, TF.14): the check itself on the first screen as a helmet that looks at a
- * payment, then how to call it, what it stops, the limit that holds when it is skipped, and the public test results. Words come from
- * home.content.ts, numbers from the benchmark report and the chain registry.
+ * The landing (TF.2, TF.14): the question on the first screen, then the working check, what it
+ * stops, how to call it, the limit that holds when it is skipped, and the public test results.
+ * Words come from home.content.ts, numbers from the benchmark report and the chain registry.
  */
 export function Component(): JSX.Element {
-  const { hero, chains, integrate, limits, proof, pricing, closing } = home;
+  const { chains, integrate, limits, proof, pricing, closing } = home;
   return (
     <>
-      <section className="wrap hero" aria-labelledby="hero-title">
-        <div className="hero-copy">
-          <h1 id="hero-title" className={T.h1}>
-            {hero.title}
-          </h1>
-          <p className={T.lead}>{hero.body}</p>
-          <div className="actions">
-            <LinkButton
-              href={hero.actions.primary.href}
-              label={hero.actions.primary.label}
-              variant="primary"
-              size="lg"
-            />
-            <LinkButton
-              href={hero.actions.secondary.href}
-              label={hero.actions.secondary.label}
-              size="lg"
-            />
-          </div>
-          <p className={T.small}>{hero.note}</p>
-        </div>
-        <PaymentCheck />
-      </section>
+      <Hero />
+      <PaymentCheck />
+      <Attacks />
 
       <section className="band band-ink" data-band="dark" aria-labelledby="integrate-title">
         <div className="wrap split">
@@ -83,8 +63,6 @@ export function Component(): JSX.Element {
           <p>{chains.note}</p>
         </div>
       </section>
-
-      <Rack />
 
       <section className="band band-signal" aria-labelledby="limits-title">
         <div className="wrap">

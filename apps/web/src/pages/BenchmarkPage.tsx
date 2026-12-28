@@ -151,7 +151,7 @@ export function Component(): JSX.Element {
           </dl>
         }
       />
-      <section className="wrap pb-16" aria-label={copy.matrixTitle}>
+      <section className="wrap py-16" aria-label={copy.matrixTitle}>
         <MatrixBars />
       </section>
       <section className="band band-deep" aria-labelledby="how-title">

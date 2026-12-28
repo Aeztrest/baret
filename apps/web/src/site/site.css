@@ -1,7 +1,7 @@
 /*
  * The site's own layer (docs/architecture/frontend.md, "Design"): layout and the few blocks
  * that are more than utilities. Colours, faces and sizes come from packages/ui tokens.
- * Colour rule: orange is Baret (the helmet, an action, one field); green, amber and red are
+ * Colour rule: orange is Baret (an action, one field); green, amber and red are
  * verdicts. What can be picked up has round corners; tables and lists keep plain rules.
  */
 @layer components {
@@ -127,270 +127,173 @@
   .band-signal a:focus-visible {
     outline-color: #121316;
   }
-  .closing-band {
+  /* ── Night: the ground of a page's opening and its last block ────── */
+  /* Dark in both themes, so everything on it takes the dark roles. */
+  .night {
+    --ground: #0c0d0f;
+    --ground-deep: #141518;
+    --surface: #17181b;
+    --fg: #edede8;
+    --fg-muted: rgb(237 237 232 / 0.76);
+    --rule: rgb(237 237 232 / 0.16);
+    --rule-strong: rgb(237 237 232 / 0.32);
+    position: relative;
+    isolation: isolate;
     overflow: hidden;
-    padding-bottom: 0;
+    background: var(--ground);
+    color: var(--fg);
+    color-scheme: dark;
   }
-  .closing {
-    display: grid;
-    gap: 3rem clamp(2rem, 6vw, 6rem);
-    align-items: end;
+  .hex-field {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    animation: arrive 900ms ease-out both;
   }
-  .closing > div:first-child {
-    padding-bottom: clamp(1rem, 7vw, 6.5rem);
+  .hex-field > * {
+    width: 100%;
+    height: 100%;
   }
-  /* It stands behind the page's edge, up to the brim. */
-  .closing .helmet {
-    width: min(100%, 34rem);
-    margin: 0 auto -1.5rem;
+  .hex-field[data-clear="start"] {
+    mask-image: linear-gradient(100deg, transparent 52%, rgb(0 0 0 / 0.75) 100%);
   }
-  .closing .visor {
-    font-size: 17cqw;
-    line-height: 1;
-    letter-spacing: 0.06em;
-    color: #ff5a0f;
+  .hex-field[data-clear="middle"] {
+    mask-image: radial-gradient(ellipse 62% 66% at center, transparent 48%, #000 100%);
   }
-  @media (min-width: 1024px) {
-    .closing {
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  @keyframes arrive {
+    from {
+      opacity: 0;
     }
+  }
+  /* A page that opens at night: the ground runs under the header, which takes its ink. */
+  .hero,
+  .page-top {
+    margin-top: -68px;
+    padding-top: 68px;
+  }
+  body:has(main .hero, main .page-top) .bar[data-shape="rest"] {
+    --ground: #0c0d0f;
+    --fg: #edede8;
+    --fg-muted: rgb(237 237 232 / 0.76);
+    --rule-strong: rgb(237 237 232 / 0.32);
+    color: var(--fg);
   }
 
   /* ── Hero ────────────────────────────────────────────────────────── */
   .hero {
     display: grid;
-    gap: clamp(1.25rem, 2vw, 1.75rem) clamp(1.5rem, 3vw, 2.5rem);
-    padding-block: clamp(1rem, 1.5vw, 1.25rem) clamp(3rem, 5vw, 4.5rem);
+    align-items: center;
+    min-height: min(100svh, 60rem);
   }
-  .hero > * {
-    min-width: 0;
-  }
-  .hero-copy {
+  .hero-in {
     display: grid;
-    gap: 1.5rem;
-    align-content: center;
+    justify-items: center;
+    gap: clamp(1.5rem, 3.4vh, 2.25rem);
+    padding-block: 2.5rem 4rem;
+    text-align: center;
   }
-  .hero-copy > p:first-of-type {
-    max-width: 34rem;
+  .hero h1 {
+    max-width: 15ch;
+    text-wrap: balance;
   }
-  @media (min-width: 1024px) {
-    .hero {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
+  .hero-in > p {
+    max-width: 38rem;
+    text-wrap: balance;
   }
-
-  /* ── The helmet ──────────────────────────────────────────────────── */
-  .helmet {
-    position: relative;
-    z-index: 1;
-    container-type: inline-size;
+  .hero .actions {
+    justify-content: center;
   }
-  .helmet svg {
-    display: block;
-    width: 100%;
-    height: auto;
+  .hero-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3rem;
+    padding-inline: 1.75rem;
   }
-  .visor {
+  .hero-cta[data-still] canvas {
+    visibility: hidden;
+  }
+  .board {
+    --board-size: clamp(2.25rem, 10.4vw, 6rem);
+    --board-gap: clamp(3px, 0.6vw, 8px);
+  }
+  .board-label {
+    margin-bottom: 0.875rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+  .hero-pause {
     position: absolute;
-    /* The black rect of the drawing: 384 x 117 at 108, 111 of 600 x 300. */
-    inset: 37% 18% 24%;
+    right: clamp(0.5rem, 3vw, 2rem);
+    bottom: 1rem;
     display: grid;
     place-items: center;
-    overflow: hidden;
-    border-radius: 4cqw;
-  }
-  .visor-word {
-    font-family: var(--font-display);
-    font-size: 11.5cqw;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.035em;
-    white-space: nowrap;
-  }
-  .visor-word[data-verdict-light="none"] {
-    font-size: 8cqw;
-    color: #edede8;
-  }
-  .visor-word[data-verdict-light="safe"] {
-    color: #4be0a4;
-  }
-  .visor-word[data-verdict-light="caution"] {
-    color: #ffb84d;
-  }
-  .visor-word[data-verdict-light="blocked"] {
-    color: #ff7d6b;
-  }
-
-  /* ── The slip under the brim ─────────────────────────────────────── */
-  /* Paper is paper in both themes. */
-  .slip-paper {
-    --ground: #f8f8f5;
-    --surface: #f8f8f5;
-    --fg: #121316;
-    --fg-muted: rgb(18 19 22 / 0.72);
-    --rule: rgb(18 19 22 / 0.14);
-    --rule-strong: rgb(18 19 22 / 0.28);
-    --control-edge: rgb(18 19 22 / 0.5);
-    --blocked: #d3210a;
-    --blocked-ink: #b21b07;
-    background: var(--surface);
-    color: var(--fg);
-    color-scheme: light;
-  }
-  .device {
-    width: 100%;
-    max-width: 34rem;
-    margin-inline: auto;
-  }
-  /* What is above the mouth is still inside the helmet. The padding leaves room for the shadow. */
-  .slip-mouth {
-    width: 84%;
-    margin: -0.75rem auto 0;
-    padding: 0 1.5rem 2rem;
-    box-sizing: content-box;
-    margin-inline: calc(8% - 1.5rem);
-    overflow: hidden;
-  }
-  .slip {
-    border-radius: 0 0 20px 20px;
-    box-shadow: 0 14px 28px -12px rgb(0 0 0 / 0.35);
-  }
-  .slip form {
-    padding: 1.75rem 1.25rem 1.25rem;
-    /* The brim's shade on the paper. */
-    background: linear-gradient(rgb(18 19 22 / 0.26), transparent 1.75rem);
-  }
-  .slip table {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
-    text-align: left;
-  }
-  .slip caption {
-    padding-bottom: 0.5rem;
-    text-align: left;
-    font-weight: 600;
-  }
-  .slip thead th {
-    padding: 0.25rem 0.75rem 0.25rem 0;
-    font-size: 0.8125rem;
-    font-weight: 500;
-    color: var(--fg-muted);
-  }
-  .slip th:first-child {
-    width: 19%;
-  }
-  .slip tbody th {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--fg-muted);
-  }
-  .slip td {
-    height: 3rem;
-    padding: 0.125rem 0.75rem 0.125rem 0;
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    overflow-wrap: anywhere;
-  }
-  .slip td:last-child {
-    padding-right: 0;
-  }
-  .slip input {
-    width: 100%;
-    min-width: 0;
+    width: 2.75rem;
     height: 2.75rem;
-    padding-inline: 0.625rem;
-    border: 1px solid var(--control-edge);
-    border-radius: 8px;
-    background: #fff;
-    font: inherit;
-    text-overflow: ellipsis;
-  }
-  .slip input[aria-invalid] {
-    border-color: var(--blocked);
-  }
-  .slip-amount {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .slip-amount input {
-    width: 5.5rem;
-  }
-  /* The difference is marked where it is: a struck original, a red box round the change. */
-  .slip [data-differs] td:nth-child(2) {
-    text-decoration: line-through;
-    text-decoration-color: var(--blocked);
-    text-decoration-thickness: 2px;
-  }
-  .slip [data-differs] input {
-    border-color: var(--blocked);
-    box-shadow: inset 0 0 0 1px var(--blocked);
-  }
-  /* The longest answer sets the height, so the slip does not jump between payments. */
-  .slip-why {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 0.5rem;
-    min-height: 6.75rem;
-    margin-top: 0.5rem;
-    padding-top: 0.75rem;
-    border-top: 1px dashed var(--rule-strong);
-    font-size: 0.9375rem;
-    line-height: 1.4;
-  }
-  .slip-why strong {
-    display: block;
-  }
-  .slip-when {
-    font-size: 0.8125rem;
+    border-radius: 12px;
     color: var(--fg-muted);
+    cursor: pointer;
   }
-  .slip-foot {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-top: 1rem;
-    font-size: 0.8125rem;
-    line-height: 1.35;
-    color: var(--fg-muted);
-  }
-  .slip-foot .btn {
-    flex: none;
-    font-size: 0.9375rem;
-  }
-  .slip-foot [data-bad] {
-    color: var(--blocked-ink);
+  .hero-pause:hover {
+    background: rgb(237 237 232 / 0.1);
+    color: var(--fg);
   }
 
-  /* ── The payments to choose from ─────────────────────────────────── */
+  /* ── The last block ──────────────────────────────────────────────── */
+  .closing {
+    padding-block: clamp(5rem, 11vw, 9rem);
+    text-align: center;
+  }
+  .closing .wrap {
+    display: grid;
+    justify-items: center;
+    gap: 1.25rem;
+  }
+  .closing h2 {
+    max-width: 18ch;
+    text-wrap: balance;
+  }
+  .closing .actions {
+    justify-content: center;
+    margin-top: 1rem;
+  }
+
+  /* ── The working check ───────────────────────────────────────────── */
+  .check {
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+  }
+  .check > * {
+    min-width: 0;
+  }
   .payments {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.25rem 1rem;
-    min-width: 0;
+    gap: 0.5rem;
   }
   .payments label {
     position: relative;
     display: grid;
-    align-content: start;
-    gap: 0.125rem;
-    min-height: 4.5rem;
-    padding-top: 0.875rem;
-    border-top: 4px solid var(--rule-strong);
+    align-content: center;
+    gap: 0.25rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
     cursor: pointer;
-    transition: border-color 200ms;
+    transition: background-color 200ms, border-color 200ms;
   }
   .payments label:hover {
-    border-color: var(--fg-muted);
+    border-color: var(--control-edge);
   }
   .payments label:has(:checked) {
-    border-color: var(--accent);
+    border-color: var(--fg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--fg);
   }
   .payments label:has(:focus-visible) {
     outline: 2px solid var(--accent);
-    outline-offset: 6px;
+    outline-offset: 3px;
   }
   .payments input {
     position: absolute;
@@ -400,7 +303,7 @@
   }
   .payments strong {
     font-family: var(--font-display);
-    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem);
+    font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.5rem);
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1.2;
@@ -411,50 +314,216 @@
     color: var(--fg-muted);
   }
   @media (min-width: 1024px) {
+    .check {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      align-items: stretch;
+    }
     .payments {
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1.5rem;
+      grid-template-columns: 1fr;
+    }
+    .payments label {
+      padding-inline: 1.5rem;
     }
   }
+  .sheet {
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 24px;
+    background: var(--surface);
+  }
+  .sheet-verdict {
+    padding: 1.25rem clamp(1rem, 3vw, 2rem) 1.375rem;
+    background: #121316;
+    color: #edede8;
+    font-family: var(--font-display);
+    font-size: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    transition: background-color 250ms, color 250ms;
+  }
+  .sheet form {
+    padding: 1.25rem clamp(1rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+  }
+  .sheet table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .sheet caption {
+    padding-bottom: 0.5rem;
+    text-align: left;
+    font-weight: 600;
+  }
+  .sheet thead th {
+    padding: 0.25rem 0.75rem 0.25rem 0;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+  }
+  .sheet th:first-child {
+    width: 19%;
+  }
+  .sheet tbody th {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--fg-muted);
+  }
+  .sheet td {
+    height: 3.25rem;
+    padding: 0.125rem 0.75rem 0.125rem 0;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    overflow-wrap: anywhere;
+  }
+  .sheet td:last-child {
+    padding-right: 0;
+  }
+  .sheet input {
+    width: 100%;
+    min-width: 0;
+    height: 2.75rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--control-edge);
+    border-radius: 10px;
+    background: var(--ground);
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+  .sheet input[aria-invalid] {
+    border-color: var(--blocked);
+  }
+  .sheet-amount {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .sheet-amount input {
+    width: 6rem;
+  }
+  /* The difference is marked where it is: a struck original, a red box round the change. */
+  .sheet [data-differs] td:nth-child(2) {
+    text-decoration: line-through;
+    text-decoration-color: var(--blocked);
+    text-decoration-thickness: 2px;
+  }
+  .sheet [data-differs] input {
+    border-color: var(--blocked);
+    box-shadow: inset 0 0 0 1px var(--blocked);
+  }
+  /* The longest answer sets the height, so the sheet does not jump between payments. */
+  .sheet-why {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 6.75rem;
+    margin-top: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+    line-height: 1.45;
+  }
+  .sheet-why strong {
+    display: block;
+  }
+  .sheet-when {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+  .sheet-foot {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 1.25rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    color: var(--fg-muted);
+  }
+  .sheet-foot .btn {
+    flex: none;
+  }
+  .sheet-foot [data-bad] {
+    color: var(--blocked-ink);
+  }
   @media (max-width: 559px) {
-    .slip-mouth {
-      width: 94%;
-      padding-inline: 1rem;
-      margin-inline: calc(3% - 1rem);
-    }
-    .slip form {
-      padding-inline: 0.875rem;
-    }
-    .slip th:first-child {
+    .sheet th:first-child {
       width: 22%;
     }
-    .slip td {
+    .sheet td {
       font-size: 0.8125rem;
       padding-right: 0.5rem;
     }
     /* 16px keeps iOS from zooming into a focused field. */
-    .slip input {
+    .sheet input {
       font-size: 1rem;
+      padding-inline: 0.5rem;
     }
-    .slip-amount input {
+    .sheet-amount input {
       width: 4rem;
     }
-    .slip-why {
+    .sheet-why {
       min-height: 9rem;
     }
   }
-  @media (prefers-reduced-motion: no-preference) {
-    .visor-word[data-running] {
-      animation: looking 900ms ease-in-out infinite alternate;
+
+  /* ── Cards, and what it stops ────────────────────────────────────── */
+  .card {
+    padding: 1.5rem;
+    border-radius: 20px;
+  }
+  .attacks {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .attack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    height: 100%;
+  }
+  .attack h3 {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    letter-spacing: 0;
+  }
+  .attack dl {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: auto;
+  }
+  .attack dt {
+    font-size: 0.875rem;
+    color: var(--fg-muted);
+  }
+  .attack dd {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+  .attack [data-does] dd {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+  .attack code {
+    overflow-wrap: anywhere;
+    font-size: 0.75rem;
+    color: var(--fg-muted);
+  }
+  @media (min-width: 640px) {
+    .attacks {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
-  @keyframes looking {
-    from {
-      translate: -6cqw 0;
+  @media (min-width: 1024px) {
+    .attacks {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
-    to {
-      translate: 6cqw 0;
+    .attack {
+      min-height: 17rem;
     }
   }
 
@@ -496,114 +565,6 @@
   .chains p {
     font-size: 0.875rem;
     color: rgb(237 237 232 / 0.72);
-  }
-
-  /* ── What it stops: slips that hang from the brim ────────────────── */
-  .stops {
-    padding-block: clamp(4rem, 8vw, 7.5rem) clamp(3rem, 6vw, 5rem);
-  }
-  .stops-head {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-bottom: clamp(2rem, 4vw, 3.5rem);
-  }
-  .stops-move {
-    display: flex;
-    gap: 0.5rem;
-  }
-  .stops-move button {
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 12px;
-    background: var(--ground-deep);
-    cursor: pointer;
-    transition: background-color 150ms, color 150ms;
-  }
-  .stops-move button:hover {
-    background: var(--fg);
-    color: var(--ground);
-  }
-  @media (max-width: 767px) {
-    .stops-move {
-      display: none;
-    }
-  }
-  .rack-brim {
-    position: relative;
-    z-index: 1;
-    height: 30px;
-    background: linear-gradient(#ff8f52, #ff5a0f 16%, #e64700 70%, #a93500);
-  }
-  .rack-row {
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2.5rem;
-  }
-  .rack-row:focus-visible {
-    outline-offset: -4px;
-  }
-  .rack-row ul {
-    display: flex;
-    align-items: start;
-    gap: 1rem;
-    width: max-content;
-    /* The first slip hangs on the page's own left edge. */
-    padding-inline: max(clamp(1rem, 4vw, 3rem), calc((100vw - 1276px) / 2 + 3rem));
-  }
-  .rack-row li {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 1.5rem;
-    width: 17.5rem;
-    min-height: 21rem;
-    padding: 2rem 1.5rem 1.25rem;
-    border-radius: 0 0 20px 20px;
-    background: linear-gradient(rgb(18 19 22 / 0.24), transparent 1.75rem) var(--surface);
-    box-shadow: 0 14px 28px -14px rgb(0 0 0 / 0.35);
-  }
-  .rack-row li:nth-child(3n + 2) {
-    min-height: 23.5rem;
-  }
-  .rack-row li:nth-child(3n) {
-    min-height: 19.5rem;
-  }
-  .rack-row h3 {
-    font-family: var(--font-sans);
-    font-size: 1rem;
-    letter-spacing: 0;
-  }
-  .rack-row dl {
-    display: grid;
-    gap: 1.25rem;
-    margin-bottom: auto;
-  }
-  .rack-row dt {
-    font-size: 0.8125rem;
-    color: var(--fg-muted);
-  }
-  .rack-row dd {
-    font-size: 1.125rem;
-    line-height: 1.25;
-  }
-  .rack-row [data-does] dd {
-    font-family: var(--font-display);
-    font-size: 1.75rem;
-    font-weight: 600;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-  }
-  .rack-row code {
-    padding-top: 0.875rem;
-    border-top: 1px dashed var(--rule-strong);
-    font-size: 0.75rem;
-  }
-  .stops > .wrap:last-child {
-    margin-top: 0.5rem;
   }
 
   /* ── Integration ─────────────────────────────────────────────────── */
@@ -887,23 +848,20 @@
   /* ── Prices ──────────────────────────────────────────────────────── */
   .plans {
     display: grid;
-    overflow: hidden;
-    border: 1px solid var(--fg);
-    border-radius: 20px;
+    gap: 1rem;
   }
-  .plans > li {
+  .plan {
     display: grid;
     grid-template-rows: auto auto 1fr auto;
     gap: 1rem;
-    padding: 1.5rem;
-    background: var(--surface);
+    height: 100%;
   }
-  .plans > li + li {
-    border-top: 1px solid var(--rule-strong);
-  }
-  .plans > li[data-open] {
-    background: var(--fg);
-    color: var(--ground);
+  .plan[data-open] {
+    --card: #121316;
+    --fg: #edede8;
+    --fg-muted: rgb(237 237 232 / 0.76);
+    --rule: rgb(237 237 232 / 0.2);
+    color: var(--fg);
   }
   .plan-price {
     font-family: var(--font-display);
@@ -919,7 +877,7 @@
     letter-spacing: 0;
     opacity: 0.8;
   }
-  .plans ul {
+  .plan ul {
     display: grid;
     gap: 0.5rem;
     align-content: start;
@@ -935,10 +893,6 @@
   @media (min-width: 1024px) {
     .plans {
       grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    .plans > li + li {
-      border-top: 0;
-      border-left: 1px solid var(--rule-strong);
     }
   }
 

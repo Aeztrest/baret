@@ -132,10 +132,11 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
 - [x] **TF.13 Header on the A-Identity system** (owner, 2026-12-27) — one bar with three shapes: none at the top, floating on scroll, opened downwards as the menu.
   → done 2026-12-27 (branch `feat/web-redesign`, local only: the owner does not want the redesign merged yet): `docs/architecture/frontend.md` "Header".
 - [~] **TF.14 Page design, second round** (owner, 2026-12-27: did not like the first pages; asked for the A-Identity direction) — nothing goes to `main` until the owner approves.
-  → 2026-12-27 (branch `feat/web-redesign`, local only): the landing rebuilt around a helmet that looks at a payment; buttons and panels rounded on every page; the closing field shared. Left: the owner's view, then the inner pages (docs, pricing, benchmark, dashboard, `/near`, `/stellar`) in the same language.
+  → 2026-12-27 (branch `feat/web-redesign`, local only): the landing rebuilt around a helmet; the owner did not like the first screen or its drawing.
+  → 2026-12-28 (same branch): the helmet is gone. New first screen (one question, a board whose payee turns into a thief), React Bits components across the site (ADR-0028), the inner pages open and close on the same dark ground. Left: the owner's view, then the dashboard and `/docs`, which still open the old way.
 - [x] **TF.15 Remove the staged demo sites** (owner, 2026-12-27) — the six sites, `/showcase`, their copy and pictures.
   → done 2026-12-27 (same branch): ADR-0027; `packages/demo-evm` keeps the scenarios and `verify`, without the wallet connection.
-- [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures` and their helpers).
+- [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.
 

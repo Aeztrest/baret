@@ -1,6 +1,5 @@
 import { common, home } from "@baret/content";
 import { Tag } from "@baret/ui/primitives/Tag";
-import { LandingMotion } from "@baret/web-ui/components/LandingMotion";
 import { useEffect, useRef, useState } from "react";
 import {
   Link,
@@ -78,14 +77,12 @@ function usePageHead() {
 }
 
 export function Component() {
-  // LandingMotion gives every page the motion features (m.* elements, the
-  // BRAND ease-out default and the reduced-motion switch).
   return (
-    <LandingMotion>
+    <>
       <ScrollRestoration />
       <RouteAnnouncer />
       <Chrome />
-    </LandingMotion>
+    </>
   );
 }
 

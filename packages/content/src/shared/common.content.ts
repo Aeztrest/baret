@@ -103,7 +103,6 @@ export const common = {
     showLess: "Show less",
     viewOnExplorer: "View on the explorer",
     readTheDocs: "Read the docs",
-    openShowcase: "See the live demos",
     installWallet: "Install the extension",
     learnMore: "How this works",
   },
@@ -343,6 +342,7 @@ export const common = {
     title: "Nothing here.",
     body: "That page does not exist. It may have moved, or the link may be wrong.",
     back: { label: "Back to the start", href: "/" },
+    docs: { label: "Read the docs", href: "/docs" },
     wallet: {
       body: "That screen does not exist.",
       back: { label: "Back to your wallet", href: "/" },

@@ -5,7 +5,7 @@ import { PageHero } from "../shared/PageHero.js";
 
 /** The 404: what happened, and the two ways on. RootLayout marks the page noindex. */
 export function Component(): JSX.Element {
-  const { notFound, actions } = common;
+  const { notFound } = common;
   return (
     <PageHero
       id="not-found"
@@ -19,7 +19,7 @@ export function Component(): JSX.Element {
             variant="primary"
             size="lg"
           />
-          <LinkButton href="/showcase" label={actions.openShowcase} size="lg" />
+          <LinkButton href={notFound.docs.href} label={notFound.docs.label} size="lg" />
         </>
       }
     />

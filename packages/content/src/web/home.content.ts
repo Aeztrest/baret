@@ -10,7 +10,7 @@
  */
 export const home = {
   meta: {
-    title: "Baret · Check what your agent signs before it pays",
+    title: "Baret · Can you trust your agent with your money?",
     description:
       "One API call before an AI agent or a wallet signs. Baret compares what was asked with what the signature would do, applies your rules and answers Safe, Caution or Blocked.",
     /** og:image:alt for the static share card in index.html. */
@@ -18,18 +18,30 @@ export const home = {
   },
 
   hero: {
-    title: "Check what your agent signs before it pays.",
-    body: "A site asks for one payment. Your agent signs another. Baret compares the two, applies your rules, and answers before any money moves.",
+    title: "Can you trust your agent with your money?",
+    /** The board: who the agent pays, in three steps. At most nine characters a name. */
+    board: {
+      said: "Your agent thinks it is paying your shop. The signature really pays a thief. With Baret, the payment is blocked.",
+      steps: [
+        { label: "Your agent thinks it is paying", name: "YOUR SHOP" },
+        { label: "The signature really pays", name: "A THIEF" },
+        { label: "With Baret, the payment is", name: "BLOCKED" },
+      ],
+    },
+    body: "One changed address and the money is gone. Nobody can take the payment back. Baret checks it before your agent signs.",
     actions: {
-      primary: { label: "Get an API key", href: "/account" },
-      secondary: { label: "Read the docs", href: "/docs" },
+      primary: { label: "Use Baret", href: "/account" },
+      secondary: { label: "Watch one get blocked", href: "#check" },
     },
     note: "10,000 checks a month are free. No card.",
+    pause: "Pause the animation",
+    play: "Play the animation",
   },
 
-  /** The working check beside the hero. */
+  /** The working check under the hero. */
   check: {
-    title: "An x402 payment, checked",
+    title: "Try to get one past Baret",
+    body: "Four x402 payments. Pick one, change the address or the amount, and ask the same API your agent would call.",
     legend: "Pick a payment",
     scenarios: {
       payee: { name: "Swapped payee", body: "The signature pays someone else." },
@@ -99,8 +111,6 @@ export const home = {
     body: "The request looks normal. The signature does something else. Each case has its own code in the answer, so your agent can say why it refused.",
     looks: "Looks like",
     does: "Does",
-    back: "Earlier cases",
-    forward: "More cases",
     items: [
       {
         name: "Swapped payee",

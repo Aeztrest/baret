@@ -49,7 +49,7 @@ Home (balances grouped by chain), account switcher (per family), network selecto
 
 Vite, React and a route registry (`apps/web/src/routes.ts`). Every route is prerendered with its own head and hydrated; `scripts/head.mjs` also writes the structured data and the sitemap. The site sells the API (ADR-0015); no chain leads (ADR-0020). Pages:
 
-- **`/`**: the first screen is a working check (`src/check`): one x402 payment on Base inside a **helmet** (`src/site/Helmet.tsx`, the Baret mark as an object). The verdict is in the visor; the slip under the brim holds what the site asked for beside what the agent would sign, and the reason. Four payments to choose from stand below. It opens on a **recorded** answer labelled with its day and block, so the page reads without a request; a press asks `/api/v1/analyze`. The signed payee and amount can be edited, which drops the answer. No answer in 15 s, an error or an unknown shape is shown as Blocked. Then: how to call it and the mainnets, the attacks by finding code as slips hanging from a brim (`src/landing/Rack.tsx`, scrolls sideways), the on-chain limits with their state and a day under a limit (`LimitDay.tsx`), the benchmark bars, prices. Copy: `web/home.content.ts`.
+- **`/`**: the first screen (`src/landing/Hero.tsx`) asks one question, "Can you trust your agent with your money?", over a departures board (`PayeeBoard.tsx`) whose payee turns from "YOUR SHOP" into "A THIEF" and then "BLOCKED". A button stops the motion; with reduced motion the board stands on the thief; a screen reader gets one sentence. Then the working check (`src/check`, `#check`): four x402 payments on Base beside a sheet with the verdict across its top, what the site asked for beside what the agent would sign, and the reason. It opens on a **recorded** answer labelled with its day and block, so the page reads without a request; a press asks `/api/v1/analyze`. The signed payee and amount can be edited, which drops the answer. No answer in 15 s, an error or an unknown shape is shown as Blocked. Then: the attacks by finding code (`Attacks.tsx`), how to call it and the mainnets, the on-chain limits with their state and a day under a limit (`LimitDay.tsx`), the benchmark bars, prices. Copy: `web/home.content.ts`.
 - **`/docs`**: side navigation and one column: first request, the call inside an agent, the answer, chains (from the registry), keys, routes, errors, threat data, a searchable list of every finding code (from `shared/findings`). Samples are code in `src/docs/samples.ts`, built by the same function as the live check and held to the API's shapes by a test; the answer is a real staging answer, trimmed. The words for each attack class (`docs.threats.classes`) are typed against `THREAT_CLASSES`. The route list is written by hand, not generated from `/v1/openapi.json` yet.
 - **`/pricing`**: Free can be taken; Builder, Growth, Scale and the yearly licence show a price and say they are not on sale (quotas: D13). Copy: `web/pricing.content.ts`.
 - **`/benchmark`**: the daily run in full, misses included, with intervals and the fingerprint. The data is `src/benchmark/summary.json` (also read by `/`) and `cases.json`, written from the workflow's artifact by `scripts/benchmark-data.mjs`; it does not update by itself, and the page prints the run's date.
@@ -68,9 +68,9 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 
 **Header** (`src/layouts/SiteHeader.tsx`, `SiteMenu.tsx`, `bar.css`; owner, 2026-12-27: the same system as a-identity.xyz, redrawn for Baret). One bar with three shapes. *Rest*: at the top of a page there is no bar, the logo, the links (Docs, Pricing, Benchmark, from the route registry) and the actions stand on the page's edges. *Bar*: once the page scrolls, the row draws together into a floating bar; Sign in steps out and "Get a key" turns orange. *Open*: the menu is that bar opened downwards, at every width; its links are `common.nav.menu` in `@baret/content`. The frame of the menu button closes as the page is read. While the menu is open the rest of the page is `inert` and does not scroll; Escape, a click beside it or a followed link closes it. Under 900 px the links are only in the menu. A long page can hand its sections to the bar (`useProvideStops` in `barStops.ts`, used by `/docs`): under 1024 px they show as a second floor once the page's own row has scrolled away.
 
-## 3a. Design (2026-12-27, second round the same day)
+## 3a. Design (2026-12-27, third round 2026-12-28)
 
-**The idea: asked vs signed.** Baret's product is a comparison, so the site shows it running instead of describing it. The object it runs in is the mark itself: a helmet that looks at a payment. The brim and the slip under it come back through the page.
+**The idea: you would not notice.** An agent pays whoever the signature names, and one changed address is enough. The first screen shows that happening; the check under it lets the visitor try it. The fear is stated once, without invented numbers, and answered on the same screen.
 
 **What the competitors do** (sites opened 2026-12-27): Blockaid (blurred orange gradient, "Request a demo"), Hypernative (white and cyan, an orbit drawing), GoPlus (black, green 3D objects), Turnkey (dark, 3D objects), Privy (lavender cards with product pictures), Tenderly (dark grid, terminal panels), Phylax (dark, an event log, a serif). In what we saw, the product sits behind abstract art or a demo request, and none lets a visitor run a check on the first screen. That is the gap this site takes.
 
@@ -78,12 +78,23 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 
 | Part | Rule |
 |---|---|
-| Colour | Concrete ground, ink text. Orange is Baret: the helmet, the primary action, one full field a page at most. Green, amber and red are verdicts only, always with the word beside them. Dark theme has the same roles; paper slips stay light in both. |
+| Colour | Concrete ground, ink text. A page opens and closes on the night ground (`.night`, dark in both themes), and the header at rest takes its ink. Orange is Baret: the primary action, one full field a page at most. Green, amber and red are verdicts, always with the word beside them. |
 | Type | Archivo 600 (width 110) for headings, large (the landing title goes to 84 px), Instrument Sans for text, JetBrains Mono for data only (addresses, amounts, codes, samples). Sentence case. The stencil face is the wordmark's alone. |
-| Shape | What can be picked up has round corners (buttons 12 px, panels and slips 20 px, the header 14 px). Tables and lists keep plain 1 px rules. Gradient and shadow only where they draw an object: the helmet, the brim, a slip, the floating header. No texture, chamfer or numbered eyebrow. |
-| Pictures | No stock or generated pictures. The helmet is drawn in SVG. |
-| Motion | State changes only: a new slip comes out from under the brim, the visor looks left and right while the API is asked. Off with reduced motion. No intro, custom cursor, smooth scroll or WebGL. |
+| Shape | What can be picked up has round corners (buttons 12 px, cards 20 px, the check's sheet 24 px, the header 14 px). Tables and lists keep plain 1 px rules. No chamfer or numbered eyebrow. |
+| Pictures | No stock or generated pictures and no drawn mascot. The picture is the board and the hex field (`src/site/HexField.tsx`): the characters an address is made of. |
+| Motion | From React Bits (table below). What moves on its own for more than five seconds has a pause button (the first screen); the hex field elsewhere answers the pointer only. Off with reduced motion. No intro, custom cursor or smooth scroll. |
 | Proof | A number comes from a data file or the registry, with its date. Testnet, staging and "not audited" are said where the claim is made. |
+
+**React Bits** (ADR-0028). The components are copied unchanged into `apps/web/src/reactbits` and used through our own wrappers:
+
+| Component | Where |
+|---|---|
+| SplitFlapText | The board on the first screen |
+| LetterGlitch | `HexField`: behind the first screen, `PageHero` and `ClosingBand`. WebGL, its own chunk, loaded after the page is readable; without WebGL the plain dark ground stays |
+| StarBorder | The first screen's primary action |
+| DecryptedText | The verdict in the check |
+| SpotlightCard | `Card`: attacks, prices, agent pages |
+| CountUp | `Count`: the benchmark bars. The served page holds the real number |
 
 Tokens: `packages/ui/src/tokens.css`. Type scale: `packages/web-ui/src/lib/type.ts`. The site's own blocks: `apps/web/src/site/site.css`. Checked on the built site (2026-12-27): every route at 360 px has no sideways scroll and the main pages in both themes pass axe (WCAG 2.2 AA rules).
 

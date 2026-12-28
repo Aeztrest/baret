@@ -60,4 +60,4 @@ These run in CI on every pull request; the contracts have their own CI jobs. Eac
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE) (ADR-0012).
+MIT, see [`LICENSE`](LICENSE) (ADR-0012). `apps/web/src/reactbits` is third-party code under its own licence (ADR-0028).

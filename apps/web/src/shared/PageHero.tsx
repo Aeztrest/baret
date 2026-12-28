@@ -1,6 +1,7 @@
 import { titleIdOf } from "@baret/web-ui/components/Section";
 import { T } from "@baret/web-ui/lib/type";
 import type { JSX, ReactNode } from "react";
+import { HexField } from "../site/HexField.js";
 
 /**
  * The opening of an inner page: title, one paragraph, actions; an optional panel beside them
@@ -26,19 +27,22 @@ export function PageHero({
   below?: ReactNode;
 }): JSX.Element {
   return (
-    <section id={id} aria-labelledby={titleIdOf(id)} className="wrap page-hero">
-      <div className={picture ? "split" : undefined}>
-        <div>
-          <h1 id={titleIdOf(id)} className={T.h1Page}>
-            {title}
-          </h1>
-          <p className={`${T.lead} mt-5 max-w-[56ch]`}>{body}</p>
-          {actions ? <div className="actions mt-8">{actions}</div> : null}
-          {after ? <div className="mt-6">{after}</div> : null}
+    <section id={id} aria-labelledby={titleIdOf(id)} className="night page-top">
+      <HexField clear="start" />
+      <div className="wrap page-hero">
+        <div className={picture ? "split" : undefined}>
+          <div>
+            <h1 id={titleIdOf(id)} className={T.h1Page}>
+              {title}
+            </h1>
+            <p className={`${T.lead} mt-5 max-w-[56ch]`}>{body}</p>
+            {actions ? <div className="actions mt-8">{actions}</div> : null}
+            {after ? <div className="mt-6">{after}</div> : null}
+          </div>
+          {picture ? <div>{picture}</div> : null}
         </div>
-        {picture ? <div>{picture}</div> : null}
+        {below ? <div className="mt-12">{below}</div> : null}
       </div>
-      {below ? <div className="mt-12">{below}</div> : null}
     </section>
   );
 }

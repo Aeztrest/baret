@@ -19,6 +19,7 @@ import { type JSX, useCallback, useEffect, useState } from "react";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
 import { ANALYZE_URL } from "../site/api.js";
+import { Card } from "../site/Card.js";
 
 /**
  * /stellar, the Stellar agent demo panel (TASKS.md T3.5). The claim, the two lines of
@@ -31,7 +32,8 @@ import { ANALYZE_URL } from "../site/api.js";
  */
 
 const ACCOUNTS = demoAccounts();
-const CARD = "border border-[color:var(--rule)] bg-[color:var(--surface,transparent)] p-5";
+const CARD =
+  "rounded-[20px] border border-[color:var(--rule)] bg-[color:var(--surface,transparent)] p-6";
 
 function Flow(): JSX.Element {
   const { labels } = stellar.wallet;
@@ -76,11 +78,11 @@ function Layers(): JSX.Element {
       <Heading id="layers" title={stellar.layers.title} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {stellar.layers.items.map((item) => (
-          <article key={item.title} className={CARD}>
+          <Card key={item.title}>
             <p className={T.label}>{item.label}</p>
             <h3 className={`${T.h3} mt-2 text-[color:var(--fg)]`}>{item.title}</h3>
             <p className={`${T.body} mt-3`}>{item.body}</p>
-          </article>
+          </Card>
         ))}
       </div>
     </Section>
@@ -235,7 +237,7 @@ function RequestCard({ item }: { item: (typeof stellar.requests.items)[number] }
         type="button"
         onClick={run}
         disabled={answer === "asking"}
-        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm disabled:opacity-60"
+        className="btn justify-self-start disabled:opacity-60"
       >
         {answer === "asking" ? copy.asking : copy.ask}
       </button>

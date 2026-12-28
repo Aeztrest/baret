@@ -1,6 +1,7 @@
 import { home } from "@baret/content";
 import { fill } from "@baret/web-ui/lib/util";
 import type { JSX } from "react";
+import { Count } from "../site/Count.js";
 import { report, totalOf } from "./report.js";
 
 /** Harmful and ordinary transactions by the verdict they got, one full-width bar each. */
@@ -19,7 +20,10 @@ export function MatrixBars(): JSX.Element {
             <ul className="bars-row">
               {VERDICTS.filter((v) => row[v] > 0).map((v) => (
                 <li key={v} data-verdict={v} style={{ flexGrow: row[v] }}>
-                  <strong>{row[v]}</strong> <span>{copy.bars[v]}</span>
+                  <strong>
+                    <Count to={row[v]} />
+                  </strong>{" "}
+                  <span>{copy.bars[v]}</span>
                 </li>
               ))}
             </ul>

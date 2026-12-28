@@ -3,6 +3,7 @@ import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import type { JSX } from "react";
 import { PageHero } from "../shared/PageHero.js";
+import { Card } from "../site/Card.js";
 
 /** /pricing (TF.4). The open plan is the dark column; planned plans carry no action. */
 export function Component(): JSX.Element {
@@ -10,32 +11,34 @@ export function Component(): JSX.Element {
   return (
     <>
       <PageHero title={pricing.title} body={pricing.body} />
-      <section className="wrap" aria-label={pricing.title}>
+      <section className="wrap pt-12" aria-label={pricing.title}>
         <ul className="plans">
           {plans.map((plan) => (
-            <li key={plan.id} data-open={plan.open || undefined}>
-              <h2 className={T.h3}>{plan.name}</h2>
-              <p className="plan-price">
-                {plan.price} <small>{pricing.month}</small>
-              </p>
-              <div>
-                <p className="mb-4">{plan.body}</p>
-                <ul>
-                  {plan.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-              {plan.action ? (
-                <LinkButton
-                  href={plan.action.href}
-                  label={plan.action.label}
-                  variant="primary"
-                  fullOnPhone
-                />
-              ) : (
-                <p className="plan-soon">{pricing.soon}</p>
-              )}
+            <li key={plan.id}>
+              <Card className="plan" data-open={plan.open || undefined}>
+                <h2 className={T.h3}>{plan.name}</h2>
+                <p className="plan-price">
+                  {plan.price} <small>{pricing.month}</small>
+                </p>
+                <div>
+                  <p className="mb-4">{plan.body}</p>
+                  <ul>
+                    {plan.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+                {plan.action ? (
+                  <LinkButton
+                    href={plan.action.href}
+                    label={plan.action.label}
+                    variant="primary"
+                    fullOnPhone
+                  />
+                ) : (
+                  <p className="plan-soon">{pricing.soon}</p>
+                )}
+              </Card>
             </li>
           ))}
         </ul>
