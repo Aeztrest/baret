@@ -7,6 +7,7 @@ import {
 } from "@baret/core";
 import { z } from "zod";
 import arbitrum from "../chains/arbitrum.json" with { type: "json" };
+import arc from "../chains/arc.json" with { type: "json" };
 import avalanche from "../chains/avalanche.json" with { type: "json" };
 import base from "../chains/base.json" with { type: "json" };
 import bnb from "../chains/bnb.json" with { type: "json" };
@@ -133,6 +134,7 @@ const RAW_CHAINS: unknown[] = [
   polygon,
   bnb,
   avalanche,
+  arc,
   hyperevm,
   nearTestnet,
   near,

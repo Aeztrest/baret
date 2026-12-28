@@ -126,7 +126,9 @@ export interface EvmContext {
   tokens: Map<Address, TokenMeta>;
   /** Balances at the simulation block, base units. Null when the read failed. */
   balancesBefore: { native: bigint | null; tokens: Map<Address, bigint | null> };
-  /** The network fee in native base units, null when it cannot be priced. */
+  /** The ERC-20 that is the native balance (`nativeErc20`, TB.12b); null on other chains. */
+  nativeToken: Address | null;
+  /** The network fee in the native asset's base units, null when it cannot be priced. */
   feeWei: bigint | null;
   reputation: Lookup<ReputationProfile>;
   registry: Lookup<RegistryEntry>;

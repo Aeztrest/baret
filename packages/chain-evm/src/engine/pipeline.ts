@@ -43,6 +43,7 @@ import {
 } from "./analysis/effects.js";
 import { tokenMeta, unknownToken } from "./analysis/format.js";
 import { messageText } from "./analysis/message.js";
+import { countNativeOnce, nativeErc20, rawUp } from "./analysis/native-erc20.js";
 import { runDetectors } from "./detectors/index.js";
 import { netDelta } from "./detectors/policy-rules.js";
 import type { EvmRequest, TypedDataRequest } from "./request.js";
@@ -295,6 +296,9 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     }
   }
 
+  const native = nativeErc20(network.chain);
+  effects = countNativeOnce(effects, native, user);
+
   const payment = input.payment;
   const payTo =
     payment && isAddress(payment.requirements.payTo, { strict: false })
@@ -472,6 +476,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
 
   const ctx: EvmContext = {
     network: knownNetwork,
+    nativeToken: native?.token ?? null,
     policy,
     now: input.now,
     user,
@@ -490,10 +495,11 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     history,
     tokens,
     balancesBefore: {
-      native: nativeBefore,
+      native: native && nativeBefore !== null ? nativeBefore / native.scale : nativeBefore,
       tokens: new Map(balanceTokens.map((t, i) => [t, tokenBefore[i] ?? null])),
     },
-    feeWei,
+    // In the units of the asset that pays it.
+    feeWei: native && feeWei !== null ? rawUp(native, feeWei) : feeWei,
     reputation,
     registry,
     compliance,
@@ -523,7 +529,11 @@ const tokenId = (ctx: EvmContext, token: Address, nft = false) =>
 const accountId = (ctx: EvmContext, a: Address) => toCaip10(ctx.network.chain.id, a);
 
 function balanceChanges(ctx: EvmContext, symbols: Map<Address, string>): BalanceChange[] {
-  const assets = uniq(ctx.effects.transfers.filter((t) => !t.nft).map((t) => t.token));
+  const native = ctx.nativeToken;
+  const assets = uniq(ctx.effects.transfers.filter((t) => !t.nft).map((t) => t.token)).filter(
+    // Listed below as the native asset it is.
+    (t) => t !== native,
+  );
   const rows: BalanceChange[] = [];
   const row = (token: Address | null) => {
     const delta = netDelta(ctx, token);
@@ -547,7 +557,9 @@ function balanceChanges(ctx: EvmContext, symbols: Map<Address, string>): Balance
       delta: delta.toString(),
     });
   };
-  if (ctx.tx || ctx.effects.transfers.some((t) => t.token === null)) row(null);
+  if (ctx.tx || ctx.effects.transfers.some((t) => t.token === null || t.token === native)) {
+    row(null);
+  }
   for (const token of assets) row(token);
   rows.push(...collectibleChanges(ctx, symbols));
   return rows;
