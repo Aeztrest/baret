@@ -41,6 +41,7 @@ export const docs = {
     title: "In your agent",
     body: "Put the call between building the payment and signing it. Sign only when the answer is safe.",
     tabs: { label: "In your agent", ts: "TypeScript" },
+    guide: { label: "How x402 payments are checked", href: "/x402" },
     fields: [
       {
         name: "chain",
@@ -48,7 +49,7 @@ export const docs = {
       },
       {
         name: "request",
-        body: "What will be signed. The kind is transaction, typed-data or message.",
+        body: "What will be signed. The kind depends on the chain: call, raw, typed-data, message or authorization on EVM, transaction on Stellar and NEAR.",
       },
       {
         name: "payment",
@@ -66,6 +67,7 @@ export const docs = {
     body: "Use the id in the chain field. GET /v1/chains returns what each one can do.",
     columns: { name: "Chain", id: "Id", network: "Network" },
     networks: { mainnet: "Mainnet", testnet: "Testnet" },
+    more: { label: "A request for each kind of chain", href: "/integrations" },
   },
 
   answer: {

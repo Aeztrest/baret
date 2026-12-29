@@ -16,9 +16,9 @@
 
 export const stellar = {
   meta: {
-    title: "Stellar agent wallet · Baret",
+    title: "Stellar AI agent wallet with spending limits · Baret",
     description:
-      "An AI agent on Stellar mainnet that pays from a smart wallet with limits, and asks Baret first. Read the wallet live and check the agent's requests yourself.",
+      "An AI agent on Stellar mainnet that pays from a smart wallet with limits. Read the wallet live and ask Baret about the agent's requests yourself.",
   },
 
   hero: {

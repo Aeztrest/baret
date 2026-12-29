@@ -7,7 +7,7 @@ import { defineRoutes } from "@baret/routes";
  *
  * Groups:
  *   marketing  the header nav, in this order
- *   company    linked from the footer and the menu, and in search
+ *   page       in search and the sitemap, linked from the menu and the footer, not the bar
  *   utility    reachable but not in the header, and out of search
  */
 export const routes = defineRoutes({
@@ -24,7 +24,7 @@ export const routes = defineRoutes({
   // The API comes first (ADR-0015): its docs lead the header nav.
   docs: {
     path: "/docs",
-    title: "API docs · Baret",
+    title: "Transaction check API docs · Baret",
     label: "Docs",
     group: "marketing",
     load: () => import("./pages/DocsPage.js"),
@@ -32,7 +32,7 @@ export const routes = defineRoutes({
 
   pricing: {
     path: "/pricing",
-    title: "Pricing · Baret",
+    title: "Pricing: 10,000 free checks a month · Baret",
     label: "Pricing",
     group: "marketing",
     load: () => import("./pages/PricingPage.js"),
@@ -40,26 +40,98 @@ export const routes = defineRoutes({
 
   benchmark: {
     path: "/benchmark",
-    title: "Benchmark · Baret",
+    title: "Transaction security benchmark · Baret",
     label: "Benchmark",
     group: "marketing",
     load: () => import("./pages/BenchmarkPage.js"),
+  },
+
+  // Every chain and how to integrate (TF.20, ADR-0031).
+  integrations: {
+    path: "/integrations",
+    title: "Supported chains and integration guide · Baret",
+    group: "page",
+    load: () => import("./pages/IntegrationsPage.js"),
+  },
+
+  // One page a chain (TF.22, ADR-0031); the page finds its chain by its own path.
+  ethereum: {
+    path: "/chains/ethereum",
+    title: "Ethereum transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  base: {
+    path: "/chains/base",
+    title: "Base transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  arbitrum: {
+    path: "/chains/arbitrum",
+    title: "Arbitrum transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  optimism: {
+    path: "/chains/optimism",
+    title: "Optimism transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  polygon: {
+    path: "/chains/polygon",
+    title: "Polygon transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  bnb: {
+    path: "/chains/bnb-chain",
+    title: "BNB Chain transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  avalanche: {
+    path: "/chains/avalanche",
+    title: "Avalanche transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  hyperevm: {
+    path: "/chains/hyperevm",
+    title: "HyperEVM transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  monad: {
+    path: "/chains/monad",
+    title: "Monad transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+
+  // The guide to checking an x402 payment (TF.21).
+  x402: {
+    path: "/x402",
+    title: "x402 payment security for AI agents · Baret",
+    group: "page",
+    load: () => import("./pages/X402Page.js"),
   },
 
   // One chain's agent among peers (ADR-0020): linked from the header's menu and
   // the README's chain list, not from the bar.
   near: {
     path: "/near",
-    title: "NEAR agent vault · Baret",
+    title: "NEAR AI agent vault with spending limits · Baret",
     label: "NEAR agent",
-    group: "utility",
+    group: "page",
     load: () => import("./pages/NearPage.js"),
   },
   stellar: {
     path: "/stellar",
-    title: "Stellar agent wallet · Baret",
+    title: "Stellar AI agent wallet with spending limits · Baret",
     label: "Stellar agent",
-    group: "utility",
+    group: "page",
     load: () => import("./pages/StellarPage.js"),
   },
 
@@ -88,8 +160,8 @@ export const routes = defineRoutes({
   // The logo, colours, type and words for whoever writes about Baret (docs/BRAND.md).
   brand: {
     path: "/brand",
-    title: "Brand · Baret",
-    group: "company",
+    title: "Brand assets and logo files · Baret",
+    group: "page",
     load: () => import("./pages/BrandPage.js"),
   },
 
@@ -97,14 +169,14 @@ export const routes = defineRoutes({
   privacy: {
     path: "/privacy",
     title: "Privacy policy · Baret",
-    group: "utility",
+    group: "page",
     load: () => import("./pages/PrivacyPage.js"),
   },
 
   terms: {
     path: "/terms",
     title: "Terms of service · Baret",
-    group: "utility",
+    group: "page",
     load: () => import("./pages/TermsPage.js"),
   },
 

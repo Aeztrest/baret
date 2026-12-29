@@ -28,7 +28,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0017](0017-api-starts-without-its-store.md) | The API starts without its store | Accepted |
 | [0018](0018-developer-accounts-with-github-sign-in.md) | Developers sign in with GitHub and manage their own keys | Accepted (§1 amended by 0019) |
 | [0019](0019-google-sign-in-beside-github.md) | Google sign-in beside GitHub | Accepted |
-| [0020](0020-chain-neutral-presentation.md) | No chain leads the product's presentation | Accepted |
+| [0020](0020-chain-neutral-presentation.md) | No chain leads the product's presentation | Accepted (the footer link amended by 0031) |
 | [0021](0021-reported-list-where-no-registry.md) | A reported list where no registry is deployed; well-known contracts are data | Accepted |
 | [0022](0022-x402-mismatch-blocks-and-settlement-check.md) | An x402 payment that differs from its 402 blocks; an authorization is tried before it is signed | Accepted |
 | [0023](0023-x402-ledger-kept-by-baret.md) | Baret keeps the x402 ledger of a managed key | Accepted |
@@ -39,6 +39,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0028](0028-remove-the-demo-sites.md) | The staged demo sites leave the web app | Accepted |
 | [0029](0029-react-bits-components.md) | React Bits components in the web app, as copied source | Accepted |
 | [0030](0030-dashboard-on-app-subdomain.md) | The dashboard lives on app.usebaret.com | Accepted |
+| [0031](0031-integrations-and-chain-pages.md) | One integrations page, and a page for every chain | Accepted |
 
 ## Template
 

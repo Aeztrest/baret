@@ -13,9 +13,9 @@
 
 export const near = {
   meta: {
-    title: "NEAR agent vault · Baret",
+    title: "NEAR AI agent vault with spending limits · Baret",
     description:
-      "An AI agent on NEAR testnet that asks Baret before every payment and pays through a vault with limits. Read the vault live and check the agent's requests yourself.",
+      "An AI agent on NEAR that asks Baret before every payment and pays through a vault with limits. Read the vault live and check its requests yourself.",
   },
 
   hero: {

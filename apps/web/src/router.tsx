@@ -1,3 +1,4 @@
+import type { ChainPageKey } from "@baret/content";
 import { matchRoutes, type RouteObject } from "react-router";
 import * as RootLayout from "./layouts/RootLayout.js";
 import * as HomePage from "./pages/HomePage.js";
@@ -13,6 +14,10 @@ import { routes } from "./routes.js";
  * measured).
  */
 type Head = { readonly description: string };
+const chainHead = (key: ChainPageKey) => () =>
+  import("../../../packages/content/src/web/chains.content.js").then(({ chainPages }) => ({
+    description: chainPages.pages[key].meta.description,
+  }));
 const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
   docs: () =>
     import("../../../packages/content/src/web/docs.content.js").then(({ docs }) => ({
@@ -29,6 +34,39 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
   brand: () =>
     import("../../../packages/content/src/web/brand.content.js").then(({ brand }) => ({
       description: brand.meta.description,
+    })),
+  integrations: () =>
+    import("../../../packages/content/src/web/integrations.content.js").then(
+      ({ integrations }) => ({ description: integrations.meta.description }),
+    ),
+  ethereum: chainHead("ethereum"),
+  base: chainHead("base"),
+  arbitrum: chainHead("arbitrum"),
+  optimism: chainHead("optimism"),
+  polygon: chainHead("polygon"),
+  bnb: chainHead("bnb"),
+  avalanche: chainHead("avalanche"),
+  hyperevm: chainHead("hyperevm"),
+  monad: chainHead("monad"),
+  x402: () =>
+    import("../../../packages/content/src/web/x402.content.js").then(({ x402 }) => ({
+      description: x402.meta.description,
+    })),
+  near: () =>
+    import("../../../packages/content/src/web/near.content.js").then(({ near }) => ({
+      description: near.meta.description,
+    })),
+  stellar: () =>
+    import("../../../packages/content/src/web/stellar.content.js").then(({ stellar }) => ({
+      description: stellar.meta.description,
+    })),
+  privacy: () =>
+    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
+      description: legal.privacy.meta.description,
+    })),
+  terms: () =>
+    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
+      description: legal.terms.meta.description,
     })),
 };
 

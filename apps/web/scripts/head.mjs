@@ -27,27 +27,19 @@ import { account } from "../../../packages/content/src/web/account.content.ts";
 import { approve } from "../../../packages/content/src/web/approve.content.ts";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
 import { brand } from "../../../packages/content/src/web/brand.content.ts";
+import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
+import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
+import { near } from "../../../packages/content/src/web/near.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
+import { stellar } from "../../../packages/content/src/web/stellar.content.ts";
+import { x402 } from "../../../packages/content/src/web/x402.content.ts";
 import { writeRouteHeads } from "./route-heads.mjs";
+import { structuredData } from "./structured-data.mjs";
 
 export const HEAD_MARK = "<!-- baret:head -->";
-const DATA_MARK = "<!-- baret:data -->";
-
-/** Structured data for search engines, from the same copy as the page. */
-const structuredData = (site) =>
-  `<script type="application/ld+json">${JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Baret",
-    ...(site ? { url: `${site}/` } : {}),
-    description: home.meta.description,
-    applicationCategory: "SecurityApplication",
-    operatingSystem: "Any",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-  }).replaceAll("<", "\\u003c")}</script>`;
 const START = "<!-- baret:head:start -->";
 const END = "<!-- baret:head:end -->";
 
@@ -63,18 +55,28 @@ const esc = (s) =>
  * One route's head. `path` "/" gets the landing copy; every other route gets
  * its registry title and the brand line. `preload` adds the route's own chunks
  * (route-heads.mjs). `noindex` pages (the utility pages) get
- * a robots tag and no canonical; main.tsx swaps the tag for RootLayout's.
+ * a robots tag, no canonical and no structured data; main.tsx swaps the tag for RootLayout's.
+ * `card` is the page's own share picture (scripts/og.mjs); the others share the logo card.
  */
-export function headFor({ path, title, description, site, noindex = false, preload = [] }) {
+export function headFor({
+  key,
+  path,
+  title,
+  description,
+  site,
+  card = null,
+  noindex = false,
+  preload = [],
+}) {
   const url = site && !noindex ? `${site}${path}` : "";
-  const image = `${site}/og.png`;
+  const image = `${site}${card ? card.file : "/og.png"}`;
   const t = esc(title);
   const d = esc(description);
   const tags = [
     `<title data-static-head>${t}</title>`,
     `<meta data-static-head name="description" content="${d}">`,
     noindex && '<meta data-static-head name="robots" content="noindex">',
-    url && `<link rel="canonical" href="${url}">`,
+    url && `<link data-static-head rel="canonical" href="${url}">`,
     '<meta property="og:type" content="website">',
     '<meta property="og:site_name" content="Baret">',
     url && `<meta property="og:url" content="${url}">`,
@@ -83,8 +85,9 @@ export function headFor({ path, title, description, site, noindex = false, prelo
     `<meta property="og:image" content="${image}">`,
     '<meta property="og:image:width" content="1200">',
     '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${esc(home.meta.imageAlt)}">`,
+    `<meta property="og:image:alt" content="${esc(card ? card.alt : home.meta.imageAlt)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
+    !noindex && structuredData({ key, path, title, description, site }),
     ...preload,
   ].filter(Boolean);
   return [START, ...tags, END].join("\n    ");
@@ -99,8 +102,7 @@ export const stripHeadMarks = (html) =>
  * edits index.html, not for every visitor. The head markers stay until
  * route-heads.mjs has used them.
  */
-const stripComments = (html) =>
-  html.replace(/[ \t]*<!--(?! baret:(?:head|data))[\s\S]*?-->\n?/g, "");
+const stripComments = (html) => html.replace(/[ \t]*<!--(?! baret:head)[\s\S]*?-->\n?/g, "");
 
 /** Swap the head block of a built page for another route's. */
 export function replaceHead(html, head) {
@@ -149,8 +151,8 @@ export function baretHead() {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        const head = headFor({ path: "/", ...home.meta, site });
-        const out = html.replace(HEAD_MARK, head).replace(DATA_MARK, structuredData(site));
+        const head = headFor({ key: "home", path: "/", ...home.meta, site });
+        const out = html.replace(HEAD_MARK, () => head);
         return isBuild ? stripComments(out) : out;
       },
     },
@@ -167,6 +169,13 @@ export function baretHead() {
         approve: approve.meta.description,
         privacy: legal.privacy.meta.description,
         terms: legal.terms.meta.description,
+        ...Object.fromEntries(
+          Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
+        ),
+        integrations: integrations.meta.description,
+        x402: x402.meta.description,
+        near: near.meta.description,
+        stellar: stellar.meta.description,
       };
       await writeRouteHeads({
         outDir,
