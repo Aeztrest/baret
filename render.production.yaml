@@ -7,6 +7,8 @@
 databases:
   - name: baret-db-production
     plan: 0.1c-256mb
+    # Staging holds 16 MB. A disk can grow, never shrink, and Render's default is 15 GB.
+    diskSizeGB: 1
     region: frankfurt
     databaseName: baret
     # Reached only over Render's private network.

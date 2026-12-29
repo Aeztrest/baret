@@ -51,7 +51,8 @@ What has to be true before customers are invited. Everything else in this file c
 - [x] **L.4 The site's live check works where keys are required** — production refuses every call without a key, and the site sends none.
   → 2026-12-29: a check marked by the site's edge passes without a key, 20 a minute per visitor.
 - [ ] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
-- [ ] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
+- [~] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
+  → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
   → in part 2026-12-29: #195 is live on `usebaret.com` and `app.usebaret.com`, on the staging API. Open: `BARET_PUBLIC_URL=https://app.usebaret.com` on staging (owner; account changes answer 403 until then), the wording for 429, the rewrite.
 - [ ] **L.7 npm packages** (TP.20, T0.8) — npm serves the old Monad `@baret/guard` 0.1.4. (owner) npm access; then the release publishes `@baret/core` and `@baret/guard` 0.2.0.
 - [ ] **L.8 Terms and privacy** (TP.13) — production keeps no check log until this is done, so it does not block a launch without one. (owner, lawyer).
@@ -137,10 +138,10 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
 - [ ] **TF.12 Unused pictures** — `apps/web/public/assets` is 20 MB (the demo sites' pictures went with TF.15), all of it art of the old site that no page shows now. Delete what `shared/assets.ts` no longer needs. Needs: the owner's yes, the files were made for the brand.
 - [x] **TF.13 Header on the A-Identity system** (owner, 2026-12-27) — one bar with three shapes: none at the top, floating on scroll, opened downwards as the menu.
   → done 2026-12-27 (branch `feat/web-redesign`, local only: the owner does not want the redesign merged yet): `docs/architecture/frontend.md` "Header".
-- [~] **TF.14 Page design, second round** (owner, 2026-12-27: did not like the first pages; asked for the A-Identity direction) — nothing goes to `main` until the owner approves.
+- [x] **TF.14 Page design, second round** (owner, 2026-12-27: did not like the first pages; asked for the A-Identity direction) — nothing goes to `main` until the owner approves.
   → 2026-12-27 (branch `feat/web-redesign`, local only): the landing rebuilt around a helmet; the owner did not like the first screen or its drawing.
   → 2026-12-28 (same branch): the helmet is gone. New first screen (one question, a board whose payee turns into a thief), React Bits components across the site (ADR-0029), the inner pages open and close on the same dark ground. The owner approved the first screen and had it pushed.
-  → 2026-12-28 (same branch, local): the rest in the same language: the home sections, `/docs`, the dashboard, `/approve`, `/account/confirm-email`, the legal pages, `/benchmark`, the agent pages, the footer. Left: the owner's view of these.
+  → 2026-12-28 (same branch, local): the rest in the same language: the home sections, `/docs`, the dashboard, `/approve`, `/account/confirm-email`, the legal pages, `/benchmark`, the agent pages, the footer. Merged with the owner's yes on 2026-12-29 (#195).
 - [x] **TF.15 Remove the staged demo sites** (owner, 2026-12-27) — the six sites, `/showcase`, their copy and pictures.
   → done 2026-12-27 (same branch): ADR-0028; `packages/demo-evm` keeps the scenarios and `verify`, without the wallet connection.
 - [~] **TF.17 The dashboard on app.usebaret.com** (owner, 2026-12-29) — its own address and frame for customers (ADR-0030).
