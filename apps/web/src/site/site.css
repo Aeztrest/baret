@@ -1118,6 +1118,8 @@
   }
   .logo-stage {
     display: grid;
+    /* A definite row, or the stacked logo's height in per cent has nothing to measure. */
+    grid-template-rows: 100%;
     place-items: center;
     height: clamp(16rem, 42vw, 32rem);
     border: 1px solid var(--rule);
