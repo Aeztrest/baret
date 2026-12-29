@@ -7,12 +7,12 @@ Where each piece runs and how it gets there. Variables: `docs/operations/environ
 
 ## 1. Render — `apps/api`
 
-Blueprint `render.yaml` at the repo root (pattern from `Baret-Metropolis/render.yaml`; today it defines `baret-api-staging` only — production is added when it is needed):
+Blueprint `render.yaml` at the repo root (staging only). Production is a second Blueprint, `render.production.yaml`, which the owner creates by hand: a service added to `render.yaml` would be created, and billed, by the next push to `main`:
 
 | Service | Branch | Plan | Chains |
 |---|---|---|---|
 | `baret-api-staging` | `main` | free → starter when demos depend on it | Monad and NEAR testnets; Ethereum, Base, Monad and NEAR mainnets (EVM RPCs from QuickNode since 2026-12-07, `docs/operations/environments.md` §3) |
-| `baret-api` | `release` | starter or higher (no sleeping in production) | mainnets (+ testnets if useful) |
+| `baret-api` | `release` | `0.5c-512mb`, $7/month, does not sleep; database `0.1c-256mb`, $6/month (prices read 2026-12-29) | as staging. Not created yet |
 
 - Region Frankfurt. `autoDeployTrigger: checksPass`. `buildFilter` on `apps/api/**`, `packages/**`, lockfile, `render.yaml`.
 - Build: `pnpm install --frozen-lockfile --filter @baret/api...` then `pnpm --filter @baret/api build`. Start: `node apps/api/dist/main.js` (built JS, not `tsx`). Checked 2026-11-07 in a fresh clone: 110 packages installed, bundle built, the server started and `/health/ready` was ready against Monad testnet.
@@ -21,6 +21,14 @@ Blueprint `render.yaml` at the repo root (pattern from `Baret-Metropolis/render.
 - `healthCheckPath: /health`. Secrets are `sync: false` and entered in the Render dashboard.
 - Store (ADR-0016): one Render Postgres per environment, Frankfurt, created by the owner in the dashboard (not in the blueprint, because it is a paid service); its internal URL goes into `DATABASE_URL`. Migrations run when the API starts (`packages/store`); a database that does not answer does not stop the boot (ADR-0017): the API serves without it, managed keys get 503 and the migrations are retried every 30 s. GitHub sign-in (ADR-0018): a GitHub OAuth App created by the owner (Settings → Developer settings → OAuth Apps; homepage `https://usebaret.com`, callback `https://usebaret.com/api/v1/auth/github/callback`), its id and secret set on `baret-api-staging`; `BARET_PUBLIC_URL` is in `render.yaml`. Google sign-in (ADR-0019): a Google OAuth client in the owner's Google Cloud project (APIs & Services: an OAuth consent screen, External, scopes `openid` and `email` only, published; then Credentials → OAuth client ID → Web application, authorized redirect URI `https://usebaret.com/api/v1/auth/google/callback`), its id and secret set on `baret-api-staging`. Both live since 2026-12-03: the owner's GitHub OAuth App and the Google client "Baret staging" in project `baret-516514` (published, no logo, so no Google verification), each set on `baret-api-staging`; checked by the owner on usebaret.com (sign-in with both, a key, sign-out, revoke). Staging database: created by the owner on 2026-11-30 (recreated after its URL leaked; the old one was deleted).
 - Free plan sleeps (first request 30–60 s; Metropolis G-03). Warm it before demos or use a paid plan.
+
+### First production deploy (TP.14)
+
+1. (owner) GitHub settings from `docs/operations/ci-cd.md` §3.
+2. (owner) Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch `release`. Values to enter: the RPC URLs, `BARET_API_KEYS`, `BARET_EDGE_SECRET` (as on Vercel), production's own OAuth clients, `BARET_PUBLIC_URL`, `BARET_ZEPTOMAIL_TOKEN`.
+3. Tag the release; the workflow deploys it and runs the smoke test.
+4. Measure `/health` `forwardedHops` on it (3 expected) and publish its public key in `packages/guard/README.md` and `docs/operations/security.md`.
+5. Point the web app's `/api` rewrite at it, then move `api.usebaret.com` from staging to it. Accounts and keys made on staging stay in staging's database.
 
 ## 2. Vercel — `apps/web`
 

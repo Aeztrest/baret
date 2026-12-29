@@ -49,6 +49,7 @@ async function start(
   apiKeys: string[] = [],
   store: ApiDeps["store"] = null,
   rateLimitPerMinute = 1000,
+  edgeSecret: string | null = null,
 ) {
   app = await buildApp({
     store,
@@ -57,7 +58,7 @@ async function start(
       apiKeys,
       corsOrigins: [],
       rateLimitPerMinute,
-      proxyTrust: { directHops: null, edgeHops: null, edgeSecret: null },
+      proxyTrust: { directHops: edgeSecret ? 1 : null, edgeHops: null, edgeSecret },
     },
     engine: createEngine({
       adapters: { evm: fakeAdapter(answer) },
@@ -179,6 +180,21 @@ describe("POST /v1/analyze", () => {
       payload: body,
       headers: key === undefined ? {} : { "x-api-key": key },
     });
+
+  it("lets the site's live check through without a key, on a small budget per visitor", async () => {
+    const a = await start(undefined, ["k1"], null, 1000, "edge");
+    const check = (headers: Record<string, string>, url = "/v1/analyze") =>
+      a.inject({ method: "POST", url, payload: body, headers });
+    const visitor = { "x-baret-edge": "edge", "x-baret-client": "203.0.113.7" };
+    expect((await check({ "x-baret-edge": "guess" })).statusCode).toBe(401);
+    // A key that is sent is still checked, and nothing else opens.
+    expect((await check({ ...visitor, "x-api-key": "nope" })).statusCode).toBe(401);
+    expect((await a.inject({ url: "/v1/chains", headers: visitor })).statusCode).toBe(401);
+    const codes: number[] = [];
+    for (let i = 0; i < 21; i++) codes.push((await check(visitor)).statusCode);
+    expect(codes).toEqual([...Array(20).fill(200), 429]);
+    expect((await check({ ...visitor, "x-baret-client": "203.0.113.8" })).statusCode).toBe(200);
+  });
 
   it("takes a managed key from the store, beside the owner keys (TP.3)", async () => {
     const a = await start(undefined, ["k1"], keyStore);

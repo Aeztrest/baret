@@ -38,6 +38,24 @@ Decided on 2026-12-29: D19 (ADR-0027, Baret Attest, accepted with the 24-hour re
 | D12 | Billing provider (TP.10) | Stripe / Lemon Squeezy / Paddle / invoices by hand | leaning Paddle (owner, 2026-12-14): the owner will not form a company before there is revenue, and Paddle sells as merchant of record. Not verified yet: whether Paddle accepts an individual seller based in Turkey and how it pays out; check before TP.10 |
 | D10 | Making the repository public (decided 2026-11-08 for NEAR HACKATHON) | when, after which checks | before 2026-11-14 23:59 UTC, after a secrets scan of the full history; the owner says yes at that moment |
 
+## Launch (owner, 2026-12-29)
+
+What has to be true before customers are invited. Everything else in this file can follow the launch. (owner) marks what only the owner can do.
+
+- [x] **L.1 Known holes in dependencies** — `pnpm audit --prod` is clean.
+  → 2026-12-29: axios 1.20.0 (pinned by `@stellar/stellar-sdk`) overridden to 1.22.0.
+- [x] **L.2 The benchmark is right on staging** — no harmful case `safe`, no benign case wrong.
+  → 2026-12-29: 108 of 111, no harmful case missed. The 3 were BNB cases whose wallet had run out of BNB; moved to a funded one, all right against staging.
+- [x] **L.3 Release pipeline** (T2.6) — a tag deploys production, checks it, publishes the packages.
+  → 2026-12-29: `release.yml`, `chain-check.yml`, `tooling/smoke.mjs`, `render.production.yaml`. The release workflow has not run: production does not exist yet.
+- [x] **L.4 The site's live check works where keys are required** — production refuses every call without a key, and the site sends none.
+  → 2026-12-29: a check marked by the site's edge passes without a key, 20 a minute per visitor.
+- [ ] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
+- [ ] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
+- [ ] **L.7 npm packages** (TP.20, T0.8) — npm serves the old Monad `@baret/guard` 0.1.4. (owner) npm access; then the release publishes `@baret/core` and `@baret/guard` 0.2.0.
+- [ ] **L.8 Terms and privacy** (TP.13) — production keeps no check log until this is done, so it does not block a launch without one. (owner, lawyer).
+- [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
+
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
 
 Result (owner, 2026-12-03): no award. The block stays as the record; its open items are judged as NEAR family work, not hackathon work (ADR-0020).
@@ -410,7 +428,8 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
   → done 2026-11-07: `/health` `forwardedHops` (#20) measured 3 on a direct request (4 and 5 with one and two forged entries); `BARET_PROXY_DIRECT_HOPS=3` in `render.yaml`; unit test of the measured shape. The web app's edge hops are set with T2.4.
 - [ ] **T2.13 Scrybe's x402 paywall route** — Metropolis served `/demo/paywall` (a 402 with Scrybe's terms, then settlement of the signed EIP-3009 transfer) for Scrybe's real payment. Port it into `apps/api` (behind a feature flag, testnet only, with the settlement key as a Render secret) or hide the pay button. Until then the button answers with an error. Depends: owner (a funded settlement key).
 - [ ] **T2.12 Per-chain network colour** **[F]** — Metropolis has one network colour (Monad violet) that states "you are on this network". Add a `brandColor` to each chain registry entry and a `--color-network` token the UI sets per chain.
-- [ ] **T2.6 Release pipeline** — changesets, `release.yml`, `chain-check.yml`, extension zips on releases.
+- [x] **T2.6 Release pipeline** — changesets, `release.yml`, `chain-check.yml`, extension zips on releases.
+  → 2026-12-29: `release.yml` and `chain-check.yml` (L.3). Versions are set by hand, no changesets; extension zips wait with the extension (T2.3). The release workflow has not run yet.
 - [ ] **T2.7 `/v1/explain`, `/v1/policy/draft`, `/mcp`, `/v1/audit/*`** — depends D5; audit needs the Envio indexer (decide its location, porting plan §3).
 - [x] **T2.8 `packages/agent-kit` (EVM) + CLI** — port; x402 buyer (EIP-3009).
   → done 2026-12-16 (source: `HackerFetch/Baret-Metropolis` `packages/agent-kit`, read through GitHub; the repo is not on this machine). Split by the import rules: `agent-kit` (no chain library) holds `AgentWallet`, `payX402` and the `baret` CLI; `chain-evm/wallet` (new entry) holds the signer, RPC prepare/send, the EIP-3009 message and header, `paymentGuardPay`. New over the legacy: an answer for another chain or past `expiresAt` is refused (`VerdictRefusedError`); the 402 entry is matched by CAIP-2 (or the v1 name). 16 unit tests (13 in agent-kit, 3 in chain-evm); live on staging (Monad testnet, unfunded throwaway key): a call to the demo drainer refused with `KNOWN_MALICIOUS_ADDRESS`, exit 1. Follow-ups: T2.8a.
