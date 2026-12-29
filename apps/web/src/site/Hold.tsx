@@ -29,8 +29,8 @@ export function Hold({
   const back = useRef<HTMLButtonElement>(null);
 
   // A press from assistive technology is a click without a pointer (detail 0), which the
-  // hold button itself does not hear. A layout effect, so it listens from the moment the button
-  // is on the page: a plain effect runs later and loses a press in between.
+  // hold button itself does not hear. A layout effect: it listens before the button is painted,
+  // so no press is lost in between.
   useLayoutEffect(() => {
     const el = box.current;
     if (!el || asking) return;

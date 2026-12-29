@@ -50,8 +50,9 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-29: `release.yml`, `chain-check.yml`, `tooling/smoke.mjs`, `render.production.yaml`. The release workflow has not run: production does not exist yet.
 - [x] **L.4 The site's live check works where keys are required** — production refuses every call without a key, and the site sends none.
   → 2026-12-29: a check marked by the site's edge passes without a key, 20 a minute per visitor.
-- [ ] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
+- [~] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
   → 2026-12-29: the service is named `baret-api-production` (`baret-api` is taken on the Render account); it takes over staging's OAuth clients and QuickNode endpoints, so nothing new has to be made for it.
+  → 2026-12-30: created and live on its onrender.com address: 14 chains, store, own signing key, calls without a key refused. Found there: Render adds 2 proxy hops, not staging's 3, so a caller could forge an address past the rate limits; `BARET_PROXY_DIRECT_HOPS` is 2. Left: the GitHub `production` environment (`docs/operations/ci-cd.md` §3), the first release with its smoke test, the site and `api.usebaret.com`.
 - [~] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
   → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
   → in part 2026-12-29: #195 is live on `usebaret.com` and `app.usebaret.com`, on the staging API. Open: `BARET_PUBLIC_URL=https://app.usebaret.com` on staging (owner; account changes answer 403 until then), the wording for 429, the rewrite.

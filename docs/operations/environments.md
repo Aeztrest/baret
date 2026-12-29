@@ -9,7 +9,7 @@ Last verified: 2026-11-07
 |---|---|---|---|---|
 | local | `http://localhost:8080` | `http://localhost:5173` | testnets (your own RPC keys) | in memory |
 | staging | Render `baret-api-staging`: https://api.usebaret.com (custom domain since 2026-12-16; also https://baret-api-staging.onrender.com, live since 2026-11-07, free plan: sleeps when idle) | Vercel `baret`: https://usebaret.com (custom domain since 2026-11-14, moved from the Metropolis project; `www` redirects to it; also https://baret-nine.vercel.app) | Monad testnet | in memory; no paid providers yet |
-| production | Render `baret-api-production` | Vercel production domain | mainnets (+ testnets) | shared store (Phase 6) |
+| production | Render `baret-api-production`: https://baret-api-production.onrender.com (since 2026-12-30; no custom domain yet, the site still uses staging) | Vercel production domain | mainnets (+ testnets) | shared store (Phase 6) |
 
 ## 2. Naming
 
@@ -41,7 +41,7 @@ Last verified: 2026-11-07
 | `BARET_REQUEST_TIMEOUT_MS` | no | default 8000 |
 | `BARET_VERDICT_TTL_SECONDS` | no | default 30 |
 | `BARET_REPORTED_FEEDS` | no (staging: `scamsniffer`) | public lists of reported addresses the API fetches into its store (TB.19, ADR-0025), comma-separated ids from `FEED_SOURCES` in `apps/api/src/reported-feed.ts` (`scamsniffer`). Needs `DATABASE_URL`: the API refuses to start without it. Empty: only the lists in `packages/chains`. While a configured list is not loaded, or its last good fetch is older than 72 hours, EVM verdicts on chains without a registry fail closed |
-| `BARET_PROXY_DIRECT_HOPS` | staging, production | X-Forwarded-For entries the host's proxy adds on a direct request; unset: Fastify's `req.ip` (`apps/api/src/client.ts`) |
+| `BARET_PROXY_DIRECT_HOPS` | staging, production | X-Forwarded-For entries the host's proxy adds on a direct request; measure it per service with `/health` `forwardedHops` (2026-12-30: staging 3, production 2), too high lets a caller forge their address; unset: Fastify's `req.ip` (`apps/api/src/client.ts`) |
 | `BARET_PROXY_EDGE_HOPS` | with the web app | entries on a request through the web app's rewrite |
 | `BARET_EDGE_SECRET` | with the web app | shared secret the web app's edge sends in `x-baret-edge`; same value on the Vercel project |
 | `NEAR_MARKET_TOKEN` | with the market webhook | the Baret agent's NEAR Agent Market token (`aat_…`, secret); set together with the next one or not at all (the API refuses to start with only one) |
