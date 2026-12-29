@@ -108,8 +108,9 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # The dashboard (ADR-0030): callbacks and redirects go here.
       - key: BARET_PUBLIC_URL
-        sync: false
+        value: https://app.usebaret.com
       # Owner approvals and cap alerts by e-mail (TB.24g-2, TB.24g-4).
       - key: BARET_ZEPTOMAIL_TOKEN
         sync: false
