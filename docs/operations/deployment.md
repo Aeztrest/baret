@@ -25,7 +25,7 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 ### First production deploy (TP.14)
 
 1. (owner) GitHub settings from `docs/operations/ci-cd.md` §3.
-2. (owner) Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch `release`. Values to enter: the RPC URLs, `BARET_API_KEYS`, `BARET_EDGE_SECRET` (as on Vercel), production's own OAuth clients, `BARET_PUBLIC_URL`, `BARET_ZEPTOMAIL_TOKEN`.
+2. (owner) Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch `release`. Values to enter: the RPC URLs, `BARET_API_KEYS`, `BARET_EDGE_SECRET` (as on Vercel), production's own OAuth clients, `BARET_ZEPTOMAIL_TOKEN`.
 3. Tag the release; the workflow deploys it and runs the smoke test.
 4. Measure `/health` `forwardedHops` on it (3 expected) and publish its public key in `packages/guard/README.md` and `docs/operations/security.md`.
 5. Point the web app's `/api` rewrite at it, then move `api.usebaret.com` from staging to it. Accounts and keys made on staging stay in staging's database.

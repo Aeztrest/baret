@@ -52,6 +52,7 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-29: a check marked by the site's edge passes without a key, 20 a minute per visitor.
 - [ ] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
 - [ ] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
+  → in part 2026-12-29: #195 is live on `usebaret.com` and `app.usebaret.com`, on the staging API. Open: `BARET_PUBLIC_URL=https://app.usebaret.com` on staging (owner; account changes answer 403 until then), the wording for 429, the rewrite.
 - [ ] **L.7 npm packages** (TP.20, T0.8) — npm serves the old Monad `@baret/guard` 0.1.4. (owner) npm access; then the release publishes `@baret/core` and `@baret/guard` 0.2.0.
 - [ ] **L.8 Terms and privacy** (TP.13) — production keeps no check log until this is done, so it does not block a launch without one. (owner, lawyer).
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
