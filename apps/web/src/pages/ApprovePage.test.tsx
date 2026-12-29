@@ -57,6 +57,23 @@ describe("/approve", () => {
     expect(calls[1]).toEqual({ path: "decide", body: { token: TOKEN, decision: "approve" } });
   });
 
+  it("hears a press made the moment the button is on the page", async () => {
+    api({ view: { body: view("pending") } });
+    const pressed = new MutationObserver(() => {
+      const hold = screen.queryByRole("button", { name: new RegExp(copy.approve) });
+      if (!hold) return;
+      pressed.disconnect();
+      hold.click();
+    });
+    pressed.observe(document.body, { childList: true, subtree: true });
+    render(
+      <MemoryRouter>
+        <ApprovePage />
+      </MemoryRouter>,
+    );
+    await screen.findByText(copy.confirm);
+  });
+
   it("says a request already decided or gone, and a link that is not valid", async () => {
     api({ view: { body: view("expired") } });
     const { unmount } = render(

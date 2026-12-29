@@ -40,11 +40,12 @@ services:
       # A chain is served only when its RPC URL is set. The URLs hold access tokens: the same
       # QuickNode endpoints as staging. Credits belong to the QuickNode account, so a second set
       # of endpoints would not keep staging from spending them.
-      # X-Forwarded-For entries Render's proxies add on a direct request, measured on
-      # 2026-11-07 with /health forwardedHops (3; a forged entry only adds on the left).
-      # The client is the entry this many places from the right (apps/api/src/client.ts).
+      # X-Forwarded-For entries Render's proxies add on a direct request, measured on this
+      # service on 2026-12-30 with /health forwardedHops: 2, where staging has 3. The client is
+      # the entry this many places from the right (apps/api/src/client.ts): one too many and a
+      # caller chooses their own address, and with it their own rate limit.
       - key: BARET_PROXY_DIRECT_HOPS
-        value: "3"
+        value: "2"
       - key: CHAIN_MONAD_TESTNET_RPC_URL
         sync: false
       - key: CHAIN_MONAD_RPC_URL
