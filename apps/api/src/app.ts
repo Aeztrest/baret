@@ -46,6 +46,9 @@ import { openApiDocument } from "./openapi.js";
 import { StoreNotReadyError } from "./store-gate.js";
 import { registerThreats, type ThreatDeps } from "./threats.js";
 
+/** Live checks one visitor of the site may run a minute without a key. */
+const SITE_DEMO_PER_MINUTE = 20;
+
 export interface ApiDeps {
   config: Pick<
     ApiConfig,
@@ -102,6 +105,8 @@ export type Caller = { kind: "owner" } | ({ kind: "managed" } & ApiKeyOwner);
 declare module "fastify" {
   interface FastifyRequest {
     caller: Caller | null;
+    /** The site's live check: no key, let through on its own small budget. */
+    siteDemo: boolean;
   }
 }
 
@@ -152,16 +157,22 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   // The plugin's check is a route hook, so it runs after the key hook below: a checked managed
   // key is limited on its own budget (its plan's per_minute, TP.7a), everyone else per client
   // IP. Keyed on the checked key's id, never on the raw header: made-up keys get 401 first.
+  // The site's live check needs no key, so it has a small budget of its own per visitor.
   const keyBudget = (req: { caller: Caller | null }) =>
     req.caller?.kind === "managed" ? req.caller : null;
   await app.register(rateLimit, {
-    max: (req) => keyBudget(req)?.perMinute ?? config.rateLimitPerMinute,
+    max: (req) =>
+      req.siteDemo
+        ? Math.min(SITE_DEMO_PER_MINUTE, config.rateLimitPerMinute)
+        : (keyBudget(req)?.perMinute ?? config.rateLimitPerMinute),
     // A plan with no per-minute limit (NULL) is not limited per key.
     allowList: (req) => keyBudget(req)?.perMinute === null,
     timeWindow: "1 minute",
     keyGenerator: (req) => {
       const key = keyBudget(req);
-      return key ? `key:${key.id}` : clientOf(req, config.proxyTrust);
+      if (key) return `key:${key.id}`;
+      const client = clientOf(req, config.proxyTrust);
+      return req.siteDemo ? `site:${client}` : client;
     },
     errorResponseBuilder: (req, ctx) => {
       const key = keyBudget(req);
@@ -212,9 +223,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
    * that is sent is always checked, required or not, so a caller is never counted under a key
    * it does not hold: an owner key from BARET_API_KEYS, else a managed key from the store.
    * A store that cannot be read answers 503 (fail-closed): never "unknown", never let through.
+   * One keyless call is let through: a check the site's edge marked with the shared secret, so
+   * the live check on the site works where keys are required.
    * Health stays open for uptime checks; the market's webhook is checked by its signature.
    */
   app.decorateRequest("caller", null);
+  app.decorateRequest("siteDemo", false);
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
@@ -230,6 +244,10 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     const key = req.headers["x-api-key"];
     if (key === undefined) {
       if (config.apiKeys.length === 0) return;
+      if (req.method === "POST" && req.url === "/v1/analyze" && viaEdge(req, config.proxyTrust)) {
+        req.siteDemo = true;
+        return;
+      }
       return sendError(reply, 401, "unauthorized", "missing or unknown x-api-key");
     }
     if (typeof key === "string" && config.apiKeys.includes(key)) {

@@ -1,0 +1,115 @@
+# Render Blueprint for the PRODUCTION API and its database. docs/operations/deployment.md §1.
+#
+# Not read by the staging Blueprint: it is a second Blueprint the owner creates by hand
+# (Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch
+# `release`). It costs money from the moment it exists, so it is a file of its own: added to
+# render.yaml, the next push to main would have created it.
+databases:
+  - name: baret-db-production
+    plan: 0.1c-256mb
+    region: frankfurt
+    databaseName: baret
+    # Reached only over Render's private network.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: baret-api
+    runtime: node
+    # Does not sleep.
+    plan: 0.5c-512mb
+    region: frankfurt
+    # Moved only by .github/workflows/release.yml, to a tagged commit with green checks.
+    branch: release
+    # No buildFilter: every release deploys, so /health always names the release's commit.
+    autoDeployTrigger: checksPass
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @baret/api... && pnpm --filter @baret/api build
+    # The esbuild bundle, not tsx (apps/api/scripts/build.mjs).
+    startCommand: node apps/api/dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: BARET_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: info
+      # A chain is served only when its RPC URL is set. The URLs hold access tokens: use
+      # endpoints of their own here, so staging cannot spend production's credits.
+      # X-Forwarded-For entries Render's proxies add on a direct request, measured on
+      # 2026-11-07 with /health forwardedHops (3; a forged entry only adds on the left).
+      # The client is the entry this many places from the right (apps/api/src/client.ts).
+      - key: BARET_PROXY_DIRECT_HOPS
+        value: "3"
+      - key: CHAIN_MONAD_TESTNET_RPC_URL
+        sync: false
+      - key: CHAIN_MONAD_RPC_URL
+        sync: false
+      - key: CHAIN_ETHEREUM_RPC_URL
+        sync: false
+      - key: CHAIN_BASE_RPC_URL
+        sync: false
+      # TB.12 wave 1: served once the owner sets a QuickNode endpoint for each.
+      - key: CHAIN_ARBITRUM_RPC_URL
+        sync: false
+      - key: CHAIN_OPTIMISM_RPC_URL
+        sync: false
+      - key: CHAIN_POLYGON_RPC_URL
+        sync: false
+      - key: CHAIN_BNB_RPC_URL
+        sync: false
+      - key: CHAIN_AVALANCHE_RPC_URL
+        sync: false
+      - key: CHAIN_HYPEREVM_RPC_URL
+        sync: false
+      # Stellar (T3.1): keyless public Stellar RPC, no token, so the value lives here.
+      - key: CHAIN_STELLAR_TESTNET_RPC_URL
+        value: https://soroban-testnet.stellar.org
+      - key: CHAIN_STELLAR_PUBNET_RPC_URL
+        value: https://mainnet.sorobanrpc.com
+      # NEAR: FastNEAR's keyless endpoints, as on staging.
+      - key: CHAIN_NEAR_TESTNET_RPC_URL
+        value: https://test.rpc.fastnear.com
+      - key: CHAIN_NEAR_MAINNET_RPC_URL
+        value: https://free.rpc.fastnear.com
+      # HyperEVM's plain node has no debug_traceCall; trace through the archive (nanoreth) URL.
+      - key: CHAIN_HYPEREVM_TRACE_RPC_URL
+        sync: false
+      # Signs verdicts (TB.7, ADR-0027). Render generates 256 random bits once and keeps them;
+      # nobody needs to see the value. The public key: /.well-known/baret-keys.json.
+      - key: BARET_ATTESTATION_KEY
+        generateValue: true
+      # Owner keys, comma-separated. The API refuses to start in production without one.
+      - key: BARET_API_KEYS
+        sync: false
+      # BARET_CORS_ORIGINS is left out: empty means every browser origin may call the API.
+      # Baret's own sites: their live checks are demos, not threat data.
+      - key: BARET_OWN_ORIGINS
+        value: https://usebaret.com,https://app.usebaret.com
+      # The same value as BARET_EDGE_SECRET on the Vercel project: marks requests
+      # that come through the web app's /api rewrite (apps/web/middleware.ts).
+      - key: BARET_EDGE_SECRET
+        sync: false
+      # The store (ADR-0016).
+      - key: DATABASE_URL
+        fromDatabase:
+          name: baret-db-production
+          property: connectionString
+      # Public lists fetched into the store (TB.19, ADR-0025); needs DATABASE_URL.
+      - key: BARET_REPORTED_FEEDS
+        value: scamsniffer
+      # Sign-in (ADR-0018, ADR-0019): OAuth clients of production's own; the callbacks are
+      # <BARET_PUBLIC_URL>/api/v1/auth/<github|google>/callback.
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: BARET_PUBLIC_URL
+        sync: false
+      # Owner approvals and cap alerts by e-mail (TB.24g-2, TB.24g-4).
+      - key: BARET_ZEPTOMAIL_TOKEN
+        sync: false

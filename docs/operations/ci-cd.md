@@ -25,18 +25,23 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 | `contracts-stellar.yml` | PR/push touching `contracts/stellar/**` (and on demand) | job `policy`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, wasm build (stable Rust, build cache); job `wasm` (after it, no cache): stellar-cli 26.0.0 `stellar contract build --optimize` on Rust 1.95.0 (the `rsver` the deployed wasm records), in the legacy workspace layout (cargo hashes the member's relative path into symbols), sha256 against the deployed `cda12f8a…6e8611`, fails on a difference (matched since 2026-12-14); artifact `merchant-spend-policy-wasm` | live |
 | `contracts-casper.yml` | `contracts/casper/**` | Odra build + tests | Phase 4 |
 | `contracts-near.yml` | PR/push touching `contracts/near/**` (and on demand) | job `vault`: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` (Rust 1.95, build cache); job `wasm` (after it, a clean checkout with no cache): `cargo near build reproducible-wasm` in the image pinned by digest in `vault/Cargo.toml` (NEP-330), the wasm's NEAR code hash (base58 of sha256) in the job summary, artifact `baret-near-vault-wasm`. Two runs on one commit give the same hash | live |
-| `release.yml` | tag `v*` | §3 | Phase 2 |
+| `release.yml` | tag `vX.Y.Z` | §3 | written 2026-12-29, not run yet: needs the production service and the settings in §3 |
 | `benchmark.yml` | daily (cron `17 5 * * *`) and on demand | TP.23: `pnpm --filter @baret/api benchmark` against the staging API; the run summary lists each verdict that was not correct, the report is kept 90 days as the artifact `benchmark-report` (for `review import`). A wrong verdict does not fail the run. Sends the repository secret `BARET_BENCHMARK_API_KEY` when set | live |
 | `keep-warm.yml` | every 10 min (cron `*/10 * * * *`; the job does nothing after 2026-11-30), and on demand | `GET /health` on the staging API, so the free Render instance does not sleep while NEAR HACKATHON judges call it (2026-11-14 → 25); then, when the repository secret `NEAR_MARKET_TOKEN` is set, one pass of the Agent Market poller (`pnpm --filter @baret/demo-near market-agent --once`). Hires are answered by the API's webhook (ADR-0013); this pass is the fallback for a lost delivery. GitHub ran this cron 4 to 8 hours apart on 2026-11-09/10, so nothing time-critical depends on it. Removed when the API leaves Render's free plan | live |
 | `reported-refresh.yml` | weekly (cron `23 6 * * 1`) and on demand | TB.2b: `tooling/reported-refresh.mjs`; when an entry changed, force-pushes `chore/reported-refresh` and opens a pull request (needs the repository setting "Allow GitHub Actions to create pull requests", off on 2026-12-27; without it the run summary links the branch). CI does not start by itself on a pull request opened with the workflow token: close and reopen it. Never pushes to `main` | new, not run yet |
-| `chain-check.yml` | nightly cron | Live testnet checks: RPCs answer, deployed contracts still exist, one analyse per chain against staging | Phase 2 |
+| `chain-check.yml` | every 6 hours and on demand | `tooling/smoke.mjs` against `api.usebaret.com`: every chain's node and the store answer, verdicts are signed, an ordinary payment is `safe` and one to a sanctioned address `blocked`. Fails loudly, unlike the benchmark. Sends the secret `BARET_SMOKE_API_KEY` when set (needed once that name is production) | live |
 
 ## 3. Release
 
-1. Merge the changesets PR (versions + CHANGELOGs).
-2. Tag `vX.Y.Z` on `main`.
-3. `release.yml`: checks CI is green for the tagged commit → fast-forwards `release` to it (Render and Vercel production deploy) → publishes `@baret/core`, `@baret/guard`, `@baret/agent-kit` to npm with provenance → creates a GitHub Release with the Chrome and Firefox extension zips.
-4. Post-deploy smoke test against production (`/health/ready`, one analyse per enabled chain). Failure → roll back by moving `release` to the previous tag.
+1. Set the versions of `@baret/core` and `@baret/guard` when they change (by hand; changesets are not set up).
+2. Tag `vX.Y.Z` on `main` and push the tag.
+3. `release.yml`: the commit is on `main` and its CI passed → (the owner approves in the `production` environment) → `release` is fast-forwarded to it, which deploys production on Render → `tooling/smoke.mjs` waits up to 20 minutes for `/health` to name the commit, then checks chains, store, signing key and two known verdicts → `@baret/core` and `@baret/guard` go to npm when npm does not have the version → a GitHub Release with generated notes.
+4. The smoke test failed: roll back in the Render dashboard (`baret-api` → Events → Rollback), then fix forward with a new tag. `release` only moves forward.
+
+Settings it needs once (owner):
+
+- GitHub environment `production`: the owner as required reviewer, variable `BARET_PRODUCTION_API`, secret `BARET_SMOKE_API_KEY` (one of production's `BARET_API_KEYS`).
+- npm: this repository and `release.yml` with environment `production` as trusted publisher of both packages (no token is stored; provenance is automatic). `@baret/core` is not on npm yet; npm's page adds a publisher in a package's settings and does not say whether that works before a first version exists, so its first version may have to be published by hand.
 
 ## 4. Rules
 
