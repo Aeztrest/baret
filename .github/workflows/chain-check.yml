@@ -1,0 +1,26 @@
+name: Chain check
+
+# T2.6: is what customers call still fit? Every chain's node and the store answer, verdicts
+# are signed, and two verdicts with known answers are right (tooling/smoke.mjs). A failed
+# run mails the owner. The daily benchmark is the wide check; this one is small and loud.
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: node tooling/smoke.mjs https://api.usebaret.com --wait 3
+        env:
+          BARET_SMOKE_API_KEY: ${{ secrets.BARET_SMOKE_API_KEY }}
