@@ -149,6 +149,11 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
   → 2026-12-29 (branch `feat/web-redesign`): redirects, the frame, `BARET_OWN_ORIGINS`; DNS and TLS answer. Left: the merge, then (owner) `BARET_PUBLIC_URL` on Render, then a sign-in with both providers and the redirects checked live.
 - [~] **TF.18 Brand page** (owner, 2026-12-29) — `/brand`, after a-identity.xyz/brand: logo files, colours, type, pictures, texts and rules, each with its file.
   → 2026-12-29 (branch `feat/brand-page`): the page, `docs/BRAND.md`, 13 logo files as SVG and PNG, profile picture, X and LinkedIn headers, the board as MP4 and GIF, one zip, all written by `apps/web/scripts/brand.mjs`. Left: the owner's look at it, then the merge.
+- [~] **TF.21 Search (SEO)** (owner, 2026-12-29) — every public page findable with a head of its own, and a page for x402 payment security.
+  → 2026-12-29 (branch `feat/seo`): titles and descriptions for what people search, `/near`, `/stellar`, `/privacy`, `/terms` indexed, `/x402` added, a JSON-LD graph and a share card a page, favicon, canonical that follows navigation, sitemap dates, `src/seo.test.ts`. Left: the merge, then TF.19.
+- [x] **TF.20 `/integrations`** (owner, 2026-12-29) — one page for integration with every chain, instead of the NEAR and Stellar links in the footer.
+  → done 2026-12-29 (branch `feat/seo`): ADR-0031. Found with it: `/` and `/docs` listed Arc, which the API refuses (`chain_unsupported`); it is now named as next. When Arc is served, empty `apps/web/src/site/not-served.json`.
+- [ ] **TF.19 Search, outside the repository** (owner) — Google Search Console and Bing Webmaster Tools for `usebaret.com` (DNS record, then submit `/sitemap.xml`); `www` answers 307, set it to 308 in Vercel's domain settings; topics on the GitHub repository (it has none). Done when: the sitemap is read without errors and `site:usebaret.com` lists the pages. Depends: TF.21 live.
 - [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.

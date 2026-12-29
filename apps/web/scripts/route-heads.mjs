@@ -1,7 +1,7 @@
 /**
  * Build-time files that depend on the route registry (IMPROVE G4, G5).
  *
- * - `dist/<route>/index.html` for every listed route (LISTED): the built index.html
+ * - `dist/<route>/index.html` for every indexed route (groups "marketing" and "page"): the built index.html
  *   with that route's title, description, og:* and canonical, so a shared
  *   inner link unfurls with its own card. The host serves these files before
  *   the SPA fallback. The body is still the empty shell here: prerender.mjs
@@ -10,16 +10,20 @@
  *   utility pages, so they never receive the landing's markup
  *   or its hero preload through the fallback; and `dist/404.html`, the same
  *   shell for unmatched paths on a host that serves a real 404.
- * - `dist/sitemap.xml` listing "/" and the listed routes, and a Sitemap
+ * - `dist/sitemap.xml` listing "/" and the indexed routes, and a Sitemap
  *   line appended to the robots.txt copied from public/. Both need absolute
  *   URLs, so they are written only when BARET_SITE_URL is set.
  *
  * The registry is read as text: importing routes.ts would pull every lazy
- * page into the config bundle. Only the groups in LISTED are listed.
+ * page into the config bundle. Nothing in another group is listed.
  */
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { headFor, replaceHead, stripHeadMarks } from "./head.mjs";
+import { CARDS } from "./og-cards.mjs";
+import { LAST_CHANGED } from "./structured-data.mjs";
+
+const INDEXED = ["marketing", "page"];
 
 /** `{ key, path, title, group }` for each registry entry with a literal path and title. */
 function registryRoutes(source) {
@@ -37,13 +41,10 @@ function registryRoutes(source) {
     .filter((r) => r.path && r.title && r.path !== "/" && !/[:*]/.test(r.path));
 }
 
-/** The groups that are in the sitemap and open to search. */
-const LISTED = new Set(["marketing", "company"]);
-
-/** `{ key, path, title }` for each registry entry in a listed group. */
-export function marketingRoutes(source) {
+/** `{ key, path, title }` for each registry entry a search engine may list. */
+export function indexedRoutes(source) {
   return registryRoutes(source)
-    .filter((r) => LISTED.has(r.group))
+    .filter((r) => INDEXED.includes(r.group))
     .map(({ key, path, title, module }) => ({ key, path, title, module }));
 }
 
@@ -92,8 +93,13 @@ function chunkPreloads(manifest, module, routeKey) {
   ];
 }
 
-function sitemap(site, paths) {
-  const urls = paths.map((p) => `  <url><loc>${site}${p}</loc></url>`).join("\n");
+function sitemap(site, routes) {
+  const urls = routes
+    .map(({ key, path }) => {
+      const day = LAST_CHANGED[key];
+      return `  <url><loc>${site}${path}</loc>${day ? `<lastmod>${day}</lastmod>` : ""}</url>`;
+    })
+    .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls}
@@ -108,7 +114,7 @@ ${urls}
  */
 export async function writeRouteHeads({ outDir, routesFile, site, description, descriptions }) {
   const source = await readFile(routesFile, "utf8");
-  const routes = marketingRoutes(source);
+  const routes = indexedRoutes(source);
   const shellFile = join(outDir, "index.html");
   const shell = await readFile(shellFile, "utf8");
 
@@ -126,7 +132,10 @@ export async function writeRouteHeads({ outDir, routesFile, site, description, d
   for (const route of routes) {
     const own = descriptions?.[route.key] ?? description;
     const preload = chunkPreloads(manifest, route.module, route.key);
-    await write(route, headFor({ ...route, description: own, site, preload }));
+    await write(
+      route,
+      headFor({ ...route, description: own, site, preload, card: CARDS[route.key] }),
+    );
   }
   for (const route of unlistedRoutes(source)) {
     const preload = chunkPreloads(manifest, route.module, route.key);
@@ -142,6 +151,9 @@ export async function writeRouteHeads({ outDir, routesFile, site, description, d
   await writeFile(shellFile, stripHeadMarks(shell));
 
   if (!site) return;
-  await writeFile(join(outDir, "sitemap.xml"), sitemap(site, ["/", ...routes.map((r) => r.path)]));
+  await writeFile(
+    join(outDir, "sitemap.xml"),
+    sitemap(site, [{ key: "home", path: "/" }, ...routes]),
+  );
   await appendFile(join(outDir, "robots.txt"), `\nSitemap: ${site}/sitemap.xml\n`);
 }

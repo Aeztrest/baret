@@ -38,7 +38,10 @@ export function Attacks(): JSX.Element {
             {copy.title}
           </h2>
           <p className={T.lead}>{copy.body}</p>
-          <TextLink href={copy.more.href} label={copy.more.label} />
+          <div className="grid justify-items-start">
+            <TextLink href={copy.guide.href} label={copy.guide.label} />
+            <TextLink href={copy.more.href} label={copy.more.label} />
+          </div>
         </div>
         <ScrollStack
           useWindowScroll

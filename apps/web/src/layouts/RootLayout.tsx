@@ -10,7 +10,7 @@ import {
   useRouteError,
 } from "react-router";
 import { routes } from "../routes.js";
-import { isAppPath } from "../site/hosts.js";
+import { isAppPath, SITE_HOST } from "../site/hosts.js";
 import { AppFooter, AppHeader } from "./AppChrome.js";
 import { ROW } from "./nav.js";
 import { SiteFooter } from "./SiteFooter.js";
@@ -132,8 +132,13 @@ function Chrome() {
     <div className="flex min-h-dvh flex-col">
       <title>{title}</title>
       <meta name="description" content={description} />
-      {/* An unknown URL answers 200 on a static host: keep the soft 404 out of search. */}
-      {noindex ? <meta name="robots" content="noindex" /> : null}
+      {/* An unknown URL answers 200 on a static host: keep the soft 404 out of search. Every
+          other page names its own address, which a phone's share button also reads. */}
+      {noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <link rel="canonical" href={`https://${SITE_HOST}${pathname}`} />
+      )}
       <SkipLink />
       {inApp ? <AppHeader /> : <SiteHeader pathname={pathname} />}
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
@@ -183,7 +188,7 @@ export function headFor(raw: string): {
     path,
     title: match?.title ?? routes.notFound.title,
     description: path === routes.home.path ? home.meta.description : common.brand.description,
-    // Utility routes (the hidden /kit gallery, not found) stay out of search too.
+    // Utility routes (the dashboard, approvals, not found) stay out of search too.
     noindex: !match || match.group === "utility",
   };
 }

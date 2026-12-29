@@ -63,6 +63,7 @@ export function Component(): JSX.Element {
             ))}
           </ul>
           <p>{chains.note}</p>
+          <TextLink href={chains.more.href} label={chains.more.label} />
         </div>
       </section>
 

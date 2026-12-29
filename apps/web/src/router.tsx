@@ -30,6 +30,30 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
     import("../../../packages/content/src/web/brand.content.js").then(({ brand }) => ({
       description: brand.meta.description,
     })),
+  integrations: () =>
+    import("../../../packages/content/src/web/integrations.content.js").then(
+      ({ integrations }) => ({ description: integrations.meta.description }),
+    ),
+  x402: () =>
+    import("../../../packages/content/src/web/x402.content.js").then(({ x402 }) => ({
+      description: x402.meta.description,
+    })),
+  near: () =>
+    import("../../../packages/content/src/web/near.content.js").then(({ near }) => ({
+      description: near.meta.description,
+    })),
+  stellar: () =>
+    import("../../../packages/content/src/web/stellar.content.js").then(({ stellar }) => ({
+      description: stellar.meta.description,
+    })),
+  privacy: () =>
+    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
+      description: legal.privacy.meta.description,
+    })),
+  terms: () =>
+    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
+      description: legal.terms.meta.description,
+    })),
 };
 
 /**

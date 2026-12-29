@@ -277,7 +277,9 @@ export const common = {
           title: "Build",
           links: [
             { label: "First request", href: "/docs#quickstart" },
+            { label: "Integrations", href: "/integrations" },
             { label: "Inside your agent", href: "/docs#agent" },
+            { label: "x402 payments", href: "/x402" },
             { label: "Routes", href: "/docs#routes" },
             { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
           ],
@@ -286,7 +288,7 @@ export const common = {
           title: "Look up",
           links: [
             { label: "Finding codes", href: "/docs#codes" },
-            { label: "Chains", href: "/docs#chains" },
+            { label: "Chains", href: "/integrations#chains" },
             { label: "Errors", href: "/docs#errors" },
             { label: "Threat data", href: "/docs#threats" },
           ],
@@ -326,12 +328,14 @@ export const common = {
         links: [
           { label: "Pricing", href: "/pricing" },
           { label: "Benchmark", href: "/benchmark" },
+          { label: "x402 payments", href: "/x402" },
         ],
       },
       {
         title: "Developers",
         links: [
           { label: "Docs", href: "/docs" },
+          { label: "Integrations", href: "/integrations" },
           { label: "API keys", href: "/account" },
           { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
         ],

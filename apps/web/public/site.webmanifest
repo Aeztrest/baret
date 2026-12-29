@@ -6,7 +6,21 @@
   "theme_color": "#17181b",
   "background_color": "#17181b",
   "icons": [
-    { "src": "/mark.svg", "type": "image/svg+xml", "sizes": "any" },
-    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" }
-  ]
+    {
+      "src": "/mark.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "description": "A check before an AI agent or a wallet signs."
 }

@@ -1,5 +1,6 @@
-# Baret. The demo sites carry <meta name="robots" content="noindex">
-# from RootLayout: they imitate real products on purpose. The build appends the
-# Sitemap line once BARET_SITE_URL is set (scripts/route-heads.mjs).
+# Baret. Pages that stay out of search (the dashboard, approvals) carry
+# <meta name="robots" content="noindex">, so they must stay crawlable here.
+# The build appends the Sitemap line (scripts/route-heads.mjs).
 User-agent: *
 Allow: /
+Disallow: /api/

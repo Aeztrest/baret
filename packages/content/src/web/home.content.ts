@@ -10,9 +10,10 @@
  */
 export const home = {
   meta: {
-    title: "Baret · Can you trust your agent with your money?",
+    // What a searcher types; the question stays the page's own headline.
+    title: "Baret · Transaction security API for AI agents and wallets",
     description:
-      "One API call before an AI agent or a wallet signs. Baret compares what was asked with what the signature would do, applies your rules and answers Safe, Caution or Blocked.",
+      "One API call before an AI agent or a wallet signs. Baret checks what the signature would do, applies your rules and answers Safe, Caution or Blocked.",
     /** og:image:alt for the static share card in index.html. */
     imageAlt: "The Baret logo: an orange helmet beside the BARET wordmark on a light grid",
   },
@@ -83,6 +84,7 @@ export const home = {
   chains: {
     title: "Mainnets the API checks today",
     note: "The API is on staging and has not had an outside audit.",
+    more: { label: "Integrate on any of them", href: "/integrations" },
   },
 
   integrate: {
@@ -162,6 +164,7 @@ export const home = {
       },
     ],
     more: { label: "See every code in the docs", href: "/docs#codes" },
+    guide: { label: "How x402 payments are checked", href: "/x402" },
   },
 
   limits: {
