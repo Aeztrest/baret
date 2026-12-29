@@ -55,6 +55,14 @@ What the platforms give us:
 8. **Key rotation.** An account accepts up to two signers per curve. The new key is published 30 days before it is used; accounts add it, then drop the old one. A stolen key is announced and removed by each owner at once, without a delay, since dropping a signer only tightens. Public keys are served at `/.well-known/baret-keys.json` and kept as data in `packages/chains`.
 9. **No attestation replaces a check.** Baret signs what it found under the policy at that block. The docs and the site say that, and never "safe" as a guarantee. No mainnet use before an audit (T6.1).
 
+10. **Learned while building the Safe guard (TB.8a, 2026-12-29).**
+   - The account pins the hash of the one policy it accepts. Point 1 signs the policy but did not say who checks it; unchecked, a stolen key could have Baret judge under rules of its own.
+   - A guard does not see what the owners' keys sign off chain. A Safe whose fallback handler answers ERC-1271 can pay out through a token permit with no transaction, so the guard refuses to count such a Safe as covered. A handler that checks an attestation too is TB.8d.
+   - The amount below which no attestation is needed (point 5) is left out until it has a rolling cap: repeated, it empties the account.
+   - Code that runs inside a Safe's transaction is also the Safe to the guard. So the promised result is never deleted or replaced during a transaction, a Safe gets one attested transaction per transaction of the chain, and an attested `delegatecall` may only go to Safe's own `MultiSendCallOnly`, in a batch that calls neither the Safe nor the guard.
+   - Being the transaction guard is not enough: the guard refuses to be installed until it is the module guard too and there is no handler. This leaves out Safes before 1.5.0.
+   - Dropping a signer (point 8) is let through like announcing and cancelling: it only tightens.
+
 ## Consequences
 - TB.7 (signing and verifying) can ship first and is useful alone: `@baret/guard` can tell a verdict that Baret signed from one a proxy made up.
 - TB.8 needs new Solidity with an audit before mainnet. Until then it runs on testnet and is labelled so.

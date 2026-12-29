@@ -1,6 +1,6 @@
 # Contracts and deployments
 
-Status: **in progress** — EVM ported (`contracts/evm`: PaymentGuard, PaymentGuardFactory, ReputationRegistry, 29 tests, own CI job); Stellar `merchant-spend-policy` ported unchanged with its deployments recorded (T3.2, own CI job); Casper not yet; NEAR vault built (ADR-0011)
+Status: **in progress** — EVM ported (`contracts/evm`: PaymentGuard, PaymentGuardFactory, ReputationRegistry; BaretSafeGuard built, not audited or deployed; own CI job); Stellar `merchant-spend-policy` ported unchanged with its deployments recorded (T3.2, own CI job); Casper not yet; NEAR vault built (ADR-0011)
 Last verified: 2026-12-14
 
 ## 1. Per family
@@ -15,6 +15,33 @@ Last verified: 2026-12-14
 Not ported: Metropolis `SealedStore`, demo contracts (`contracts/src/demo/*` are ported only with the showcase scenarios that use them), Stellar legacy `payment-guard` (superseded).
 
 Open design question (Phase 5+): should EVM move from a custodial vault toward the Stellar model (a scoped session key / ERC-7579 module on a smart account) so every family is non-custodial? Track in `TASKS.md`.
+
+### BaretSafeGuard (EVM, TB.8a; ADR-0027) — built, not audited, not deployed
+
+`contracts/evm/src/BaretSafeGuard.sol`: one deployment for every Safe, each with its own settings (up to two signers, the hash of the one accepted policy, whether `caution` is enough, the delay). It is both the transaction guard and the module guard, and must be both. `setGuard` fails until the Safe has called `setUp`, `setFallbackHandler(0)` and `setModuleGuard`.
+
+| A transaction runs when | How |
+|---|---|
+| Baret attested it | An EIP-712 signature over the Safe transaction hash, the decision, the policy hash, an expiry and the assertions, at the end of `signatures` (`abi.encode(payload)`, then one word: `BaretAttest/v1` and the length). A module hands its attestation over first, in the same transaction |
+| the owners announced it | `announce`, then the delay (1 hour to 7 days), then once, within 7 days. This is also how the guard is removed; nothing of Baret's is needed |
+| it only waits or tightens | `announce`, `cancel`, `dropSigner` |
+
+A module the owners exempted (`setModuleExempt`) acts freely.
+
+After an attested transaction the Safe's balances and allowances are held to the assertions (native value that is not listed may not fall at all); owners, threshold, modules, handler and the guard's settings are unchanged unless the attestation says otherwise; the singleton is unchanged; and the Safe is still covered.
+
+- **The policy is pinned** in the contract. Otherwise a stolen key would ask Baret to judge under a policy of its own.
+- **No fallback handler.** With Safe's usual one the owners' keys can sign a token permit for the Safe off chain (ERC-1271) and no guard sees it, so a Safe with a handler does not count as covered and its attested transactions revert. The cost: no `safeTransferFrom` of NFTs into it, and no signed messages (x402 included) until TB.8d.
+- **No foreign code runs as the Safe.** A `delegatecall` can write a module or an owner that no list shows, or an older nonce, which no check afterwards would find. Only Safe's `MultiSendCallOnly` (fixed at deployment) may be the target of one, and no entry of the batch may call the Safe or the guard: the protection could be off between two entries and back on at the check. So a change of configuration is a transaction of its own. Anything else, a singleton upgrade included, has to be announced.
+- **One attested transaction of a Safe per transaction of the chain.** Code inside the first could otherwise use up its promise with a second, or hide a loss behind what the second brings in.
+- **Changing Baret's key** is `addSigner` (attested), then `dropSigner`. Calling `setUp` again also works, but ends the exemptions and the announcements.
+- **No gas refunds** (`gasPrice` must be 0): a refund is a payment to anyone, in any token.
+- **Transient storage (EIP-1153) is needed;** the contract does not deploy on a chain without it. More than 10 modules are refused.
+- **No amount below which nothing is asked** (ADR-0027 point 5 allowed one). It could be repeated until the Safe is empty; it needs a rolling cap first.
+- **What stays open:** allowances and signed messages from before the install; assets the attestation does not name; whatever Baret judged wrongly. Someone with the owners' keys can cancel the owners' announcements and make their own: watch `Announced`, and rotate the owners with an attested transaction.
+- Safe 1.5.0 only: earlier versions have no module guard, so the guard refuses to be installed on them.
+- Tested against Safe 1.5.0 compiled from source and against the code at its official addresses. Reviewed twice by a second Claude session (2026-12-29), which found three ways to empty a Safe with one attestation; all are closed and are tests now. That is not an audit.
+- Cost, measured in the tests: about 97,000 gas more for an ERC-20 payment.
 
 ## 2. Deployment registry
 
