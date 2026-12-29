@@ -17,7 +17,7 @@ import {
   type ScenarioName,
 } from "../src/view.js";
 
-const API = process.env.BARET_API_URL ?? "https://api.usebaret.com";
+const API = process.env.BARET_API_URL ?? "https://baret-api-staging.onrender.com";
 const a = demoAccounts();
 let failed = 0;
 const record = (check: string, ok: boolean, got: string) => {
