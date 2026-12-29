@@ -3,7 +3,7 @@
 /*
  * Baret design tokens. The single source of truth for every surface:
  * apps/web and apps/extension. Ported from Baret-Metropolis (BRAND.md BK-001
- * Rev 02); the brand section lives in docs/architecture/frontend.md.
+ * Rev 02); the brand rules are in docs/BRAND.md.
  *
  * Tailwind CSS v4: there is no tailwind.config.js. Everything a utility class
  * can reach is declared inside @theme below. Values outside @theme are plain

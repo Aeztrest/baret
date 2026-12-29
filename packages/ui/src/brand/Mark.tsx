@@ -1,4 +1,5 @@
 import type { SVGProps } from "react";
+import { BRIM, DOME } from "./geometry.js";
 
 /**
  * The Baret mark: a hard hat reduced to three cuts.
@@ -7,9 +8,9 @@ import type { SVGProps } from "react";
  * The slit is the product (it looks before you sign). The chamfer is the
  * system: every tag and button in the product carries the same cut corner.
  *
- * Geometry is fixed on a 64 unit grid and is specified in docs/BRAND.md
- * section 02. Do not adjust the paths. This component is the only source of
- * the mark; it is never exported as a raster.
+ * Geometry is fixed on a 64 unit grid, written once in geometry.ts and specified
+ * in docs/BRAND.md §2. Do not adjust the paths. The files people download are
+ * made from the same outlines (apps/web/scripts/brand.mjs).
  */
 
 export interface MarkProps extends Omit<SVGProps<SVGSVGElement>, "viewBox"> {
@@ -57,13 +58,10 @@ export function Mark({
       focusable={decorative ? false : undefined}
       {...rest}
     >
-      {/* Dome: 38 wide, 24 tall, shoulders at 3:2. Flatter than a half circle,
-          which is what makes it read as a helmet. */}
-      <path d="M13 38C13 22.5 21 14 32 14s19 8.5 19 24Z" fill={hat} />
+      <path d={DOME} fill={hat} />
       {/* Visor: a cut, not a stroke. 22 by 4, centred at y=29. */}
       <rect x="21" y="27" width="22" height="4" fill={slit} />
-      {/* Brim: 52 wide, both ends chamfered 3 units. */}
-      <path d="M6 41h52l3 3.5-3 4.5H6l-3-4.5Z" fill={hat} />
+      <path d={BRIM} fill={hat} />
     </svg>
   );
 }

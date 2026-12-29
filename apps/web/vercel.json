@@ -64,7 +64,7 @@
       "permanent": false
     },
     {
-      "source": "/:page(docs|pricing|benchmark|near|stellar|privacy|terms)",
+      "source": "/:page(docs|pricing|benchmark|near|stellar|brand|privacy|terms)",
       "has": [
         {
           "type": "host",

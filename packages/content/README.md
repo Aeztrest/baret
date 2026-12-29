@@ -31,7 +31,7 @@ Chain-neutral means: no chain, coin or provider named in a shared string unless 
 
 ## Writing rules
 
-From `Baret-Metropolis/docs/BRAND.md` (its brand section moves to docs/architecture/frontend.md with T2.1) section 09. The linter enforces the mechanical ones.
+From `Baret-Metropolis/docs/BRAND.md` section 09 (that document is lost; what is left of it is in `docs/BRAND.md`). The linter enforces the mechanical ones.
 
 - Say what happened. Say what the reader can do. Stop.
 - Second person. Active voice. Present tense.

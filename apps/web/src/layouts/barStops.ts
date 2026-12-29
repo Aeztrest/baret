@@ -1,4 +1,4 @@
-import { type RefObject, useEffect, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * The sections of the open page, for the header. A long page shows its own row of sections;
@@ -64,4 +64,25 @@ export function useProvideStops(
       set(NONE);
     };
   }, [row]);
+}
+
+/** The section being read: the last one whose top has passed under the header. */
+export function useCurrentStop(stops: readonly Stop[]): string {
+  const first = stops[0]?.id ?? "";
+  const [current, setCurrent] = useState(first);
+  useEffect(() => {
+    const onScroll = () => {
+      const passed = stops.filter(({ id }) => {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        return top !== undefined && top < 160;
+      });
+      const atEnd =
+        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setCurrent((atEnd ? stops.at(-1) : passed.at(-1))?.id ?? first);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [stops, first]);
+  return current;
 }

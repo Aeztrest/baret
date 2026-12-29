@@ -26,6 +26,7 @@ import { common } from "../../../packages/content/src/shared/common.content.ts";
 import { account } from "../../../packages/content/src/web/account.content.ts";
 import { approve } from "../../../packages/content/src/web/approve.content.ts";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
+import { brand } from "../../../packages/content/src/web/brand.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
@@ -161,6 +162,7 @@ export function baretHead() {
         docs: docs.meta.description,
         pricing: pricing.meta.description,
         benchmark: benchmark.meta.description,
+        brand: brand.meta.description,
         account: account.meta.description,
         approve: approve.meta.description,
         privacy: legal.privacy.meta.description,

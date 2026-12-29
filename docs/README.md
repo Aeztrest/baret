@@ -19,6 +19,7 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 |---|---|
 | `docs/PRODUCT.md` | Problem, users, surfaces, scope, non-goals, glossary |
 | `docs/STRATEGY.md` | How Baret becomes best in class: thesis, pillars, chain waves, roadmap, owner decisions |
+| `docs/BRAND.md` | The logo, colour roles, faces, how the name is written, the files to download |
 | `docs/ARCHITECTURE.md` | The map: layers, flows, state, topology |
 | `docs/architecture/packages.md` | Every package and app, import rules, conventions |
 | `docs/architecture/engine.md` | Analysis pipeline, effects model, detectors, policy, verdict |
@@ -62,6 +63,7 @@ When you change a path on the left, update the docs on the right in the same com
 | `packages/guard/**`, `packages/agent-kit/**` | `docs/architecture/sdk.md`, the package README, `CHANGELOG` via changeset |
 | `packages/wallet-core/**`, `packages/ui/**`, `packages/web-ui/**`, `packages/routes/**`, `packages/content/**` | `docs/architecture/frontend.md` |
 | `apps/api/**` | `docs/architecture/api.md`; benchmark (`apps/api/benchmark/`, `apps/api/src/benchmark*.ts`) → `docs/architecture/benchmark.md`; env → `docs/operations/environments.md` |
+| `packages/ui/src/brand/**`, `apps/web/src/brand/**`, `apps/web/public/assets/kit/**`, `apps/web/scripts/brand.mjs` | `docs/BRAND.md` |
 | `apps/extension/**`, `apps/web/**` | `docs/architecture/frontend.md` |
 | `contracts/**` | `docs/architecture/contracts.md`, `docs/chains/<family>.md` |
 | `.github/**`, `render.yaml`, `**/vercel.json` | `docs/operations/ci-cd.md`, `docs/operations/deployment.md` |

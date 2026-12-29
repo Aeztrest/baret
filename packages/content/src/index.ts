@@ -26,6 +26,8 @@ export type { ApproveContent } from "./web/approve.content.js";
 export { approve } from "./web/approve.content.js";
 export type { BenchmarkContent } from "./web/benchmark.content.js";
 export { benchmark } from "./web/benchmark.content.js";
+export type { BrandContent } from "./web/brand.content.js";
+export { brand } from "./web/brand.content.js";
 export type { DocsContent } from "./web/docs.content.js";
 export { API_BASE, docs } from "./web/docs.content.js";
 export type { HomeContent } from "./web/home.content.js";

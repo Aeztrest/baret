@@ -1,7 +1,7 @@
 /**
  * Build-time files that depend on the route registry (IMPROVE G4, G5).
  *
- * - `dist/<route>/index.html` for every marketing route: the built index.html
+ * - `dist/<route>/index.html` for every listed route (LISTED): the built index.html
  *   with that route's title, description, og:* and canonical, so a shared
  *   inner link unfurls with its own card. The host serves these files before
  *   the SPA fallback. The body is still the empty shell here: prerender.mjs
@@ -10,12 +10,12 @@
  *   utility pages, so they never receive the landing's markup
  *   or its hero preload through the fallback; and `dist/404.html`, the same
  *   shell for unmatched paths on a host that serves a real 404.
- * - `dist/sitemap.xml` listing "/" and the marketing routes, and a Sitemap
+ * - `dist/sitemap.xml` listing "/" and the listed routes, and a Sitemap
  *   line appended to the robots.txt copied from public/. Both need absolute
  *   URLs, so they are written only when BARET_SITE_URL is set.
  *
  * The registry is read as text: importing routes.ts would pull every lazy
- * page into the config bundle. Nothing without `group: "marketing"` is listed.
+ * page into the config bundle. Only the groups in LISTED are listed.
  */
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -37,10 +37,13 @@ function registryRoutes(source) {
     .filter((r) => r.path && r.title && r.path !== "/" && !/[:*]/.test(r.path));
 }
 
-/** `{ key, path, title }` for each registry entry whose group is "marketing". */
+/** The groups that are in the sitemap and open to search. */
+const LISTED = new Set(["marketing", "company"]);
+
+/** `{ key, path, title }` for each registry entry in a listed group. */
 export function marketingRoutes(source) {
   return registryRoutes(source)
-    .filter((r) => r.group === "marketing")
+    .filter((r) => LISTED.has(r.group))
     .map(({ key, path, title, module }) => ({ key, path, title, module }));
 }
 
