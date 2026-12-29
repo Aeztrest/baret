@@ -35,7 +35,7 @@
     "@baret/chains": "workspace:*",
     "@baret/content": "workspace:*",
     "@baret/core": "workspace:*",
-    "@noble/hashes": "2.5.0",
+    "@noble/hashes": "2.5.1",
     "@scure/base": "2.5.1",
     "near-api-js": "7.5.3"
   },

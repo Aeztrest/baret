@@ -16,7 +16,7 @@
   "dependencies": {
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
-    "viem": "2.58.13",
+    "viem": "2.58.15",
     "zod": "4.6.7"
   }
 }
