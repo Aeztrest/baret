@@ -16,6 +16,8 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 
 `main` and `release` are protected: PR required, CI required, no force-push, linear history. `release` accepts only fast-forwards from the release workflow.
 
+The GitHub repository's description and website link are repository settings, so no check reads them. They follow ADR-0020: no chain in the description, and the link is https://usebaret.com. When the product's one-line description changes, change them with `gh repo edit` and the root `package.json` in the same PR.
+
 ## 2. Workflows
 
 | File | Trigger | Jobs | State |
