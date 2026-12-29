@@ -127,7 +127,7 @@ export const findings = {
     emitter: "simulation",
     values: [],
     title: "This payment cannot go through",
-    body: "Baret tried the transfer this signature allows, and the token refused it. Whoever submits it will fail the same way.",
+    body: "Baret tried the payment this signature allows, and it was refused. Whoever submits it will fail the same way.",
     why: "A signed payment that cannot settle buys nothing. The token may block one of the accounts, the balance may be too low, or the signature may be expired or already used.",
     fix: "Do not sign. Check the payer's balance and the recipient, then ask for a new payment request.",
   },
@@ -647,6 +647,14 @@ export const findings = {
     body: "The server's 402 answer names an asset or a payee Baret cannot read on this chain, so the payment cannot be checked against it.",
     why: "A payment that cannot be compared with what was asked is not checked at all. It is stopped under every set of rules.",
     fix: "Decline, and tell the merchant its payment request is malformed.",
+  },
+  X402_OFFER_INVALID: {
+    emitter: "policy-engine",
+    values: ["origin"],
+    title: "The site's signed offer does not cover this payment",
+    body: "{origin} sent a signed offer with this payment request, and the signature does not vouch for it.",
+    why: "A site signs its offers so a payment request changed on the way can be told apart. An offer that is forged, expired, for other terms or signed with a key the site does not publish is that sign.",
+    fix: "Decline, then load the payment request again from {origin}.",
   },
   X402_FACILITATOR_MISMATCH: {
     emitter: "x402",

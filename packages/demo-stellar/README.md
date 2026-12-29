@@ -8,4 +8,6 @@ The Stellar agent demo for `/stellar` on `apps/web` (T3.5, ADR-0010). An AI agen
 
 The wallet, the policy and the agent's key are set up and renewed with the `limits` tool in `@baret/chain-stellar` (`docs/chains/stellar.md` §3). The agent's permission ends on the date the page shows; after it, every request answers `E_MANDATE_EXPIRED` until the owner renews it.
 
+- `scripts/verify.ts`: `pnpm --filter @baret/demo-stellar verify` reads the wallet from mainnet and checks the three verdicts against the live API. `pnpm stellar:verify` at the root also runs the benchmark's Stellar cases.
+
 Nothing here signs or holds a key.

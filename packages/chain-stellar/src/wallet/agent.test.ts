@@ -1,3 +1,5 @@
+import { getChain } from "@baret/chains";
+import type { ChainConfig } from "@baret/core";
 import {
   Account,
   Address,
@@ -12,6 +14,7 @@ import {
   xdr,
 } from "@stellar/stellar-sdk";
 import { describe, expect, it } from "vitest";
+import { x402Asset } from "../engine/index.js";
 import {
   agentKey,
   settledBy,
@@ -171,6 +174,14 @@ describe("stellarX402Offer", () => {
     expect(stellarX402Offer(CHAIN, [accept({ asset: WALLET })])?.requirements.asset).toBe(
       `${CHAIN}/sep41:${WALLET}`,
     );
+  });
+
+  it("agrees with the engine on what an entry's asset is (TB.24b-2)", () => {
+    const chain = getChain(CHAIN) as ChainConfig;
+    for (const asset of [SAC, WALLET]) {
+      const offer = stellarX402Offer(CHAIN, [accept({ asset })]);
+      expect(x402Asset(chain, asset)).toBe(offer?.requirements.asset);
+    }
   });
 
   it("skips what it cannot pay: another network, no fee sponsor, a bad amount or payee", () => {

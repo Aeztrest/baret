@@ -12,7 +12,13 @@ const site = { origin: "https://api.example.com", payTo: PAYEE, maxPrice: "0.05"
 describe("the dashboard's spending rules", () => {
   it("shows caps in whole units and saves them back unchanged", () => {
     const draft = draftOf(base, chain);
-    expect(draft.caps).toEqual({ perTx: "1", perHour: "5", perDay: "20", approveAbove: "" });
+    expect(draft.caps).toEqual({
+      perTx: "1",
+      perHour: "5",
+      perDay: "20",
+      approveAbove: "",
+      alertAtPercent: "",
+    });
     expect(applyDraft(base, draft, chain)).toEqual(base);
   });
 
@@ -28,6 +34,20 @@ describe("the dashboard's spending rules", () => {
     });
     expect({ ...next.core, x402: null }).toEqual({ ...base.core, x402: null });
     expect(draftOf(next, chain).merchants).toEqual([site]);
+  });
+
+  it("sets, shows and clears the alert near the daily cap", () => {
+    const draft = draftOf(base, chain);
+    const at = (caps: Partial<typeof draft.caps>) =>
+      applyDraft(base, { ...draft, caps: { ...draft.caps, ...caps } }, chain);
+    const next = at({ alertAtPercent: "80" });
+    if (typeof next === "string") throw new Error(next);
+    expect(guardPolicySchema.safeParse(next).success).toBe(true);
+    expect(draftOf(next, chain).caps.alertAtPercent).toBe("80");
+    expect(applyDraft(next, draftOf(next, chain), chain)).toEqual(next);
+    expect(applyDraft(next, draft, chain)).toEqual(base);
+    for (const bad of ["0", "101", "8.5", "x"]) expect(at({ alertAtPercent: bad })).toBe("percent");
+    expect(at({ alertAtPercent: "80", perDay: "" })).toBe("percent");
   });
 
   it("refuses what would silently mean something else", () => {

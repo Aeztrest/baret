@@ -28,6 +28,7 @@ import {
   toAsset,
   trustlineKey,
 } from "./rpc.js";
+import { challengeFindings, signInChallenge } from "./sign-in.js";
 import {
   type AuthEntry,
   approveCall,
@@ -125,6 +126,19 @@ export async function analyzeStellar(
   deps: StellarDeps,
 ): Promise<AdapterResult> {
   const tx = decodeEnvelope((input.request as StellarRequest).xdr, input.chain.id);
+  const challenge = signInChallenge(tx);
+  if (challenge) {
+    const signer = input.account ? userOf(input.account) : challenge.account;
+    return {
+      drafts: challengeFindings(challenge, signer, input),
+      estimatedChanges: [],
+      allowances: [],
+      sources: [{ name: "stellar-rpc", status: "ok" }],
+      pinnedAt: { kind: "ledger", value: (await deps.rpc.latestLedger()).toString() },
+      simulation: "preflight",
+      confidence: "medium",
+    };
+  }
   const source = base(tx.source);
   const user = input.account ? userOf(input.account) : source;
   const a: Analysis = {

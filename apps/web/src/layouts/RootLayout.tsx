@@ -10,12 +10,15 @@ import {
   useRouteError,
 } from "react-router";
 import { routes } from "../routes.js";
+import { isAppPath } from "../site/hosts.js";
+import { AppFooter, AppHeader } from "./AppChrome.js";
 import { ROW } from "./nav.js";
 import { SiteFooter } from "./SiteFooter.js";
 import { SiteHeader } from "./SiteHeader.js";
 
 /**
- * The marketing chrome: the bar (SiteHeader) and a three-column footer.
+ * The marketing chrome: the bar (SiteHeader) and a three-column footer; the customer's pages
+ * have their own, plainer one (AppChrome).
  *
  * The document title comes from the registry. React 19 hoists a <title>
  * rendered anywhere in the tree into the head, so there is no effect to run
@@ -123,6 +126,7 @@ function Chrome() {
   // route's HydrateFallback (router.tsx), so the header paints at once and
   // the footer waits for the page instead of jumping down when it lands.
   const outlet = useOutlet();
+  const inApp = isAppPath(pathname);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -131,11 +135,11 @@ function Chrome() {
       {/* An unknown URL answers 200 on a static host: keep the soft 404 out of search. */}
       {noindex ? <meta name="robots" content="noindex" /> : null}
       <SkipLink />
-      <SiteHeader pathname={pathname} />
+      {inApp ? <AppHeader /> : <SiteHeader pathname={pathname} />}
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {outlet}
       </main>
-      {outlet ? <SiteFooter /> : null}
+      {outlet ? inApp ? <AppFooter /> : <SiteFooter /> : null}
     </div>
   );
 }

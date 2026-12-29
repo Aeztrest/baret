@@ -35,10 +35,13 @@ import { openStore, type Store } from "@baret/store";
 
 import { buildApp } from "./app.js";
 import type { ApprovalStore } from "./approvals.js";
+import { verdictSigner } from "./attest.js";
 import type { AccountStore } from "./auth.js";
+import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
-import { emailNotifier, zeptoMailer } from "./owner-mail.js";
+import { offerChecker } from "./offer-check.js";
+import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
 import type { ThreatStore } from "./threats.js";
@@ -177,11 +180,13 @@ const engine = createEngine({
   adapters,
   chains: config.chains.map((c) => c.chain).filter((c) => c.family in adapters),
   verdictTtlSeconds: config.verdictTtlSeconds,
+  checkOffer: offerChecker(),
 });
 
 const app = await buildApp({
   config,
   engine,
+  signer: config.attestationSeed ? verdictSigner(config.attestationSeed) : null,
   store: gate,
   // Sign-in (ADR-0018, ADR-0019). The routes always exist, so the site can tell "not set up"
   // (503 sign_in_unavailable) from a broken API; each provider works once it is configured.
@@ -216,6 +221,7 @@ const app = await buildApp({
     store: gate ? gate.guarded<ThreatStore>() : null,
     ownOrigins: [
       ...config.corsOrigins,
+      ...config.ownOrigins,
       ...(config.signIn.publicUrl ? [config.signIn.publicUrl] : []),
     ],
   },
@@ -235,6 +241,18 @@ const app = await buildApp({
             : null,
       }
     : null,
+  // TB.24g-4: one e-mail when a key's spending nears the owner's daily cap.
+  capAlerts:
+    gate && mailer && config.signIn.publicUrl
+      ? {
+          store: gate.guarded<CapAlertDeps["store"]>(),
+          notify: capAlertNotifier({
+            mailer,
+            siteUrl: config.signIn.publicUrl,
+            ownerEmail: (keyId) => gate.guarded<OwnerEmailStore>().keyOwnerEmail(keyId),
+          }),
+        }
+      : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => {

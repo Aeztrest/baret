@@ -206,7 +206,9 @@ const common = {
   "400": err("invalid_request: the query or body is off the schema (`details.path` when known)"),
   "401": err("unauthorized: a key is needed, or the key sent is unknown or revoked"),
   "429": err("rate_limited (per key or per IP, `retry-after` header)"),
-  "503": err("store_unavailable or rpc_unavailable: no answer. Treat as Blocked, never as Safe"),
+  "503": err(
+    "store_unavailable, ledger_busy or rpc_unavailable: no answer. Treat as Blocked, never as Safe",
+  ),
 };
 const q = (
   name: string,
@@ -261,7 +263,7 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
           operationId: "analyze",
           summary: "Check one transaction or message before it is signed",
           description:
-            "`request` is the family's payload (EVM call, NEAR transaction, signed message); examples per family are on /docs. Send `policy` or `policyTemplate`, not both.",
+            "`request` is the family's payload (EVM call, NEAR transaction, signed message); examples per family are on /docs. Send `policy` or `policyTemplate`, not both. `attest: true` asks for a signed verdict (`attestation`; never on `blocked`), else 503 attestation_unavailable; the public key is at /.well-known/baret-keys.json.",
           requestBody: {
             required: true,
             content: { "application/json": { schema: ref("AnalyzeRequest") } },
@@ -377,6 +379,21 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
             "200": ok("Usage", "Usage"),
             ...common,
             "400": err("managed_key_required: owner keys and open calls are not counted"),
+          },
+        },
+      },
+      "/v1/key/policy": {
+        get: {
+          tags: ["Account"],
+          operationId: "keyPolicy",
+          summary:
+            "The assets the calling key may pay x402 in, from the policy its owner bound on this chain: `{ chain, bound, allowedAssets }` (`allowedAssets` null: no policy bound)",
+          parameters: [{ ...q("chain", "CAIP-2 chain id", { type: "string" }), required: true }],
+          responses: {
+            "200": { description: "The assets" },
+            ...common,
+            "400": err("managed_key_required or invalid_request"),
+            "503": err("store_unavailable"),
           },
         },
       },

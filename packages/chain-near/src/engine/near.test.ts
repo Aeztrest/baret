@@ -547,6 +547,44 @@ describe("NEAR adapter", () => {
     expect(codes(unknown)).toEqual(["UNKNOWN_CONTRACT_EXPOSURE"]);
   });
 
+  it("flags a token whose label is a message, without repeating it (TB.5b)", async () => {
+    const send = (meta: unknown) =>
+      run(
+        {
+          signerId: "alice.testnet",
+          receiverId: "lure.testnet",
+          actions: [
+            {
+              type: "FunctionCall",
+              methodName: "ft_transfer",
+              args: { receiver_id: "shop.testnet", amount: "5" },
+              gas: "30000000000000",
+              deposit: "1",
+            },
+          ],
+        },
+        {
+          rpc: {
+            ...fakeRpc(),
+            callView: async (contract, method, args, block) =>
+              contract === "lure.testnet" && method === "ft_metadata"
+                ? meta
+                : fakeRpc().callView(contract, method, args, block),
+          },
+        },
+      );
+    const lured = await send({ symbol: "GIFT", name: "Visit near-gift.xyz to claim" });
+    expect(lured.drafts).toContainEqual({
+      code: "TOKEN_LABEL_INSTRUCTIONS",
+      values: { contract: "lure.testnet" },
+    });
+    expect(JSON.stringify(lured)).not.toContain("near-gift");
+    expect(codes(await send({ symbol: "REF", name: "Ref Finance Token" }))).not.toContain(
+      "TOKEN_LABEL_INSTRUCTIONS",
+    );
+    expect(codes(await send(null))).not.toContain("TOKEN_LABEL_INSTRUCTIONS");
+  });
+
   it("fails a call to an account with no contract, and a transfer above the balance", async () => {
     const noCode = await run({
       signerId: "alice.testnet",

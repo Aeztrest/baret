@@ -410,9 +410,13 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
               .map((r) => r.payTo.toLowerCase()),
           ),
         ],
+        version: String(rows.length),
       }),
-      recordPayment: async (e: Entry) => {
-        if (!rows.some((r) => r.paymentHash === e.paymentHash)) rows.push(e);
+      recordPayment: async (e: Entry, seen?: string) => {
+        if (rows.some((r) => r.paymentHash === e.paymentHash)) return "known" as const;
+        if (seen !== undefined && seen !== String(rows.length)) return "stale" as const;
+        rows.push(e);
+        return "recorded" as const;
       },
       ...over,
     };
@@ -484,6 +488,24 @@ describe("x402 ledger of a managed key (ADR-0023)", () => {
     expect(res.json().sources).toContainEqual({ name: "payment-ledger", status: "unavailable" });
     expect(res.json().findings.map((f: { code: string }) => f.code)).toContain("X402_NEW_PAYEE");
     expect(seen[0]).not.toHaveProperty("spendHistory");
+  });
+
+  it("gives no verdict when the ledger keeps changing under it", async () => {
+    let judged = 0;
+    const { store, rows } = ledgerStore({ recordPayment: async () => "stale" as const });
+    const a = await start(
+      async () => {
+        judged++;
+        return clean;
+      },
+      [],
+      store,
+    );
+    const res = await post(a, paying());
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe("ledger_busy");
+    expect(judged).toBe(5);
+    expect(rows).toHaveLength(0);
   });
 
   it("gives no verdict when an allowed payment cannot be recorded", async () => {
@@ -595,6 +617,26 @@ describe("the owner's policy bound to a managed key (TB.3c)", () => {
   }
   const post = (a: FastifyInstance, key: string) =>
     a.inject({ method: "POST", url: "/v1/analyze", payload: body, headers: { "x-api-key": key } });
+
+  it("tells the key which assets it may pay in, and nothing else (TB.24h-2)", async () => {
+    const read = (a: FastifyInstance, key: string, chain = MONAD.id) =>
+      a.inject({ url: `/v1/key/policy?chain=${chain}`, headers: { "x-api-key": key } });
+    const { a, strict } = await bound("strict");
+    expect((await read(a, MANAGED)).json()).toEqual({
+      chain: MONAD.id,
+      bound: true,
+      allowedAssets: strict.core.x402.allowedAssets,
+    });
+    expect((await read(a, MANAGED, "monad")).statusCode).toBe(400);
+    expect((await read(a, "k1")).json().error.code).toBe("managed_key_required");
+    const none = await bound(null);
+    expect((await read(none.a, MANAGED)).json()).toMatchObject({
+      bound: false,
+      allowedAssets: null,
+    });
+    const broken = await bound({ version: 1 });
+    expect((await read(broken.a, MANAGED)).statusCode).toBe(503);
+  });
 
   it("judges a request with the key's policy, not the template it sends", async () => {
     const { a, policies, strict } = await bound("strict");

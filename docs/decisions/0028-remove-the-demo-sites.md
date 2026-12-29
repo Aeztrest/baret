@@ -1,4 +1,4 @@
-# 0027 — The staged demo sites leave the web app
+# 0028 — The staged demo sites leave the web app
 
 Status: Accepted (the owner asked for it on 2026-12-27)
 Date: 2026-12-27

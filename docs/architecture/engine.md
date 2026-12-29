@@ -73,9 +73,10 @@ Ported codes are unified across families (ADR-0006). Each code has one entry in 
 | complexity | `DEEP_CALL_NESTING`, `HIGH_OPERATION_COUNT`, `EXCESSIVE_FEE` | Metropolis `EXCESSIVE_GAS`, Stellar `EXCESSIVE_*_FEE` |
 | compliance | `COMPLIANCE_NO_CREDENTIAL`, `COMPLIANCE_EXPIRED`, `COMPLIANCE_TIER_INSUFFICIENT`, `COMPLIANCE_COUNTRY_DISALLOWED`, `COMPLIANCE_DATA_UNAVAILABLE` | Metropolis (Cleanverse) |
 | messages | `SIGNATURE_NOT_UNDERSTOOD`, `SIGNATURE_UNRECOGNISED` | Metropolis |
-| token labels (`looksLikeInstructions` in `@baret/core`; TB.5) | `TOKEN_LABEL_INSTRUCTIONS` (warning; the symbol is replaced by the address everywhere in the verdict) | new |
-| sign-in (`parseSignInMessage`, `signInFindings` in `@baret/core`; TB.4) | `SIGN_IN_DOMAIN_MISMATCH` (critical, always blocks), `SIGN_IN_ACCOUNT_MISMATCH` (always blocks), `SIGN_IN_ORIGIN_UNKNOWN` (warning) | new |
+| token labels (`looksLikeInstructions` for symbols, `nameLooksLikeInstructions` for names, in `@baret/core`; TB.5, TB.5b: EVM and NEAR) | `TOKEN_LABEL_INSTRUCTIONS` (warning; the symbol is replaced by the address everywhere in the verdict) | new |
+| sign-in (`parseSignInMessage`, `signInFindings` in `@baret/core`; EVM TB.4, NEAR and Stellar TB.4a) | `SIGN_IN_DOMAIN_MISMATCH` (critical, always blocks), `SIGN_IN_ACCOUNT_MISMATCH` (always blocks), `SIGN_IN_ORIGIN_UNKNOWN` (warning) | new |
 | x402 | `X402_DESTINATION_MISMATCH`, `X402_ASSET_MISMATCH`, `X402_AMOUNT_MISMATCH`, `X402_NETWORK_MISMATCH`, `X402_NON_CANONICAL_ASSET`, `X402_MEMO_MISSING`, `X402_SHAPE_INVALID`, `X402_FACILITATOR_MISMATCH` (the four `…_MISMATCH` codes for destination, asset, amount and network block under `core.x402.blockMismatch`, on in Strict and Balanced, ADR-0022) | all three |
+| engine, from the API's check of the seller's signed offer (TB.24b-2) | `X402_OFFER_INVALID` (high, blocks under `core.x402.blockMismatch`: `payment.signedOffer` does not vouch for the payment; `details.problem` is `terms`, `version`, `expired`, `resource`, `signature`, `key`, `format` or `unchecked`). The check is `EngineOptions.checkOffer`, since the site's key is read from the network; without it an offer is `unchecked`, never good. One that vouches is the source `x402-signed-offer` | all |
 | policy (in evaluate) | `ESTIMATED_LOSS_EXCEEDS_MAX`, `LOSS_PERCENT_UNAVAILABLE`, `POST_BALANCE_TOO_LOW`, `POST_BALANCE_UNAVAILABLE`, `X402_ASSET_NOT_ALLOWED`, `X402_MERCHANT_NOT_ALLOWED`, `X402_PER_TX_CAP_EXCEEDED`, `X402_HOURLY_CAP_EXCEEDED`, `X402_DAILY_CAP_EXCEEDED`, `X402_SPEND_HISTORY_UNAVAILABLE`, `X402_PAYEE_NOT_PINNED`, `X402_PRICE_ABOVE_PINNED` (`core.x402.merchants`, TB.3) | all |
 | engine, from the API's ledger (ADR-0023) | `X402_NEW_PAYEE` (warning: a payee the managed key never paid and the owner did not pin; `createEngine().analyze(input, { ledger })`) | all |
 | engine, from the policy and the API (TB.24g) | `X402_APPROVAL_REQUIRED` (threshold rule `core.x402.caps`, blocks: the amount is above the asset's `approveAbove`; left out when the API passes `approved`, which it does only for the owner's unused approval of exactly these terms; `createEngine().analyze(input, { approved })`) | all |
@@ -108,11 +109,11 @@ Source of truth: `packages/core/src/policy.ts` (schema), `packages/core/src/poli
 
 ## 6. Verdict — built
 
-Source of truth: `verdictSchema` in `packages/core/src/analyze.ts` (with the `/v1/analyze` request envelope). The schema itself enforces the decision rule: `safe` exactly when there are no findings, `blocked` exactly when at least one finding blocks, otherwise `caution`. `meta.simulation` says how the chain was read (`trace`, `preflight`, `speculative`, `none`). `expiresAt` is Unix seconds; signers refuse an expired verdict. Planned, not built: `attestation` (a signed verdict an agent can show; the Stellar legacy repo had one).
+Source of truth: `verdictSchema` in `packages/core/src/analyze.ts` (with the `/v1/analyze` request envelope). The schema itself enforces the decision rule: `safe` exactly when there are no findings, `blocked` exactly when at least one finding blocks, otherwise `caution`. `meta.simulation` says how the chain was read (`trace`, `preflight`, `speculative`, `none`). `expiresAt` is Unix seconds; signers refuse an expired verdict. `attestation` (TB.7, ADR-0027; `packages/core/src/attestation.ts`, signed in `apps/api/src/attest.ts`) is there when the request asked with `attest: true` and the decision is not `blocked`: `{ version, key, request, policy, verdict, signature }`, an Ed25519 signature over the SHA-256 of the canonical JSON (RFC 8785) of the request body, of the policy applied (`appliedPolicy`) and of the verdict without this field. The schema refuses a blocked verdict that carries one.
 
 ## 7. Not built yet
 
-Universal detectors in the engine (they are in the EVM adapter, D9 → T3.7); Stellar and Casper adapters; signed attestations. Port order: `docs/migration/porting-plan.md`.
+Universal detectors in the engine (they are in the EVM adapter, D9 → T3.7); Stellar and Casper adapters; attestations a contract can read (TB.8). Port order: `docs/migration/porting-plan.md`.
 
 ## 8. What runs today (Phase 1)
 

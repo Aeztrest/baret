@@ -9,6 +9,11 @@ solc_version = "0.8.28"
 evm_version = "prague"
 optimizer = true
 optimizer_runs = 200
+# The Safe guard's 11-parameter hook does not fit the stack without the IR pipeline. Only that
+# file: the others must keep compiling to the code that is already deployed.
+additional_compiler_profiles = [{ name = "ir", via_ir = true }]
+compilation_restrictions = [{ paths = "src/BaretSafeGuard.sol", via_ir = true }]
+fs_permissions = [{ access = "read", path = "./test/fixtures" }]
 
 [fuzz]
 runs = 1000

@@ -234,6 +234,20 @@ export const common = {
     today24h: "last 24 hours",
   },
 
+  /** The frame of the customer's pages on app.usebaret.com. */
+  app: {
+    home: { label: "Baret dashboard", href: "/account" },
+    links: [
+      { label: "Docs", href: "/docs" },
+      { label: "Pricing", href: "/pricing" },
+    ],
+    legal: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+    status: "The API is on staging and has not had an outside audit.",
+  },
+
   /** The site's navigation and footer. */
   nav: {
     /** Accessible name of the primary navigation landmark. */

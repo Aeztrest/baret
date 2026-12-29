@@ -11,13 +11,25 @@ import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import { type FormEvent, type JSX, useEffect, useState } from "react";
 import { type KeyPolicy, loadPolicies, savePolicy } from "./api.js";
-import { applyDraft, CAPS, draftOf, type MerchantDraft, type RulesError } from "./rules.js";
+import {
+  ALERT,
+  applyDraft,
+  CAPS,
+  type CapField,
+  draftOf,
+  type MerchantDraft,
+  type RulesError,
+} from "./rules.js";
 
 /**
  * The rules bound to a key, per chain (TB.3e). Rules that could not be read are never shown as
  * "none": the form stays closed, so a save cannot overwrite rules the owner did not see.
  */
 const copy = account.rules;
+const HINT: Partial<Record<CapField, string>> = {
+  approveAbove: copy.caps.approveHint,
+  alertAtPercent: copy.caps.alertHint,
+};
 const SORTED = [...CHAINS].sort(
   (a, b) => a.network.localeCompare(b.network) || a.name.localeCompare(b.name),
 );
@@ -191,7 +203,7 @@ function RulesForm({
                 {fill(copy.caps.title, { asset: symbol })}
               </legend>
               <div className="form-grid">
-                {CAPS.map((f) => (
+                {([...CAPS, ALERT] as const).map((f) => (
                   <label key={f} className="field">
                     {copy.caps[f]}
                     <input
@@ -202,7 +214,7 @@ function RulesForm({
                         change({ ...draft, caps: { ...draft.caps, [f]: e.target.value } })
                       }
                     />
-                    <small>{f === "approveAbove" ? copy.caps.approveHint : copy.caps.hint}</small>
+                    <small>{HINT[f] ?? copy.caps.hint}</small>
                   </label>
                 ))}
               </div>

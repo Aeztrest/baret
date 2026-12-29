@@ -62,6 +62,7 @@ function ctx(over: Partial<EvmContext> = {}, policy?: GuardPolicy): EvmContext {
     recipients: [],
     tokens: new Map([[USDC, { symbol: "USDC", decimals: 6 }]]),
     balancesBefore: { native: 5n * MON, tokens: new Map([[USDC, 100_000_000n]]) },
+    nativeToken: null,
     feeWei: 0n,
     reputation: { status: "ok", data: new Map() },
     registry: { status: "ok", data: new Map() },

@@ -272,6 +272,12 @@ describe("reported-refresh", () => {
     ]);
   });
 
+  it("refuses a file that was cut short", async () => {
+    const { parseSdn } = await import("./reported-refresh.mjs");
+    const half = sdn(entry(7, "A", [["Digital Currency Address - ETH", `0x${"ab".repeat(20)}`]]));
+    expect(() => parseSdn(half.replace("</sdnList>", ""))).toThrow(/cut short/);
+  });
+
   it("refuses a file without a publication date", async () => {
     const { parseSdn } = await import("./reported-refresh.mjs");
     expect(() => parseSdn("<sdnList></sdnList>")).toThrow(/Publish_Date/);

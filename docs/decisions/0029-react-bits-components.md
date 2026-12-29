@@ -1,4 +1,4 @@
-# 0028 — React Bits components in the web app, as copied source
+# 0029 — React Bits components in the web app, as copied source
 
 Status: Accepted (the owner asked for React Bits on 2026-12-28)
 Date: 2026-12-28

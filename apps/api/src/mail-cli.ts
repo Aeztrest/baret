@@ -7,7 +7,14 @@
 import { getChain } from "@baret/chains";
 import type { Approval } from "@baret/store";
 import { z } from "zod";
-import { approvalMail, confirmMail, type Mail, welcomeMail, zeptoMailer } from "./owner-mail.js";
+import {
+  approvalMail,
+  capAlertMail,
+  confirmMail,
+  type Mail,
+  welcomeMail,
+  zeptoMailer,
+} from "./owner-mail.js";
 
 const env = z
   .object({
@@ -41,6 +48,18 @@ const samples: Mail[] = [
   welcomeMail(to, "octo", SITE),
   confirmMail(to, "octo", SITE, TOKEN),
   approvalMail(to, approval, "pilot agent", SITE, TOKEN),
+  capAlertMail(
+    to,
+    {
+      keyId: "sample",
+      keyLabel: "pilot agent",
+      chain: "eip155:10143",
+      asset: usdc,
+      spent: "82500000",
+      cap: "100000000",
+    },
+    SITE,
+  ),
 ].map((m) => ({ ...m, subject: `[Sample] ${m.subject}` }));
 
 const mailer = zeptoMailer({

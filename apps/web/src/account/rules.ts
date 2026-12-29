@@ -7,7 +7,9 @@ import { fromBaseUnits, toBaseUnits } from "@baret/core";
  * so saving here never loosens a rule this form does not show.
  */
 export const CAPS = ["perTx", "perHour", "perDay", "approveAbove"] as const;
-export type CapField = (typeof CAPS)[number];
+/** The share of the daily cap at which the owner is e-mailed, in percent (TB.24g-4). */
+export const ALERT = "alertAtPercent";
+export type CapField = (typeof CAPS)[number] | typeof ALERT;
 
 export interface MerchantDraft {
   readonly origin: string;
@@ -18,7 +20,7 @@ export interface RulesDraft {
   readonly caps: Readonly<Record<CapField, string>>;
   readonly merchants: readonly MerchantDraft[];
 }
-export type RulesError = "amount" | "origin" | "twice" | "payTo";
+export type RulesError = "amount" | "percent" | "origin" | "twice" | "payTo";
 
 type X402 = GuardPolicy["core"]["x402"];
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -52,6 +54,7 @@ export function draftOf(policy: GuardPolicy, chain: ChainConfig): RulesDraft {
       perHour: shown(cap?.perHour),
       perDay: shown(cap?.perDay),
       approveAbove: shown(cap?.approveAbove),
+      alertAtPercent: cap?.alertAtPercent == null ? "" : String(cap.alertAtPercent),
     },
     merchants: sites(x402).map((origin) => {
       const pin = x402.merchants.find((m) => originOf(m.origin) === origin);
@@ -94,9 +97,19 @@ export function applyDraft(
     ) {
       return "amount";
     }
+    const share = draft.caps.alertAtPercent.trim();
+    // An alert with no daily cap would never be sent, so it is refused, not saved.
+    if (share !== "" && (!/^([1-9]\d?|100)$/.test(share) || perDay === null)) return "percent";
     caps = [
       ...x402.caps.filter((c) => !same(c.asset, usdc.id)),
-      { asset: usdc.id, perTx, perHour, perDay, approveAbove },
+      {
+        asset: usdc.id,
+        perTx,
+        perHour,
+        perDay,
+        approveAbove,
+        alertAtPercent: share ? Number(share) : null,
+      },
     ];
   }
 

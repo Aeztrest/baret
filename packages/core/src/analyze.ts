@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attestationSchema } from "./attestation.js";
 import { allowanceSchema, balanceChangeSchema } from "./effects.js";
 import { FINDING_CODES, SEVERITIES } from "./findings.js";
 import { caip2Schema, caip10Schema, caip19Schema } from "./ids.js";
@@ -30,6 +31,11 @@ export const paymentRequirementsSchema = z
     amount: baseUnitsSchema,
     memo: z.string().nullable().optional(),
     facilitator: z.url().optional(),
+    /**
+     * The account the 402 says will settle (`extra.facilitatorAddress`; x402 `upto` names
+     * it). A payment that lets another one settle is `X402_FACILITATOR_MISMATCH`.
+     */
+    facilitatorAddress: z.string().min(1).max(128).optional(),
   })
   .strict();
 
@@ -45,6 +51,27 @@ export const paymentContextSchema = z
      * replaces it.
      */
     previousPayees: z.array(z.string().min(1).max(128)).max(100).optional(),
+    /**
+     * x402 `upto` through EIP-3009 (EVM): the payload's `salt`. The signed message names the
+     * x402 proxy as its receiver and the payee only inside its nonce, a hash of the terms
+     * and this salt; without it Baret reads a payment to the proxy.
+     */
+    salt: z
+      .string()
+      .regex(/^0x[0-9a-fA-F]{64}$/)
+      .optional(),
+    /**
+     * The seller's signed offer for this payment as its 402 sent it (x402 `offer-receipt`,
+     * TB.24b-2). Baret checks the signature, the terms and that the key is the site's;
+     * one that does not vouch for the payment is `X402_OFFER_INVALID`.
+     */
+    signedOffer: z
+      .object({
+        format: z.string().min(1).max(32),
+        signature: z.string().min(1).max(8192),
+        payload: z.unknown().optional(),
+      })
+      .optional(),
     /**
      * The owner's approval this payment asks to use (TB.24g), from `POST /v1/approvals`.
      * Only a reference: the API checks it against its store and the engine trusts the API's
@@ -70,6 +97,11 @@ export const analyzeRequestSchema = z
      */
     origin: z.url().optional(),
     integratorRequestId: z.string().max(128).optional(),
+    /**
+     * Ask Baret to sign the verdict (TB.7). Asked for, not always sent: clients from before
+     * it refuse a verdict with a field they do not know.
+     */
+    attest: z.boolean().optional(),
   })
   .strict()
   .refine((r) => r.request !== undefined && r.request !== null, {
@@ -79,6 +111,22 @@ export const analyzeRequestSchema = z
   .refine((r) => r.policy === undefined || r.policyTemplate === undefined, {
     message: "send `policy` or `policyTemplate`, not both",
   });
+
+/**
+ * What a managed key may read of the policy its owner bound to it (TB.24h-2): only the
+ * assets it may pay x402 in, so an agent can choose an entry that will be allowed. The caps
+ * and pins are not told: a verdict says when one is met.
+ */
+export const keyPolicyViewSchema = z
+  .object({
+    chain: caip2Schema,
+    /** Whether the owner bound a policy to this key on this chain. */
+    bound: z.boolean(),
+    /** `core.x402.allowedAssets` of that policy, in the owner's order; null: none bound. */
+    allowedAssets: z.array(caip19Schema).nullable(),
+  })
+  .strict();
+export type KeyPolicyView = z.infer<typeof keyPolicyViewSchema>;
 
 export type SpendRecord = z.infer<typeof spendRecordSchema>;
 
@@ -174,6 +222,8 @@ export const verdictSchema = z
         integratorRequestId: z.string().optional(),
       })
       .strict(),
+    /** Baret's signature, when the request asked for it and the decision is not blocked. */
+    attestation: attestationSchema.optional(),
   })
   .strict()
   .refine((v) => (v.decision === "safe") === (v.findings.length === 0), {
@@ -181,6 +231,9 @@ export const verdictSchema = z
   })
   .refine((v) => (v.decision === "blocked") === v.findings.some((f) => f.blocking), {
     message: "blocked exactly when at least one finding blocks",
+  })
+  .refine((v) => !(v.decision === "blocked" && v.attestation), {
+    message: "a blocked verdict is never signed",
   });
 
 export type Finding = z.infer<typeof findingSchema>;

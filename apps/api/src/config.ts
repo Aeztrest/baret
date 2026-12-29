@@ -1,6 +1,7 @@
 import { chainEnvName, enabledChains } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { z } from "zod";
+import { parseSeed } from "./attest.js";
 import { FEED_SOURCES } from "./reported-feed.js";
 
 /**
@@ -38,9 +39,21 @@ const envSchema = z.object({
   BARET_ENV: z.enum(["local", "staging", "production"]).default("local"),
   BARET_API_KEYS: list,
   BARET_CORS_ORIGINS: list,
+  /** Baret's own sites: their calls are demos and never enter the threat feed (TP.12). */
+  BARET_OWN_ORIGINS: list,
   BARET_RATE_LIMIT_PER_MINUTE: int(120),
   BARET_REQUEST_TIMEOUT_MS: int(8000),
   BARET_VERDICT_TTL_SECONDS: int(30),
+  /** The Ed25519 seed that signs verdicts (TB.7): 32 bytes, base64 or hex. Empty: none signed. */
+  BARET_ATTESTATION_KEY: z
+    .string()
+    .optional()
+    .transform((v, ctx) => {
+      if (!v || v.trim() === "") return null;
+      const seed = parseSeed(v.trim());
+      if (!seed) ctx.addIssue({ code: "custom", message: "must be 32 bytes, base64 or hex" });
+      return seed;
+    }),
   /** Public lists the API fetches into its store (TB.19, ADR-0025), e.g. `scamsniffer`. */
   BARET_REPORTED_FEEDS: list,
   /** X-Forwarded-For entries the host's proxy adds on a direct request (Render: 1). */
@@ -130,9 +143,12 @@ export interface ApiConfig {
   env: z.infer<typeof envSchema>["BARET_ENV"];
   apiKeys: string[];
   corsOrigins: string[];
+  ownOrigins: string[];
   rateLimitPerMinute: number;
   requestTimeoutMs: number;
   verdictTtlSeconds: number;
+  /** The seed of the key that signs verdicts (TB.7); null: verdicts are not signed. */
+  attestationSeed: Buffer | null;
   proxyTrust: { directHops: number | null; edgeHops: number | null; edgeSecret: string | null };
   chains: ChainEndpoints[];
   /** Agent Market webhook settings; null when the webhook is off. */
@@ -201,9 +217,11 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     env: e.BARET_ENV,
     apiKeys: e.BARET_API_KEYS,
     corsOrigins: e.BARET_CORS_ORIGINS,
+    ownOrigins: e.BARET_OWN_ORIGINS,
     rateLimitPerMinute: e.BARET_RATE_LIMIT_PER_MINUTE,
     requestTimeoutMs: e.BARET_REQUEST_TIMEOUT_MS,
     verdictTtlSeconds: e.BARET_VERDICT_TTL_SECONDS,
+    attestationSeed: e.BARET_ATTESTATION_KEY,
     proxyTrust: {
       directHops: e.BARET_PROXY_DIRECT_HOPS,
       edgeHops: e.BARET_PROXY_EDGE_HOPS,

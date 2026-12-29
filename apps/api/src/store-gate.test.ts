@@ -49,7 +49,7 @@ async function flakyStore(fails: number) {
     reputationOf: (chain: string, address: string) => store.reputationOf(chain, address),
     ledgerView: (id: string, payee: { chain: string; payTo: string; origin: string }) =>
       store.ledgerView(id, payee),
-    recordPayment: (e: Parameters<Store["recordPayment"]>[0]) => store.recordPayment(e),
+    recordPayment: (...a: Parameters<Store["recordPayment"]>) => store.recordPayment(...a),
     keyPolicy: (id: string, chain: string) => store.keyPolicy(id, chain),
     approvalUsable: (k: string, id: string, h: string) => store.approvalUsable(k, id, h),
     consumeApproval: (k: string, id: string, h: string) => store.consumeApproval(k, id, h),

@@ -31,9 +31,22 @@ export interface EngineOptions {
   chains: readonly ChainConfig[];
   /** Seconds a verdict stays valid for signing. */
   verdictTtlSeconds: number;
+  /**
+   * Checks the seller's signed offer of an x402 payment (TB.24b-2): null when it vouches
+   * for the payment, else why not. The check needs the network (the site's key), so the
+   * composition root supplies it; without it a signed offer counts as not checked.
+   */
+  checkOffer?: OfferChecker;
   /** Unix seconds; injectable for tests. */
   now?: () => number;
 }
+
+/** `sameAsset`: whether an asset as x402 names it is the payment's. Never throws. */
+export type OfferChecker = (
+  payment: PaymentContext,
+  sameAsset: (asset: string) => boolean,
+  now: number,
+) => Promise<string | null>;
 
 export interface AnalyzeContext {
   requestId?: string;
@@ -94,8 +107,7 @@ export function createEngine(options: EngineOptions): Engine {
     }
 
     const now = options.now?.() ?? Math.floor(Date.now() / 1000);
-    const policy =
-      req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
+    const policy = appliedPolicy(req, chain);
 
     const ledger = req.payment ? context?.ledger : undefined;
     const payment: PaymentContext | null = req.payment
@@ -103,27 +115,38 @@ export function createEngine(options: EngineOptions): Engine {
         ? withLedgerHistory(req.payment, ledger)
         : req.payment
       : null;
-    const result = await adapter.analyze({
-      chain,
-      request: request.data,
-      account: req.account ?? null,
-      policy,
-      payment,
-      origin: req.origin ?? null,
-      now,
-    });
+    const [result, offerProblem] = await Promise.all([
+      adapter.analyze({
+        chain,
+        request: request.data,
+        account: req.account ?? null,
+        policy,
+        payment,
+        origin: req.origin ?? null,
+        now,
+      }),
+      payment?.signedOffer
+        ? options.checkOffer
+          ? options.checkOffer(payment, sameAssetAs(payment, chain, adapter), now)
+          : "unchecked"
+        : null,
+    ]);
 
     const changed = payment ? payeeChanged(policy, payment) : [];
     const drafts = [
       ...result.drafts,
+      ...(payment && offerProblem !== null ? offerInvalid(payment, offerProblem) : []),
       ...changed,
       // A changed payee is also a new one; it says more, so it stands alone.
       ...(payment && ledger && changed.length === 0 ? newPayee(policy, payment, ledger) : []),
       ...(payment ? approvalRequired(chain, policy, payment, context?.approved === true) : []),
     ];
-    const sources = ledger
-      ? [...result.sources, { name: "payment-ledger", status: ledger.status }]
-      : result.sources;
+    const sources = [...result.sources];
+    if (ledger) sources.push({ name: "payment-ledger", status: ledger.status });
+    // Said only when the offer vouched for the payment: a finding tells the rest.
+    if (payment?.signedOffer && offerProblem === null) {
+      sources.push({ name: "x402-signed-offer", status: "ok" });
+    }
     const decided = decide(policy, drafts);
     const verdict: Verdict = {
       decision: decided.decision,
@@ -162,6 +185,14 @@ export function createEngine(options: EngineOptions): Engine {
   return { analyze, signals, chains: options.chains };
 }
 
+/** The policy a request is judged under: its own, or the template it names for this chain. */
+export function appliedPolicy(
+  req: Pick<AnalyzeRequest, "policy" | "policyTemplate">,
+  chain: ChainConfig,
+): GuardPolicy {
+  return req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
+}
+
 /**
  * The ledger's history and payees replace the caller's; an unreadable ledger leaves none
  * (fail-closed for the caps; the new-payee warning covers the payee).
@@ -171,6 +202,26 @@ function withLedgerHistory(payment: PaymentContext, ledger: PaymentLedger): Paym
   return ledger.status === "ok"
     ? { ...rest, spendHistory: ledger.spendHistory, previousPayees: ledger.originPayees }
     : rest;
+}
+
+function offerInvalid(payment: PaymentContext, problem: string): FindingDraft[] {
+  return [
+    {
+      code: "X402_OFFER_INVALID",
+      values: { origin: new URL(payment.origin).origin },
+      details: { problem },
+    },
+  ];
+}
+
+/** Whether an asset as an x402 entry names it (a contract address) is the payment's. */
+function sameAssetAs(payment: PaymentContext, chain: ChainConfig, adapter: EngineAdapter) {
+  const { asset } = payment.requirements;
+  const reference = asset.slice(asset.lastIndexOf(":") + 1);
+  return (named: string) =>
+    adapter.x402Asset
+      ? adapter.x402Asset(chain, named) === asset
+      : named.toLowerCase() === reference.toLowerCase();
 }
 
 /**

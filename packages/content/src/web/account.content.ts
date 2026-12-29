@@ -143,8 +143,10 @@ export const account = {
       perHour: "One hour",
       perDay: "One day",
       approveAbove: "Ask me above",
+      alertAtPercent: "E-mail me at, in percent of one day",
       hint: "Empty means no limit.",
       approveHint: "Empty means never ask.",
+      alertHint: "Goes to your approval address. Empty means no e-mail.",
       noAsset: "Baret has no dollar asset on this chain, so there are no payment limits to set.",
     },
     merchants: {
@@ -171,6 +173,7 @@ export const account = {
     unsaved: "Not saved yet.",
     invalid: {
       amount: "Enter amounts as numbers with at most {decimals} decimals.",
+      percent: "Enter a whole number from 1 to 100, and set a limit for one day.",
       origin: "Enter each site as https:// and its name, with nothing after it.",
       twice: "Each site can be listed once.",
       payTo: "Enter the account each site must pay.",

@@ -4,11 +4,14 @@ import {
   analyzeRequestSchema,
   approvalViewSchema,
   type Caip2,
+  type KeyPolicyView,
+  keyPolicyViewSchema,
   type PaymentContext,
   paymentContextSchema,
   type Verdict,
   verdictSchema,
 } from "@baret/core";
+import { type AttestationProblem, attestationProblem } from "./attestation.js";
 
 /**
  * The client for Baret's `/v1/analyze`, on any chain the server serves. Ported from
@@ -36,10 +39,27 @@ export class GuardUnreachableError extends Error {
   }
 }
 
+/**
+ * The answer is not shown to be Baret's (TB.7). A GuardUnreachableError, so code that
+ * already treats that as Blocked does the same here.
+ */
+export class VerdictNotSignedError extends GuardUnreachableError {
+  constructor(public readonly problem: AttestationProblem) {
+    super(`the verdict is not signed by a key you trust (${problem})`, 200);
+    this.name = "VerdictNotSignedError";
+  }
+}
+
 export interface TransactionGuardOptions {
   /** The Baret server, e.g. https://api.baret.example. No default on purpose. */
   baseUrl: string;
   apiKey?: string;
+  /**
+   * Baret's public keys (Ed25519, hex) you got from somewhere other than `baseUrl`. When
+   * set, `evaluate` asks for a signed verdict and throws VerdictNotSignedError for a `safe`
+   * or `caution` none of them signed for exactly this request. An empty list trusts no key.
+   */
+  attestationKeys?: readonly string[];
   timeoutMs?: number;
   fetch?: typeof globalThis.fetch;
 }
@@ -62,8 +82,28 @@ export class TransactionGuard {
   }
 
   async evaluate(request: AnalyzeRequest): Promise<Verdict> {
-    const body = analyzeRequestSchema.parse(request);
-    return this.call("POST", "/v1/analyze", body, verdictSchema);
+    const keys = this.options.attestationKeys;
+    const parsed = analyzeRequestSchema.parse(request);
+    if (!keys) return this.call("POST", "/v1/analyze", parsed, verdictSchema);
+    // As it goes over the wire, which is what Baret hashes.
+    const body: unknown = JSON.parse(JSON.stringify({ ...parsed, attest: true }));
+    let answer: unknown;
+    const verdict = await this.call("POST", "/v1/analyze", body, {
+      safeParse(input) {
+        answer = input;
+        return verdictSchema.safeParse(input);
+      },
+    });
+    if (verdict.decision !== "blocked") {
+      const problem = await attestationProblem(body, answer, keys);
+      if (problem) throw new VerdictNotSignedError(problem);
+      // A key's policy replaces the request's. Without a key of ours, whoever stands between
+      // added theirs, and with it rules we never chose.
+      if (!this.options.apiKey && verdict.sources.some((s) => s.name === "key-policy")) {
+        throw new VerdictNotSignedError("policy");
+      }
+    }
+    return verdict;
   }
 
   /**
@@ -84,6 +124,16 @@ export class TransactionGuard {
       `/v1/approvals/${encodeURIComponent(id)}`,
       undefined,
       approvalViewSchema,
+    );
+  }
+
+  /** The assets this managed key may pay x402 in, from the policy its owner bound to it. */
+  async keyPolicy(chain: Caip2): Promise<KeyPolicyView> {
+    return this.call(
+      "GET",
+      `/v1/key/policy?chain=${encodeURIComponent(chain)}`,
+      undefined,
+      keyPolicyViewSchema,
     );
   }
 

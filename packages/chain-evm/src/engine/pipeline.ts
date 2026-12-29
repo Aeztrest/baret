@@ -1,10 +1,14 @@
+import { delegationFramework } from "@baret/chains";
 import {
   type AdapterInput,
   type AdapterResult,
   type Allowance,
   type BalanceChange,
+  type ChainConfig,
   InvalidRequestError,
   looksLikeInstructions,
+  nameLooksLikeInstructions,
+  type PaymentContext,
   parseCaip10,
   parseSignInMessage,
   type SourceStatus,
@@ -12,7 +16,8 @@ import {
   toCaip10,
   toCaip19,
 } from "@baret/core";
-import { type Address, getAddress, isAddress, zeroAddress } from "viem";
+import { type Address, getAddress, type Hex, isAddress, zeroAddress } from "viem";
+import { uptoEip3009Proxy, uptoNonce } from "../upto-eip3009.js";
 import type {
   Credential,
   DelegateCall,
@@ -25,6 +30,7 @@ import type {
   ReputationProfile,
   TokenMeta,
 } from "./analysis/context.js";
+import { readDelegation } from "./analysis/delegation.js";
 import {
   carriedCall,
   type EvmEffects,
@@ -32,18 +38,24 @@ import {
   effectsFromTrace,
   effectsFromTypedData,
   namesAnotherChain,
+  signedPart,
   x402Permit2Contracts,
 } from "./analysis/effects.js";
 import { tokenMeta, unknownToken } from "./analysis/format.js";
 import { messageText } from "./analysis/message.js";
+import { countNativeOnce, nativeErc20, rawUp } from "./analysis/native-erc20.js";
 import { runDetectors } from "./detectors/index.js";
 import { netDelta } from "./detectors/policy-rules.js";
-import type { EvmRequest } from "./request.js";
+import type { EvmRequest, TypedDataRequest } from "./request.js";
 import type { EvmRpc } from "./rpc.js";
 import { PROXY_IMPLEMENTATION_SLOTS } from "./simulation/abi.js";
 import { decodeTransaction, type NormalizedTx } from "./simulation/decode.js";
 import { pricedCall } from "./simulation/priced.js";
-import { checkSettlement, type SettlementFailure } from "./simulation/settlement.js";
+import {
+  checkDelegation,
+  checkSettlement,
+  type SettlementFailure,
+} from "./simulation/settlement.js";
 import { type CallTrace, parseCallTrace } from "./simulation/trace.js";
 
 /**
@@ -252,7 +264,14 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     if (getAddress(typedData.signer) === zeroAddress) {
       throw new InvalidRequestError("the signer cannot be the zero address");
     }
-    const carried = carriedCall(typedData);
+    const framework = delegationFramework(network.chain.id);
+    const signed = signedPart(typedData);
+    const delegation = readDelegation(signed, framework);
+    const carried = carriedCall(typedData, delegation);
+    if (delegation) {
+      const signer = getAddress(typedData.signer);
+      settlement = await checkDelegation(delegation, signer, rpc, block, input.now);
+    }
     if (carried) {
       tx = carried.tx;
       user = carried.user;
@@ -270,10 +289,15 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
         typedData,
         network.chainId,
         x402Permit2Contracts(network.chain),
+        framework,
       );
-      settlement = await checkSettlement(typedData, effects, user, rpc, block, input.now);
+      uptoPayee(effects, signed, network.chain, input.payment ?? null);
+      settlement ??= await checkSettlement(signed, effects, user, rpc, block, input.now);
     }
   }
+
+  const native = nativeErc20(network.chain);
+  effects = countNativeOnce(effects, native, user);
 
   const payment = input.payment;
   const payTo =
@@ -391,8 +415,9 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
   const symbols = new Map<Address, string>();
   tokenAddresses.forEach((t, i) => {
     const m = metas[i];
-    // A symbol that is a message is never shown: the address stands in for it (TB.5).
-    const lure = m?.symbol ? looksLikeInstructions(m.symbol) : false;
+    // A label that is a message is never shown: the address stands in for it (TB.5). The
+    // name is read for this only; no verdict carries it (TB.5b).
+    const lure = looksLikeInstructions(m?.symbol ?? "") || nameLooksLikeInstructions(m?.name ?? "");
     if (lure) extra.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract: t } });
     const symbol = lure ? unknownToken(t).symbol : m?.symbol;
     if (symbol) symbols.set(t, symbol);
@@ -451,6 +476,7 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
 
   const ctx: EvmContext = {
     network: knownNetwork,
+    nativeToken: native?.token ?? null,
     policy,
     now: input.now,
     user,
@@ -469,10 +495,11 @@ export async function analyzeEvm(input: AdapterInput, deps: EvmDeps): Promise<Ad
     history,
     tokens,
     balancesBefore: {
-      native: nativeBefore,
+      native: native && nativeBefore !== null ? nativeBefore / native.scale : nativeBefore,
       tokens: new Map(balanceTokens.map((t, i) => [t, tokenBefore[i] ?? null])),
     },
-    feeWei,
+    // In the units of the asset that pays it.
+    feeWei: native && feeWei !== null ? rawUp(native, feeWei) : feeWei,
     reputation,
     registry,
     compliance,
@@ -502,7 +529,11 @@ const tokenId = (ctx: EvmContext, token: Address, nft = false) =>
 const accountId = (ctx: EvmContext, a: Address) => toCaip10(ctx.network.chain.id, a);
 
 function balanceChanges(ctx: EvmContext, symbols: Map<Address, string>): BalanceChange[] {
-  const assets = uniq(ctx.effects.transfers.filter((t) => !t.nft).map((t) => t.token));
+  const native = ctx.nativeToken;
+  const assets = uniq(ctx.effects.transfers.filter((t) => !t.nft).map((t) => t.token)).filter(
+    // Listed below as the native asset it is.
+    (t) => t !== native,
+  );
   const rows: BalanceChange[] = [];
   const row = (token: Address | null) => {
     const delta = netDelta(ctx, token);
@@ -526,7 +557,9 @@ function balanceChanges(ctx: EvmContext, symbols: Map<Address, string>): Balance
       delta: delta.toString(),
     });
   };
-  if (ctx.tx || ctx.effects.transfers.some((t) => t.token === null)) row(null);
+  if (ctx.tx || ctx.effects.transfers.some((t) => t.token === null || t.token === native)) {
+    row(null);
+  }
   for (const token of assets) row(token);
   rows.push(...collectibleChanges(ctx, symbols));
   return rows;
@@ -583,14 +616,22 @@ function allowances(ctx: EvmContext, symbols: Map<Address, string>): Allowance[]
   }));
 }
 
+/** How far back the user's payments are read: poisoning follows the real one within minutes. */
+const HISTORY_HOURS = 24;
+/** The range where the chain file gives no block time. */
+const HISTORY_BLOCKS_DEFAULT = 10_000n;
+
 /**
- * Blocks of history asked for, ending at the pinned block: one `eth_getLogs` per side.
- * 10 000 blocks is about 33 h on Ethereum and 5.5 h on Base; a node that serves fewer gets
- * fewer (Monad's public RPC: 100 blocks, 40 s). Poisoning transfers follow the real one
- * within minutes (USENIX 2025), so the recent window is where the copy is planted.
- * Longer history needs an indexer.
+ * Blocks of history asked for, ending at the pinned block (TB.12a): a day's worth at the
+ * chain's block time. The RPC client reads them in pages and stops at its own bound, so a
+ * chain with fast blocks gets fewer hours; `blocks` in the answer says how many. Longer
+ * history needs an indexer (TP.19a).
  */
-export const HISTORY_BLOCKS = 10_000n;
+export function historyBlocks(chain: ChainConfig): bigint {
+  return chain.blockTimeMs === undefined
+    ? HISTORY_BLOCKS_DEFAULT
+    : BigInt(Math.ceil((HISTORY_HOURS * 3_600_000) / chain.blockTimeMs));
+}
 
 async function paymentHistory(
   rpc: EvmRpc,
@@ -605,10 +646,11 @@ async function paymentHistory(
   if (trusted.length === 0 || !named.some((a) => !known.has(a) && a !== user)) {
     return { status: "skipped", pastPayees: [], marks: [], blocks: 0 };
   }
+  const window = historyBlocks(network.chain);
   try {
     const [out, into] = await Promise.all([
-      rpc.tokenTransfers(trusted, user, "from", block, HISTORY_BLOCKS),
-      rpc.tokenTransfers(trusted, user, "to", block, HISTORY_BLOCKS),
+      rpc.tokenTransfers(trusted, user, "from", block, window),
+      rpc.tokenTransfers(trusted, user, "to", block, window),
     ]);
     const sent = out.transfers;
     const received = into.transfers;
@@ -646,4 +688,38 @@ function sourceStatuses(
     { name: "compliance", status: ctx.compliance.status },
     { name: "payment-history", status: ctx.history.status },
   ];
+}
+
+/**
+ * An x402 `upto` payment through EIP-3009 names the x402 proxy as its receiver. When its
+ * nonce is the hash of the 402's own payee and facilitator, the proxy can pay nobody else,
+ * so the payment is read as one to that payee (TB.24e-2). Otherwise it stays a payment to
+ * the proxy, which the 402 did not ask for: X402_DESTINATION_MISMATCH.
+ */
+function uptoPayee(
+  effects: EvmEffects,
+  typedData: TypedDataRequest,
+  chain: ChainConfig,
+  payment: PaymentContext | null,
+): void {
+  const proxy = uptoEip3009Proxy(chain);
+  const req = payment?.requirements;
+  if (!proxy || !req || !payment.salt || typedData.primaryType !== "ReceiveWithAuthorization") {
+    return;
+  }
+  const paid = effects.transfers.find((t) => t.to === proxy && t.token !== null);
+  const settler = req.facilitatorAddress ?? "";
+  if (!paid?.token || req.scheme !== "upto") return;
+  if (!isAddress(req.payTo, { strict: false }) || !isAddress(settler, { strict: false })) return;
+  const payTo = getAddress(req.payTo);
+  const nonce = uptoNonce({
+    chainId: Number(chain.id.split(":")[1]),
+    token: paid.token,
+    payTo,
+    settler: getAddress(settler),
+    salt: payment.salt as Hex,
+  });
+  if (String((typedData.message as Record<string, unknown>).nonce).toLowerCase() !== nonce) return;
+  paid.to = payTo;
+  effects.paidAddresses.push(payTo);
 }

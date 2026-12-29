@@ -18,6 +18,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SDN_URL = "https://www.treasury.gov/ofac/downloads/sdn.xml";
+/** The file is tens of megabytes and the server is slow: minutes, but not forever. */
+const DOWNLOAD_TIMEOUT_MS = 300_000;
 
 /** @param {string} name */
 const arg = (name) => {
@@ -42,6 +44,8 @@ const decode = (s) =>
 /** The EVM addresses of the SDN list, one entry per address. Exported for the test. */
 /** @param {string} xml */
 export function parseSdn(xml) {
+  // Half a download still parses: it would drop the addresses that did not arrive.
+  if (!/<\/sdnList>\s*$/.test(xml)) throw new Error("the SDN file is cut short");
   const published = text(xml, "Publish_Date");
   const m = published?.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (!m) throw new Error("the SDN file has no Publish_Date");
@@ -76,7 +80,7 @@ async function main() {
   const file = arg("--sdn");
   const xml = file
     ? await readFile(file, "utf8")
-    : await fetch(SDN_URL).then((r) => {
+    : await fetch(SDN_URL, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) }).then((r) => {
         if (!r.ok) throw new Error(`OFAC answered ${r.status}`);
         return r.text();
       });

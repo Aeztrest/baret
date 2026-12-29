@@ -1,4 +1,4 @@
-import { getChain } from "@baret/chains";
+import { getChain, x402Facilitator } from "@baret/chains";
 import type { Caip2, Caip19, PaymentRequirements } from "@baret/core";
 import {
   type Address,
@@ -16,6 +16,7 @@ import {
   toHex,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
+import { uptoEip3009Proxy, uptoNonce } from "../upto-eip3009.js";
 
 /**
  * The EVM half of an agent's wallet (`@baret/agent-kit` holds the chain-agnostic half).
@@ -68,6 +69,8 @@ export interface EvmChainClient {
 
 export interface EvmReceipt {
   status: "success" | "reverted";
+  /** Who sent the transaction. */
+  from?: Address;
   logs: { address: Address; topics: readonly Hex[]; data: Hex }[];
 }
 
@@ -108,6 +111,7 @@ export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
         const r = await client.getTransactionReceipt({ hash });
         return {
           status: r.status,
+          from: r.from,
           logs: r.logs.map((l) => ({ address: l.address, topics: l.topics, data: l.data })),
         };
       } catch (err) {
@@ -123,12 +127,26 @@ export function rpcClient(rpcUrl: string, chain: Caip2): EvmChainClient {
 // settled the payment only if that transaction moved the asset from the payer to `payTo`.
 
 /** What the chain says about a seller's settlement transaction. */
+/**
+ * The account that sent the settlement, and the x402 facilitator it is known as
+ * (`packages/chains/facilitators`, TB.24d-2); null: on no list. That is not a fault: a
+ * seller may settle its own payments.
+ */
+export interface SettledBy {
+  account: string;
+  facilitator: string | null;
+}
+
 export type SettlementCheck =
-  | { status: "confirmed"; amount: string }
+  | { status: "confirmed"; amount: string; settledBy?: SettledBy }
   | { status: "pending" }
-  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "mismatch"; reason: string; amount?: string; settledBy?: SettledBy }
   | { status: "unavailable"; reason: string };
 
+/** The EIP-3009 upto proxy's `Settled`: token, payer and payee indexed; nonce, amount, refund. */
+const SETTLED_TOPIC = keccak256(
+  stringToHex("Settled(address,address,address,bytes32,uint256,uint256)"),
+);
 const TRANSFER_TOPIC = keccak256(stringToHex("Transfer(address,address,uint256)"));
 
 export async function evmSettlement(
@@ -152,10 +170,42 @@ export async function evmSettlement(
     return { status: "unavailable", reason: (err as Error).message.slice(0, 200) };
   }
   if (!r) return { status: "pending" };
+  const by = r.from
+    ? {
+        settledBy: {
+          account: r.from,
+          facilitator: x402Facilitator(requirements.network, r.from),
+        },
+      }
+    : {};
+  return { ...judged(r, token, payer, requirements, charged), ...by };
+}
+
+function judged(
+  r: EvmReceipt,
+  token: string,
+  payer: Address,
+  requirements: PaymentRequirements,
+  charged: string | undefined,
+): Extract<SettlementCheck, { status: "confirmed" | "mismatch" }> {
   if (r.status !== "success") return { status: "mismatch", reason: "the transaction reverted" };
   const topicOf = (a: string) => `0x${a.slice(2).toLowerCase().padStart(64, "0")}`;
   let paid = 0n;
+  const proxy = uptoEip3009Proxy(getChain(requirements.network) ?? {});
   for (const l of r.logs) {
+    // upto through EIP-3009: the ceiling goes to the proxy and comes back but for the
+    // charge, so the payment is what the proxy says it settled.
+    if (
+      proxy !== null &&
+      requirements.scheme === "upto" &&
+      l.address.toLowerCase() === proxy.toLowerCase() &&
+      l.topics[0] === SETTLED_TOPIC &&
+      l.topics[1]?.toLowerCase() === topicOf(token) &&
+      l.topics[2]?.toLowerCase() === topicOf(payer) &&
+      l.topics[3]?.toLowerCase() === topicOf(requirements.payTo)
+    ) {
+      paid += BigInt(`0x${l.data.slice(66, 130)}`);
+    }
     if (
       l.address.toLowerCase() === token.toLowerCase() &&
       l.topics[0] === TRANSFER_TOPIC &&
@@ -250,26 +300,30 @@ export interface X402Offer {
 
 /**
  * The entry of `accepts` this chain can pay, or null. "exact" first: it charges what it
- * names. "upto" (a signed ceiling the seller charges up to, through Permit2) only when
- * the caller allows it, the chain file names Permit2 and the upto proxy, and the entry
- * names its facilitator (TB.24e).
+ * names. "upto" (a signed ceiling the seller charges up to, through Permit2 or EIP-3009)
+ * only when the caller allows it, the chain file names the method's proxy, and the entry
+ * names its facilitator (TB.24e, TB.24e-2).
  */
 export function x402Offer(
   chain: Caip2,
   accepts: readonly unknown[],
   allow: { upto?: boolean } = {},
 ): X402Offer | null {
-  return (
-    offerOf(chain, accepts, "exact") ??
-    (allow.upto && uptoContracts(chain) ? offerOf(chain, accepts, "upto") : null)
-  );
+  return offerOf(chain, accepts, "exact") ?? (allow.upto ? offerOf(chain, accepts, "upto") : null);
 }
 
 /** Permit2 and the x402 upto proxy on this chain, from its chain file; null if either is missing. */
 export function uptoContracts(chain: Caip2): { permit2: Address; proxy: Address } | null {
+  return permit2Contracts(chain, "x402-upto-permit2-proxy");
+}
+
+function permit2Contracts(
+  chain: Caip2,
+  role: "x402-exact-permit2-proxy" | "x402-upto-permit2-proxy",
+): { permit2: Address; proxy: Address } | null {
   const known = getChain(chain)?.wellKnown ?? [];
   const permit2 = known.find((w) => w.role === "permit2")?.address;
-  const proxy = known.find((w) => w.role === "x402-upto-permit2-proxy")?.address;
+  const proxy = known.find((w) => w.role === role)?.address;
   if (!permit2 || !proxy || !isAddress(permit2) || !isAddress(proxy)) return null;
   return { permit2: getAddress(permit2), proxy: getAddress(proxy) };
 }
@@ -285,11 +339,24 @@ function offerOf(
     if (a?.scheme !== scheme || typeof a.network !== "string" || !names.has(a.network)) {
       continue;
     }
+    const method = a.extra?.assetTransferMethod;
+    let facilitator: Address | null = null;
     if (scheme === "upto") {
-      const method = a.extra?.assetTransferMethod;
-      if (method !== undefined && method !== "permit2") continue;
+      if (method === "eip3009") {
+        const known = getChain(chain);
+        // The spec has the 402 name the token's EIP-712 domain: guessing it signs nothing usable.
+        if (!known || !uptoEip3009Proxy(known) || !a.extra?.name || !a.extra.version) continue;
+      } else if ((method !== undefined && method !== "permit2") || !uptoContracts(chain)) {
+        continue;
+      }
       const f = a.extra?.facilitatorAddress;
       if (typeof f !== "string" || !isAddress(f)) continue;
+      facilitator = getAddress(f);
+    } else if (method === "permit2") {
+      if (!permit2Contracts(chain, "x402-exact-permit2-proxy")) continue;
+    } else if (method !== undefined && method !== "eip3009") {
+      // erc7710, transaction-proof: an EIP-3009 signature is not what the seller can settle.
+      continue;
     }
     const amount = a.amount ?? a.maxAmountRequired;
     if (typeof amount !== "string" || !/^\d+$/.test(amount)) continue;
@@ -304,6 +371,7 @@ function offerOf(
         payTo: getAddress(a.payTo),
         asset,
         amount,
+        ...(facilitator ? { facilitatorAddress: facilitator } : {}),
       },
     };
   }
@@ -327,6 +395,8 @@ export interface X402Authorization {
   typed: TypedMessage;
   /** The `/v1/analyze` `request` for this message. */
   request: { kind: "typed-data"; typedData: TypedMessage & { signer: Address } };
+  /** `upto` through EIP-3009: what its nonce hashes, for the payload and for Baret. */
+  salt?: Hex;
 }
 
 export function x402Authorization(
@@ -337,7 +407,12 @@ export function x402Authorization(
   nonce: Hex = toHex(crypto.getRandomValues(new Uint8Array(32))),
 ): X402Authorization {
   const { accept, requirements } = offer;
-  if (requirements.scheme === "upto") return uptoAuthorization(chain, from, offer, now, nonce);
+  if (requirements.scheme === "upto" && accept.extra?.assetTransferMethod === "eip3009") {
+    return uptoEip3009Authorization(chain, from, offer, now, nonce);
+  }
+  if (requirements.scheme === "upto" || accept.extra?.assetTransferMethod === "permit2") {
+    return permit2Authorization(chain, from, offer, now, nonce);
+  }
   const typed: TypedMessage = {
     domain: {
       name: accept.extra?.name ?? "USDC",
@@ -366,13 +441,57 @@ export function x402Payload(
   from?: Address,
 ): Record<string, unknown> {
   if (typed.primaryType === "PermitWitnessTransferFrom") {
-    // upto: the spec's `permit2Authorization`, numbers as decimal strings.
+    // Permit2: the spec's `permit2Authorization`, numbers as decimal strings.
     return { signature, permit2Authorization: { from, ...typed.message } };
   }
   return { signature, authorization: typed.message };
 }
 
-const PERMIT_WITNESS_UPTO = {
+/** x402 "upto" through EIP-3009: the ceiling to the proxy, the payee inside the nonce. */
+function uptoEip3009Authorization(
+  chain: Caip2,
+  from: Address,
+  offer: X402Offer,
+  now: number,
+  salt: Hex,
+): X402Authorization {
+  const { accept, requirements } = offer;
+  const proxy = uptoEip3009Proxy(getChain(chain) ?? {});
+  const settler = requirements.facilitatorAddress;
+  if (!proxy || !settler || !accept.extra?.name || !accept.extra.version) {
+    throw new Error(`no x402 upto through EIP-3009 on ${chain}`);
+  }
+  const chainId = chainIdOf(chain);
+  const token = getAddress(accept.asset);
+  const typed: TypedMessage = {
+    domain: {
+      name: accept.extra.name,
+      version: accept.extra.version,
+      chainId,
+      verifyingContract: token,
+    },
+    types: { ReceiveWithAuthorization: TRANSFER_WITH_AUTHORIZATION.TransferWithAuthorization },
+    primaryType: "ReceiveWithAuthorization",
+    message: {
+      from,
+      to: proxy,
+      value: requirements.amount,
+      // A little in the past, for the facilitator's clock.
+      validAfter: String(Math.max(0, now - 60)),
+      validBefore: String(now + validity(accept.maxTimeoutSeconds)),
+      nonce: uptoNonce({
+        chainId,
+        token,
+        payTo: getAddress(requirements.payTo),
+        settler: getAddress(settler),
+        salt,
+      }),
+    },
+  };
+  return { typed, salt, request: { kind: "typed-data", typedData: { signer: from, ...typed } } };
+}
+
+const PERMIT_WITNESS = {
   PermitWitnessTransferFrom: [
     { name: "permitted", type: "TokenPermissions" },
     { name: "spender", type: "address" },
@@ -384,8 +503,15 @@ const PERMIT_WITNESS_UPTO = {
     { name: "token", type: "address" },
     { name: "amount", type: "uint256" },
   ],
-  // The upto proxy's WITNESS_TYPE_STRING (read on chain 2026-12-09, see the engine).
-  Witness: [
+};
+
+/** Each proxy's WITNESS_TYPE_STRING (read on chain 2026-12-09, see the engine). */
+const WITNESS = {
+  exact: [
+    { name: "to", type: "address" },
+    { name: "validAfter", type: "uint256" },
+  ],
+  upto: [
     { name: "to", type: "address" },
     { name: "facilitator", type: "address" },
     { name: "validAfter", type: "uint256" },
@@ -393,26 +519,32 @@ const PERMIT_WITNESS_UPTO = {
 };
 
 /**
- * x402 "upto": a Permit2 `PermitWitnessTransferFrom` to the upto proxy for at most
- * `requirements.amount`, to `payTo`, settled only by the facilitator the 402 names, for
- * at most ten minutes. The payer must have approved Permit2 for the token.
+ * x402 through Permit2: a `PermitWitnessTransferFrom` to the scheme's proxy, to `payTo`,
+ * for at most ten minutes. "exact" (for tokens without EIP-3009) moves
+ * `requirements.amount`; "upto" at most that, settled only by the facilitator the 402
+ * names. The payer must have approved Permit2 for the token.
  */
-function uptoAuthorization(
+function permit2Authorization(
   chain: Caip2,
   from: Address,
   offer: X402Offer,
   now: number,
   nonce: Hex,
 ): X402Authorization {
-  const contracts = uptoContracts(chain);
-  const facilitator = offer.accept.extra?.facilitatorAddress;
-  if (!contracts || !facilitator || !isAddress(facilitator)) {
-    throw new Error(`no x402 upto on ${chain}`);
-  }
   const { requirements } = offer;
+  const upto = requirements.scheme === "upto";
+  const contracts = permit2Contracts(
+    chain,
+    upto ? "x402-upto-permit2-proxy" : "x402-exact-permit2-proxy",
+  );
+  const facilitator = offer.accept.extra?.facilitatorAddress;
+  if (!contracts) throw new Error(`no x402 Permit2 proxy on ${chain}`);
+  if (upto && (!facilitator || !isAddress(facilitator))) {
+    throw new Error("the x402 upto entry names no facilitator");
+  }
   const typed: TypedMessage = {
     domain: { name: "Permit2", chainId: chainIdOf(chain), verifyingContract: contracts.permit2 },
-    types: PERMIT_WITNESS_UPTO,
+    types: { ...PERMIT_WITNESS, Witness: upto ? WITNESS.upto : WITNESS.exact },
     primaryType: "PermitWitnessTransferFrom",
     message: {
       permitted: { token: getAddress(offer.accept.asset), amount: requirements.amount },
@@ -421,7 +553,7 @@ function uptoAuthorization(
       deadline: String(now + validity(offer.accept.maxTimeoutSeconds)),
       witness: {
         to: requirements.payTo,
-        facilitator: getAddress(facilitator),
+        ...(upto ? { facilitator: getAddress(facilitator as string) } : {}),
         // A little in the past, for the facilitator's clock.
         validAfter: String(Math.max(0, now - 60)),
       },
@@ -629,7 +761,11 @@ export function evmWallet(options: EvmWalletOptions) {
         const auth = x402Authorization(chain, from, offer, now);
         return {
           request: auth.request,
-          sign: async () => x402Payload(auth.typed, await signer.signTypedData(auth.typed), from),
+          ...(auth.salt ? { payment: { salt: auth.salt } } : {}),
+          sign: async () => ({
+            ...x402Payload(auth.typed, await signer.signTypedData(auth.typed), from),
+            ...(auth.salt ? { salt: auth.salt } : {}),
+          }),
         };
       },
       settled: (offer: X402Offer, transaction: string, charged?: string) =>

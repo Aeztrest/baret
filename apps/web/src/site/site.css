@@ -1188,6 +1188,14 @@
 }
 
 /* React Bits styles are not in a layer, so what overrides them is not either. */
+/* A page that is only its night opening is night down to the footer. */
+main:has(> .page-top:last-child) {
+  background: #0c0d0f;
+}
+/* The dashboard's bar scrolls away with the page. */
+.app-bar {
+  position: relative;
+}
 /* The first screen fills the window exactly: its type follows the height as well as the width.
    Out of the layers, because the type scale is made of utilities. */
 .hero h1 {

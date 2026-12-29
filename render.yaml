@@ -66,9 +66,16 @@ services:
       # HyperEVM's plain node has no debug_traceCall; trace through the archive (nanoreth) URL.
       - key: CHAIN_HYPEREVM_TRACE_RPC_URL
         sync: false
+      # Signs verdicts (TB.7, ADR-0027). Render generates 256 random bits once and keeps them;
+      # nobody needs to see the value. The public key: /.well-known/baret-keys.json.
+      - key: BARET_ATTESTATION_KEY
+        generateValue: true
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false
+      # The public site and the dashboard: their live checks are demos, not threat data.
+      - key: BARET_OWN_ORIGINS
+        value: https://usebaret.com,https://app.usebaret.com
       - key: BARET_CORS_ORIGINS
         sync: false
       # The same value as BARET_EDGE_SECRET on the Vercel project: marks requests

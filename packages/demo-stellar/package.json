@@ -12,7 +12,8 @@
   "scripts": {
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "generate": "tsx scripts/generate.ts"
+    "generate": "tsx scripts/generate.ts",
+    "verify": "tsx scripts/verify.ts"
   },
   "dependencies": {
     "@baret/chains": "workspace:*"

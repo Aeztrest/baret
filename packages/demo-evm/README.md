@@ -1,6 +1,6 @@
 # @baret/demo-evm
 
-EVM demo scenarios on Monad testnet (ADR-0010). The staged sites they were written for left the web app (ADR-0027); the scenarios stay as a live check of the API. It holds the addresses, the honest and attack transaction of each scenario, the x402 payments, and the `POST /v1/analyze` bodies for them (`callRequest`, `paymentRequest`). Consumed as TypeScript source, never built or published.
+EVM demo scenarios on Monad testnet (ADR-0010). The staged sites they were written for left the web app (ADR-0028); the scenarios stay as a live check of the API. It holds the addresses, the honest and attack transaction of each scenario, the x402 payments, and the `POST /v1/analyze` bodies for them (`callRequest`, `paymentRequest`). Consumed as TypeScript source, never built or published.
 
 - Addresses come from the chain registry: the `showcase` section of `packages/chains/deployments/monad-testnet.json`. Nothing here writes an address.
 - The only package besides `packages/chain-evm` that may import viem and wagmi.

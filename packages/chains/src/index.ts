@@ -7,6 +7,7 @@ import {
 } from "@baret/core";
 import { z } from "zod";
 import arbitrum from "../chains/arbitrum.json" with { type: "json" };
+import arc from "../chains/arc.json" with { type: "json" };
 import avalanche from "../chains/avalanche.json" with { type: "json" };
 import base from "../chains/base.json" with { type: "json" };
 import bnb from "../chains/bnb.json" with { type: "json" };
@@ -20,11 +21,13 @@ import optimism from "../chains/optimism.json" with { type: "json" };
 import polygon from "../chains/polygon.json" with { type: "json" };
 import stellarPubnet from "../chains/stellar-pubnet.json" with { type: "json" };
 import stellarTestnet from "../chains/stellar-testnet.json" with { type: "json" };
+import metamaskDelegation from "../delegation/metamask.json" with { type: "json" };
 import monadTestnetDeployments from "../deployments/monad-testnet.json" with { type: "json" };
 import nearMainnetDeployments from "../deployments/near-mainnet.json" with { type: "json" };
 import nearTestnetDeployments from "../deployments/near-testnet.json" with { type: "json" };
 import stellarPubnetDeployments from "../deployments/stellar-pubnet.json" with { type: "json" };
 import stellarTestnetDeployments from "../deployments/stellar-testnet.json" with { type: "json" };
+import x402Evm from "../facilitators/x402-evm.json" with { type: "json" };
 import ofacSdn from "../reported/ofac-sdn.json" with { type: "json" };
 
 /**
@@ -131,6 +134,7 @@ const RAW_CHAINS: unknown[] = [
   polygon,
   bnb,
   avalanche,
+  arc,
   hyperevm,
   nearTestnet,
   near,
@@ -212,6 +216,65 @@ export function wellKnownContracts(chain: Caip2): string[] {
   if (!c) return [];
   const wrapped = c.wrappedNative ? [c.wrappedNative.id.split(":").pop() as string] : [];
   return [...wrapped, ...(c.wellKnown ?? []).map((w) => w.address)];
+}
+
+const facilitatorListSchema = z
+  .object({
+    family: z.enum(["evm"]),
+    retrieved: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    accounts: z.array(
+      z
+        .object({
+          address: z.string().regex(/^0x[0-9a-f]{40}$/),
+          name: z.string().min(1),
+          source: z.string().min(1),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+const X402_FACILITATORS = facilitatorListSchema.parse(x402Evm);
+const facilitatorOf = new Map(X402_FACILITATORS.accounts.map((a) => [a.address, a.name]));
+
+/**
+ * The x402 facilitator an account is known to settle for (TB.24d-2), or null. Only a name
+ * for what settled: being listed is no reason to trust a payment, and not being listed no
+ * reason to refuse one. The list is built by `tooling/x402-facilitators.mjs`; an EVM
+ * account is the same key on every chain.
+ */
+export function x402Facilitator(chain: Caip2, account: string): string | null {
+  if (getChain(chain)?.family !== X402_FACILITATORS.family) return null;
+  return facilitatorOf.get(account.toLowerCase()) ?? null;
+}
+
+const evmAddress = z.string().regex(/^0x[0-9a-fA-F]{40}$/);
+const delegationFrameworkSchema = z
+  .object({
+    $comment: z.string(),
+    name: z.string().min(1),
+    version: z.string().min(1),
+    source: z.string().min(1),
+    checkedOnChain: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    chains: z.array(z.string()),
+    manager: evmAddress,
+    enforcers: z
+      .object({
+        erc20TransferAmount: evmAddress,
+        allowedCalldata: evmAddress,
+        redeemer: evmAddress,
+        timestamp: evmAddress,
+        exactExecution: evmAddress,
+        limitedCalls: evmAddress,
+      })
+      .strict(),
+  })
+  .strict();
+export type DelegationFramework = z.infer<typeof delegationFrameworkSchema>;
+const METAMASK_DELEGATION = delegationFrameworkSchema.parse(metamaskDelegation);
+
+/** The ERC-7710 framework whose signed delegations Baret can read on this chain, or null. */
+export function delegationFramework(chain: Caip2): DelegationFramework | null {
+  return METAMASK_DELEGATION.chains.includes(chain) ? METAMASK_DELEGATION : null;
 }
 
 /** The name of a chain variable: CHAIN_<envSlug>_<suffix> (docs/operations/environments.md §2). */

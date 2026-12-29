@@ -15,13 +15,16 @@ import { actualPayment } from "./x402.js";
 
 /** The user's net change in one asset (native when token is null), fee included for native. */
 export function netDelta(ctx: EvmContext, token: Address | null): bigint | null {
+  // Where the native balance is an ERC-20 too, both names mean that one balance.
+  const isNative = token === null || token === ctx.nativeToken;
+  const counted = isNative ? (ctx.nativeToken ?? null) : token;
   let delta = 0n;
   for (const t of ctx.effects.transfers) {
-    if (t.nft || t.token !== token) continue;
+    if (t.nft || t.token !== counted) continue;
     if (t.from === ctx.user) delta -= t.amount;
     if (t.to === ctx.user) delta += t.amount;
   }
-  if (token === null && ctx.tx && ctx.tx.from === ctx.user) {
+  if (isNative && ctx.tx && ctx.tx.from === ctx.user) {
     if (ctx.feeWei === null) return null;
     delta -= ctx.feeWei;
   }

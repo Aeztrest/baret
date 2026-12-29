@@ -6,10 +6,18 @@ import type {
   FindingDraft,
   SourceStatus,
 } from "@baret/core";
-import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
+import {
+  InvalidRequestError,
+  looksLikeInstructions,
+  merchantPinFindings,
+  nameLooksLikeInstructions,
+  parseCaip10,
+  parseCaip19,
+} from "@baret/core";
 import { toTransaction } from "./decode.js";
 import type { NearHistory } from "./history.js";
 import type { IntentsClient } from "./intents.js";
+import { analyzeNearMessage } from "./message.js";
 import type { IntentsQuote, NearRequest, NearTransaction } from "./request.js";
 import type { NearAccountState, NearRpc } from "./rpc.js";
 
@@ -46,6 +54,8 @@ export interface NearDeps {
   blocklist?: string;
 }
 
+/** Tokens whose label one check reads. */
+const MAX_LABELS = 10;
 /** The most accounts one `get_flags` read takes (the contract's MAX_QUERY). */
 const BLOCKLIST_QUERY = 50;
 
@@ -135,7 +145,9 @@ const VAULT_OWNER_METHODS = new Set([
 ]);
 
 export async function analyzeNear(input: AdapterInput, deps: NearDeps): Promise<AdapterResult> {
-  const tx = await toTransaction(input.request as NearRequest);
+  const request = input.request as NearRequest;
+  if (request.kind === "message") return analyzeNearMessage(input, request.message, deps.rpc);
+  const tx = await toTransaction(request);
   const network = input.chain.id.split(":")[1];
   const user = input.account
     ? decodeAccount(parseCaip10(input.account)?.address ?? "")
@@ -167,7 +179,7 @@ export async function analyzeNear(input: AdapterInput, deps: NearDeps): Promise<
     const already = signer?.locked ?? 0n;
     m.amount = m.amount > already ? m.amount - already : 0n;
   }
-  const sent = (input.request as NearRequest).intents;
+  const sent = request.intents;
   const intents = sent ? await confirmQuote(a, sent, deps) : undefined;
   if (intents) intentsCheck(a, intents, input.now);
   await keyCheck(a, deps, signer, pin.hash);
@@ -735,6 +747,22 @@ async function detect(
             details,
           },
     );
+  }
+
+  // TB.5b: a token Baret does not know whose symbol or name is a message to its reader. The
+  // verdict names tokens by contract, so the text itself is never repeated.
+  const tokens = [...new Set(a.movements.map((m) => m.asset))].filter(
+    (t) => t !== NATIVE && !known.has(t) && ACCOUNT_ID.test(t),
+  );
+  for (const token of tokens.slice(0, MAX_LABELS)) {
+    const meta = (await deps.rpc.callView(token, "ft_metadata", {}, block)) as {
+      symbol?: unknown;
+      name?: unknown;
+    } | null;
+    const text = (v: unknown) => (typeof v === "string" ? v : "");
+    if (looksLikeInstructions(text(meta?.symbol)) || nameLooksLikeInstructions(text(meta?.name))) {
+      a.drafts.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract: token } });
+    }
   }
 
   const touched = new Set<string>([

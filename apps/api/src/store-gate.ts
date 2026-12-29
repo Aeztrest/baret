@@ -5,6 +5,7 @@ import type {
   LedgerView,
   LookupRoute,
   LookupRow,
+  RecordOutcome,
   Reputation,
   Store,
   UsageRow,
@@ -137,8 +138,8 @@ export class StoreGate {
     return Promise.resolve().then(() => this.inner().ledgerView(keyId, payee));
   }
 
-  recordPayment(entry: LedgerEntry): Promise<void> {
-    return Promise.resolve().then(() => this.inner().recordPayment(entry));
+  recordPayment(entry: LedgerEntry, seen?: string): Promise<RecordOutcome> {
+    return Promise.resolve().then(() => this.inner().recordPayment(entry, seen));
   }
 
   approvalUsable(keyId: string, id: string, termsHash: string): Promise<boolean> {

@@ -60,6 +60,7 @@
       "checkedOnChain": "2026-12-13"
     }
   ],
+  "blockTimeMs": 1000,
   "explorer": {
     "tx": "https://hyperevmscan.io/tx/{hash}",
     "address": "https://hyperevmscan.io/address/{address}"

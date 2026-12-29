@@ -20,4 +20,12 @@ Follow `docs/architecture/chain-adapters.md` §4: add `chains/<slug>.json`, impo
 
 Add the contract to `deployments/<slug>.json` in the same PR as the deploy, with the block, the transaction hash and the date its code was checked on chain. Never type an address into an app.
 
+## Known x402 facilitators
+
+`facilitators/x402-evm.json` names the accounts x402 facilitators settle from, each with its source. Rebuild it with `node tooling/x402-facilitators.mjs`, then `pnpm exec biome check --write packages/chains`. `x402Facilitator(chain, account)` reads it. It only gives a name: being on it is no reason to trust a payment.
+
 Tests: `pnpm --filter @baret/chains test`.
+
+## ERC-7710 delegation framework
+
+`delegation/metamask.json` names the delegation manager and the caveat contracts Baret reads (TB.3g), with the chains where their code was seen. `delegationFramework(chain)` reads it. The engine compares these addresses exactly: an address that is not here is a caveat Baret does not know, which it never counts as a limit.

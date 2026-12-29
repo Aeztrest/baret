@@ -1,6 +1,7 @@
 import {
   type ApprovalView,
   type Caip2,
+  GuardUnreachableError,
   type PaymentContext,
   type PaymentRequirements,
   type SpendRecord,
@@ -8,12 +9,20 @@ import {
   type Verdict,
 } from "@baret/guard";
 import {
+  checkListing,
+  type FoundListing,
+  type ListingCheck,
+  ListingRejected,
+} from "./catalogue.js";
+import {
   type BindingDeps,
   checkOffer,
   checkReceipt,
   type OfferCheck,
   OfferRejected,
   type ReceiptCheck,
+  type SignedReceiptRaw,
+  signedReceiptOf,
 } from "./offer-receipt.js";
 import { type CheckOptions, guardOf, requireCleared, rulesOf } from "./wallet.js";
 
@@ -42,7 +51,6 @@ export interface X402OfferLike {
 
 /** The family half of an x402 payment. */
 export interface X402Payer<Offer extends X402OfferLike> {
-  /** The entry of the 402's `accepts` this wallet can pay, or null. */
   /**
    * The entry of the 402's `accepts` this wallet can pay, or null. `upto` entries (a
    * ceiling the seller charges up to) only when `allow.upto`.
@@ -51,8 +59,17 @@ export interface X402Payer<Offer extends X402OfferLike> {
   /**
    * The message for an entry: its `/v1/analyze` request, and how to sign it into the
    * scheme's `payload` (EVM: `{ signature, authorization }`; Stellar: `{ transaction }`).
+   * `payment` is what Baret needs beside the message to read it (EVM `upto` through
+   * EIP-3009: the `salt` its nonce hashes).
    */
-  authorize(offer: Offer, now: number): Promise<{ request: unknown; sign(): Promise<unknown> }>;
+  authorize(
+    offer: Offer,
+    now: number,
+  ): Promise<{
+    request: unknown;
+    payment?: Pick<PaymentContext, "salt">;
+    sign(): Promise<unknown>;
+  }>;
   /**
    * What the chain says about the settlement transaction the seller's receipt names
    * (TB.24d). Families without it leave `settlement` null.
@@ -60,11 +77,17 @@ export interface X402Payer<Offer extends X402OfferLike> {
   settled?(offer: Offer, transaction: string, charged?: string): Promise<SettlementCheck>;
 }
 
+/** Who sent the settlement, and the known facilitator it is (null: on no list; TB.24d-2). */
+export interface SettledBy {
+  account: string;
+  facilitator: string | null;
+}
+
 /** What the chain says about a seller's settlement transaction. */
 export type SettlementCheck =
-  | { status: "confirmed"; amount: string }
+  | { status: "confirmed"; amount: string; settledBy?: SettledBy }
   | { status: "pending" }
-  | { status: "mismatch"; reason: string; amount?: string }
+  | { status: "mismatch"; reason: string; amount?: string; settledBy?: SettledBy }
   | { status: "unavailable"; reason: string };
 
 export interface X402Wallet<Offer extends X402OfferLike> {
@@ -78,6 +101,20 @@ export class X402Error extends Error {
   constructor(message: string, options?: { cause?: unknown }) {
     super(message, options);
     this.name = "X402Error";
+  }
+}
+
+/**
+ * The 402 is not what the catalogue listed (TB.24i): another payee, a higher price, a price
+ * far above the other sellers', or a listing that does not cover it. Nothing was signed.
+ */
+export class X402ListingError extends X402Error {
+  constructor(
+    public readonly problem: ListingRejected["problem"],
+    message: string,
+  ) {
+    super(message);
+    this.name = "X402ListingError";
   }
 }
 
@@ -155,13 +192,24 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
    * The assets (CAIP-19) this call may pay in, most preferred first (TB.24h). Left out, the
    * seller's first payable asset. Among entries in the chosen asset the wallet pays the
    * cheapest, `exact` before `upto`; it never compares prices across assets.
+   * `"policy"`: the assets of the policy the owner bound to the API key, in its order
+   * (TB.24h-2); with none bound, as left out.
    */
-  assets?: readonly string[];
+  assets?: readonly string[] | "policy";
+  /** Reads that policy. Default: `guard` when it can, else a client for `baretUrl`. */
+  policyReader?: Pick<TransactionGuard, "keyPolicy">;
   /**
    * Pay a seller whose entry settles before it serves (`extra.paymentFlow: "upfront"`):
    * a failed request is then already paid for. Default false: such entries are skipped.
    */
   allowUpfront?: boolean;
+  /**
+   * The catalogue listing this service was chosen from, and the other results
+   * (`searchCatalogue`, `findListing`). A 402 with another payee, a higher price than
+   * listed, or a price far above the other sellers' is refused with X402ListingError
+   * before Baret is asked (TB.24i). Left out, nothing is compared.
+   */
+  found?: FoundListing;
   /**
    * An owner approval already granted for this payment (TB.24g): its id. Baret clears a
    * payment above the owner's `approveAbove` only with it, and only for the terms the
@@ -180,6 +228,11 @@ export interface X402Options<Offer extends X402OfferLike> extends CheckOptions {
   approver?: Approver;
   /** Read the receipt's settlement transaction on chain (default true). */
   checkSettlement?: boolean;
+  /**
+   * How long to wait for that transaction while it is not mined yet (default 5 s, asked
+   * every second). `timeoutMs: 0` reads it once.
+   */
+  settlementWait?: { timeoutMs?: number; pollMs?: number; sleep?: (ms: number) => Promise<void> };
   /** Request options for both requests (method, body, headers). */
   init?: RequestInit;
   fetch?: typeof fetch;
@@ -217,6 +270,16 @@ export interface X402Result {
    * cannot read it, or `checkSettlement: false`.
    */
   settlement: SettlementCheck | null;
+  /**
+   * What the seller's receipt says it charged when that is above the amount signed
+   * (TB.24e-1); null otherwise. The signature cannot move more, so `spend` stays at the
+   * signed amount: the receipt is wrong, or the seller charged some other way.
+   */
+  overclaimed: string | null;
+  /** How the 402 compared with the catalogue listing given as `found`; null: none given. */
+  listing: ListingCheck | null;
+  /** The seller's signed receipt as it sent it, to keep as proof; null when it sent none. */
+  signedReceiptRaw: SignedReceiptRaw | null;
 }
 
 /** What the seller says happened to the payment. Its word, not checked on chain. */
@@ -264,6 +327,9 @@ export async function payX402<Offer extends X402OfferLike>(
       signedOffer: null,
       signedReceipt: null,
       settlement: null,
+      overclaimed: null,
+      listing: null,
+      signedReceiptRaw: null,
     };
   }
   // The 402 must come from the site asked: a redirect to another site would have the agent
@@ -281,7 +347,8 @@ export async function payX402<Offer extends X402OfferLike>(
     // A 402 that names another site's resource is asking to be paid for something else.
     throw new X402Error(`the 402 is for ${resourceUrl}, not for ${new URL(url).origin}`);
   }
-  const offer = chooseOffer(wallet, required.accepts, options);
+  const assets = options.assets === "policy" ? await policyAssets(options) : options.assets;
+  const offer = chooseOffer(wallet, required.accepts, { ...options, assets });
   if (!offer)
     throw new X402Error(`the 402 offers no payment this wallet can make on ${wallet.chain}`);
   const { requirements } = offer;
@@ -290,18 +357,35 @@ export async function payX402<Offer extends X402OfferLike>(
     throw new X402Error(`the 402 asks ${amount}, over the ${options.maxAmount} this call allows`);
   }
 
+  let listing: ListingCheck | null = null;
+  if (options.found) {
+    const allow = { upto: options.maxAmount !== undefined };
+    try {
+      listing = checkListing(
+        url,
+        requirements,
+        options.found,
+        (a) => wallet.x402.offer([a], allow)?.requirements ?? null,
+      );
+    } catch (e) {
+      if (e instanceof ListingRejected) throw new X402ListingError(e.problem, e.message);
+      throw e;
+    }
+  }
+
   const now = (options.now ?? (() => Math.floor(Date.now() / 1000)))();
   const binding: BindingDeps = { fetch: doFetch, ...options.binding };
   let signedOffer: OfferCheck;
+  let offerAsSent: Awaited<ReturnType<typeof checkOffer>>["signed"];
   try {
-    signedOffer = await checkOffer(
+    ({ check: signedOffer, signed: offerAsSent } = await checkOffer(
       required.extensions,
       offer.accept as unknown as Record<string, unknown>,
       wallet.chain,
       url,
       now,
       binding,
-    );
+    ));
   } catch (e) {
     if (e instanceof OfferRejected) throw new X402Error(e.message);
     throw e;
@@ -316,6 +400,9 @@ export async function payX402<Offer extends X402OfferLike>(
     payment: {
       origin,
       requirements,
+      ...auth.payment,
+      // Baret checks the offer itself: this side's word on it would prove nothing.
+      ...(offerAsSent ? { signedOffer: offerAsSent } : {}),
       ...(options.history ? { spendHistory: [...options.history] } : {}),
       ...(previousPayees?.length ? { previousPayees: previousPayees.slice(-100) } : {}),
       ...(options.approval !== undefined ? { approval: options.approval } : {}),
@@ -371,6 +458,10 @@ export async function payX402<Offer extends X402OfferLike>(
     BigInt(receipt.amount) <= BigInt(requirements.amount)
       ? receipt.amount
       : undefined;
+  const overclaimed =
+    receipt?.amount !== undefined && BigInt(receipt.amount) > BigInt(requirements.amount)
+      ? receipt.amount
+      : null;
   const paid: SpendRecord = charged !== undefined ? { ...spend, amount: charged } : spend;
   return {
     response,
@@ -385,8 +476,11 @@ export async function payX402<Offer extends X402OfferLike>(
       receipt?.success &&
       receipt.transaction &&
       wallet.x402.settled
-        ? await wallet.x402.settled(offer, receipt.transaction, charged)
+        ? await settledSoon(wallet.x402, offer, receipt.transaction, charged, options)
         : null,
+    overclaimed,
+    listing,
+    signedReceiptRaw: signedReceiptOf(settlement),
     signedReceipt: await checkReceipt(
       settlement,
       {
@@ -400,6 +494,28 @@ export async function payX402<Offer extends X402OfferLike>(
       binding,
     ),
   };
+}
+
+/**
+ * The settlement, read again for a short while when the transaction is not mined yet:
+ * sellers often answer before it is. Still `pending` after that is reported as it is.
+ */
+async function settledSoon<Offer extends X402OfferLike>(
+  payer: X402Payer<Offer>,
+  offer: Offer,
+  transaction: string,
+  charged: string | undefined,
+  options: Pick<X402Options<Offer>, "settlementWait">,
+): Promise<SettlementCheck | null> {
+  const wait = options.settlementWait ?? {};
+  const sleep = wait.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const pollMs = Math.max(wait.pollMs ?? 1_000, 1);
+  const timeoutMs = wait.timeoutMs ?? 5_000;
+  for (let waited = 0; ; waited += pollMs) {
+    const check = (await payer.settled?.(offer, transaction, charged)) ?? null;
+    if (check?.status !== "pending" || waited >= timeoutMs) return check;
+    await sleep(pollMs);
+  }
 }
 
 /**
@@ -427,6 +543,36 @@ function approverOf(options: X402Options<X402OfferLike>): Approver {
     });
   }
   throw new X402ApprovalError("unavailable", null, "waiting on the owner needs `baretUrl`");
+}
+
+/**
+ * The assets the owner's policy lets this key pay in; undefined when the key has no policy
+ * of its own (none bound, or not a managed key). Unreadable is an error: Baret would then
+ * not clear the payment either.
+ */
+async function policyAssets(
+  options: X402Options<X402OfferLike>,
+): Promise<readonly string[] | undefined> {
+  const guard = options.guard as Partial<TransactionGuard> | undefined;
+  const reader =
+    options.policyReader ??
+    (guard?.keyPolicy ? (guard as TransactionGuard) : undefined) ??
+    (options.baretUrl
+      ? new TransactionGuard({
+          baseUrl: options.baretUrl,
+          ...(options.baretApiKey ? { apiKey: options.baretApiKey } : {}),
+        })
+      : undefined);
+  if (!reader) throw new X402Error('`assets: "policy"` needs `baretUrl`');
+  try {
+    return (await reader.keyPolicy(options.wallet.chain)).allowedAssets ?? undefined;
+  } catch (err) {
+    if (!(err instanceof GuardUnreachableError)) throw err;
+    const code = (err.body as { error?: { code?: unknown } } | null)?.error?.code;
+    // 404: an API from before this route. The policy itself is still enforced on the check.
+    if (code === "managed_key_required" || err.status === 404) return undefined;
+    throw err;
+  }
 }
 
 /**
@@ -508,12 +654,14 @@ async function paidFetch(doFetch: typeof fetch, url: string, init: RequestInit):
  * The entry to pay (TB.24h), not just the first the wallet can: each entry is offered to
  * the wallet alone, upfront-settling ones are skipped unless allowed, then the asset is
  * the caller's first choice the seller takes (else the seller's first), and within it
- * `exact` before `upto`, then the lowest amount.
+ * `exact` before `exact` through Permit2 before `upto`, then the lowest amount.
  */
 function chooseOffer<Offer extends X402OfferLike>(
   wallet: X402Wallet<Offer>,
   accepts: readonly unknown[],
-  options: Pick<X402Options<Offer>, "maxAmount" | "assets" | "allowUpfront">,
+  options: Pick<X402Options<Offer>, "maxAmount" | "allowUpfront"> & {
+    assets?: readonly string[] | undefined;
+  },
 ): Offer | null {
   const allow = { upto: options.maxAmount !== undefined };
   const payable = accepts
@@ -527,7 +675,13 @@ function chooseOffer<Offer extends X402OfferLike>(
     ? options.assets.find((x) => payable.some((o) => same(o.requirements.asset, x)))
     : payable[0]?.requirements.asset;
   if (asset === undefined) return null;
-  const rank = (o: Offer) => (o.requirements.scheme === "exact" ? 0 : 1);
+  // Permit2 needs an approval made beforehand, so within a scheme it goes last. It is the
+  // default method of `upto` and not of `exact`.
+  const rank = (o: Offer) => {
+    const method = extraOf(o.accept)?.assetTransferMethod;
+    if (o.requirements.scheme === "exact") return method === "permit2" ? 1 : 0;
+    return method === "eip3009" ? 2 : 3;
+  };
   return (
     payable
       .filter((o) => same(o.requirements.asset, asset))
@@ -540,10 +694,12 @@ function chooseOffer<Offer extends X402OfferLike>(
 }
 
 function flowOf(accept: unknown): unknown {
+  return extraOf(accept)?.paymentFlow;
+}
+
+function extraOf(accept: unknown): Record<string, unknown> | null {
   const extra = (accept as { extra?: unknown } | null)?.extra;
-  return typeof extra === "object" && extra !== null
-    ? (extra as { paymentFlow?: unknown }).paymentFlow
-    : undefined;
+  return typeof extra === "object" && extra !== null ? (extra as Record<string, unknown>) : null;
 }
 
 const PAYMENT_ID = /^[A-Za-z0-9_-]{16,128}$/;

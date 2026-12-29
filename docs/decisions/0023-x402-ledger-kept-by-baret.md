@@ -16,6 +16,6 @@ x402 caps per hour and per day (`core.x402.caps`) are computed from `payment.spe
 
 ## Consequences
 - Verdicts for a managed key now depend on that key's past x402 verdicts: the same request can be `caution` the first time and `safe` later.
-- Two concurrent checks of one key can both pass a cap before either is recorded. Not handled yet (a lock per key is a follow-up if traffic warrants it).
+- Two concurrent checks of one key could both pass a cap before either was recorded. Closed 2026-12-27 (TB.3d): a payment judged before another one was counted is judged again (`docs/architecture/api.md` §6).
 - The budget is still the policy the request carries: an agent that sends a looser policy loosens its own caps. Binding the owner's policy to a key is TB.3c.
 - The ledger is personal payment data: it follows the check log's privacy review (TP.13) and is never part of a data product.

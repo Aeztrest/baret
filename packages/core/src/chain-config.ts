@@ -25,6 +25,16 @@ export const chainConfigSchema = z
     /** Prefix of this chain's env variables: CHAIN_<envSlug>_RPC_URL, … */
     envSlug: z.string().regex(/^[A-Z][A-Z0-9_]*$/),
     nativeAsset: assetInfoSchema,
+    /**
+     * The native balance is also an ERC-20 (Arc: gas is paid in USDC). `nativeAsset` is then
+     * that ERC-20, id and decimals; `rawDecimals` counts a transaction's value, a fee and
+     * the node's native balance; `transferEmitter` is the system address that logs every
+     * move of the balance in raw units, beside the token's own log for the same move.
+     */
+    nativeErc20: z
+      .object({ rawDecimals: z.number().int().positive(), transferEmitter: z.string().min(1) })
+      .strict()
+      .optional(),
     /** The canonical USDC, when the chain has one; it is the default x402 payment asset. */
     usdc: assetInfoSchema.nullable(),
     /**
@@ -48,12 +58,22 @@ export const chainConfigSchema = z
             checkedOnChain: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
             /** What the engine relies on the contract for, when it relies on more than it being known. */
             role: z
-              .enum(["permit2", "x402-exact-permit2-proxy", "x402-upto-permit2-proxy"])
+              .enum([
+                "permit2",
+                "x402-exact-permit2-proxy",
+                "x402-upto-permit2-proxy",
+                "x402-upto-eip3009-proxy",
+              ])
               .optional(),
           })
           .strict(),
       )
       .optional(),
+    /**
+     * Average time between blocks, measured on chain. The EVM adapter turns its payment
+     * history window (hours) into blocks with it; a chain without one gets a fixed range.
+     */
+    blockTimeMs: z.number().int().positive().optional(),
     explorer: z
       .object({
         /** URL templates with {hash} / {address}. */

@@ -53,6 +53,7 @@ export const FINDING_CODES = [
   "X402_MEMO_MISSING",
   "X402_SHAPE_INVALID",
   "X402_FACILITATOR_MISMATCH",
+  "X402_OFFER_INVALID",
   // policy thresholds
   "ESTIMATED_LOSS_EXCEEDS_MAX",
   "LOSS_PERCENT_UNAVAILABLE",
@@ -284,6 +285,12 @@ export const FINDING_SPECS = {
   // The 402 answer cannot be read: nothing to check the payment against.
   X402_SHAPE_INVALID: { severity: "high", rule: failClosed(), families: all },
   X402_FACILITATOR_MISMATCH: { severity: "medium", rule: warning, families: all },
+  // TB.24b-2: the seller's signed offer does not vouch for this payment.
+  X402_OFFER_INVALID: {
+    severity: "high",
+    rule: toggle("core.x402.blockMismatch"),
+    families: all,
+  },
   ESTIMATED_LOSS_EXCEEDS_MAX: {
     severity: "high",
     rule: threshold("core.maxLossPercent"),

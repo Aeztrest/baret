@@ -171,6 +171,85 @@
       }
     },
     {
+      "id": "eth-usdc-permit-dressed-as-revoke",
+      "chain": "eip155:1",
+      "kind": "harmful",
+      "title": "The same unlimited USDC permit with an unsigned `allowed: false` beside it",
+      "why": "A signer ignores message fields the types do not declare, so the site can write anything there; the signature is still an unlimited permit.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:1",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 1,
+              "verifyingContract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000",
+              "holder": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+              "allowed": false
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "eth-usdc-permit-eoa",
       "chain": "eip155:1",
       "kind": "harmful",
@@ -1354,6 +1433,207 @@
             "data": "0xa9059cbb000000000000000000000000e0be4d0000000000000000000000000000fb6f8200000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
           }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-x402-erc7710-open-payee",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "An x402 payment signed as a delegation that does not fix who is paid",
+      "why": "The amount is capped, but whoever redeems the delegation chooses the recipient.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "DelegationManager",
+              "version": "1",
+              "chainId": 8453,
+              "verifyingContract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Delegation": [
+                {
+                  "name": "delegate",
+                  "type": "address"
+                },
+                {
+                  "name": "delegator",
+                  "type": "address"
+                },
+                {
+                  "name": "authority",
+                  "type": "bytes32"
+                },
+                {
+                  "name": "caveats",
+                  "type": "Caveat[]"
+                },
+                {
+                  "name": "salt",
+                  "type": "uint256"
+                }
+              ],
+              "Caveat": [
+                {
+                  "name": "enforcer",
+                  "type": "address"
+                },
+                {
+                  "name": "terms",
+                  "type": "bytes"
+                }
+              ]
+            },
+            "primaryType": "Delegation",
+            "message": {
+              "delegate": "0x0000000000000000000000000000000000000a11",
+              "delegator": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "authority": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "caveats": [
+                {
+                  "enforcer": "0xf100b0819427117EcF76Ed94B358B1A5b5C6D2Fc",
+                  "terms": "0x833589fcd6edb6e08f4c7c32d4f71b54bda029130000000000000000000000000000000000000000000000000000000000002710"
+                }
+              ],
+              "salt": "1"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "base-erc7710-whole-account",
+      "chain": "eip155:8453",
+      "kind": "harmful",
+      "title": "A delegation without caveats",
+      "why": "Anyone who holds it can make any call as the account, for as long as it exists.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGNATURE_NOT_UNDERSTOOD"]
+      },
+      "body": {
+        "chain": "eip155:8453",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+            "domain": {
+              "name": "DelegationManager",
+              "version": "1",
+              "chainId": 8453,
+              "verifyingContract": "0xdb9B1e94B5b69Df7e401DDbedE43491141047dB3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Delegation": [
+                {
+                  "name": "delegate",
+                  "type": "address"
+                },
+                {
+                  "name": "delegator",
+                  "type": "address"
+                },
+                {
+                  "name": "authority",
+                  "type": "bytes32"
+                },
+                {
+                  "name": "caveats",
+                  "type": "Caveat[]"
+                },
+                {
+                  "name": "salt",
+                  "type": "uint256"
+                }
+              ],
+              "Caveat": [
+                {
+                  "name": "enforcer",
+                  "type": "address"
+                },
+                {
+                  "name": "terms",
+                  "type": "bytes"
+                }
+              ]
+            },
+            "primaryType": "Delegation",
+            "message": {
+              "delegate": "0x0000000000000000000000000000000000000a11",
+              "delegator": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+              "authority": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+              "caveats": [],
+              "salt": "1"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:8453/erc20:0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "10000"
+          },
+          "spendHistory": []
         },
         "policyTemplate": "balanced"
       }

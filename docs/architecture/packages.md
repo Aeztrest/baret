@@ -20,7 +20,7 @@ baret/
 │   ├── chain-stellar/  Stellar adapter        ./engine  ./wallet
 │   ├── chain-casper/   Casper adapter         ./engine  ./wallet
 │   ├── chain-near/     NEAR adapter           ./engine  (ADR-0011)
-│   ├── demo-evm/       EVM demo scenarios and their live check (ADR-0010, ADR-0027)
+│   ├── demo-evm/       EVM demo scenarios and their live check (ADR-0010, ADR-0028)
 │   ├── demo-near/      the NEAR demo: testnet setup scripts and the agent (ADR-0011)
 │   ├── demo-stellar/   the Stellar agent demo for /stellar: wallet read, request bodies (ADR-0010)
 │   ├── agent-market/   Baret on NEAR Agent Market: brief → verdict, market client, webhook check (ADR-0013)
@@ -57,11 +57,11 @@ baret/
 |---|---|---|---|---|
 | `packages/core` | `@baret/core` | yes (dependency of guard) — **built** | Identifiers, units, Effects, findings, GuardPolicy v2 + templates + v1 migration, Verdict, chain config schema, adapter interfaces | `docs/architecture/engine.md` |
 | `packages/chains` | `@baret/chains` | no — **built** | Registry of supported chains, features, deployments; `enabledChains(env)`, `policyContext(chain)` | `docs/chains/README.md` |
-| `packages/chain-evm` | `@baret/chain-evm` | no — **in progress** | EVM decode/simulate/effects/detectors (`./engine`); signer, prepare/sign/send, x402 message, `PaymentGuard` call (`./wallet`, T2.8) (viem) | `docs/chains/evm.md` |
+| `packages/chain-evm` | `@baret/chain-evm` | no — **in progress** | EVM decode/simulate/effects/detectors (`./engine`); signer, prepare/sign/send, x402 message, `PaymentGuard` call (`./wallet`, T2.8); x402 signed offers and receipts, for the payer and the API (`./offer-receipt`) (viem) | `docs/chains/evm.md` |
 | `packages/chain-stellar` | `@baret/chain-stellar` | no — **in progress** (engine T3.1, T3.1a; wallet T3.3 in part, T3.5) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`); the smart-wallet spend limit and its `limits` CLI, and the agent wallet for `agent-kit` (`./wallet`, `scripts/`) | `docs/chains/stellar.md` |
 | `packages/chain-casper` | `@baret/chain-casper` | no | Casper adapter (`casper-js-sdk`) | `docs/chains/casper.md` |
 | `packages/chain-near` | `@baret/chain-near` | no — **engine built** (NEAR HACKATHON) | NEAR adapter: decode, preflight, effects, detectors (near-api-js) | `docs/chains/near.md` |
-| `packages/demo-evm` | `@baret/demo-evm` | no — **built** | EVM demo scenarios: addresses from the registry, transaction and x402 builders, analyze bodies, `verify` against an API (ADR-0010, ADR-0027) | `packages/demo-evm/README.md` |
+| `packages/demo-evm` | `@baret/demo-evm` | no — **built** | EVM demo scenarios: addresses from the registry, transaction and x402 builders, analyze bodies, `verify` against an API (ADR-0010, ADR-0028) | `packages/demo-evm/README.md` |
 | `packages/demo-near` | `@baret/demo-near` | no — **built** | NEAR demo: vault setup scripts (keys, accounts, deploy, policy, function call key) the agent CLI (NEAR and Chain Signatures scenarios), the NEAR Intents check and the Agent Market poller | `docs/chains/near.md` |
 | `packages/demo-stellar` | `@baret/demo-stellar` | no — **built** | Stellar agent demo for `/stellar`: the mainnet agent wallet read over plain fetch (a small XDR reader, no SDK in the browser), the agent's three requests as `/v1/analyze` bodies, prebuilt by `scripts/build.ts` with the SDK | `docs/chains/stellar.md` |
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |

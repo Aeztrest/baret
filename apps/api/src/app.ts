@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { policyContext } from "@baret/chains";
 import {
+  analyzeRequestSchema,
   type ChainConfig,
   type ChainHealth,
   ChainUnavailableError,
@@ -14,12 +15,14 @@ import {
   paymentContextSchema,
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
-import { ENGINE_VERSION } from "@baret/engine";
+import { appliedPolicy, ENGINE_VERSION } from "@baret/engine";
 import {
   type ApiKeyOwner,
+  type LedgerView,
   type LookupRoute,
   MAX_USAGE_DAYS,
   nextMonthStart,
+  type RecordOutcome,
   type Store,
 } from "@baret/store";
 import cors from "@fastify/cors";
@@ -32,9 +35,12 @@ import {
   approvalTermsHash,
   registerApprovals,
 } from "./approvals.js";
+import type { VerdictSigner } from "./attest.js";
 import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth.js";
+import { type CapAlertDeps, sendCapAlert } from "./cap-alert.js";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
+import { KeyTurns } from "./key-turns.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
 import { openApiDocument } from "./openapi.js";
 import { StoreNotReadyError } from "./store-gate.js";
@@ -54,10 +60,14 @@ export interface ApiDeps {
   market?: MarketWebhookDeps | null;
   /** GitHub sign-in and the developer's own keys (ADR-0018); absent: the routes do not exist. */
   auth?: AuthDeps | null;
+  /** Signs verdicts for the requests that ask (TB.7); absent: asking answers 503. */
+  signer?: VerdictSigner | null;
   /** The code catalogue, threat feed and trends (TP.12); absent: the routes do not exist. */
   threats?: ThreatDeps | null;
   /** Owner approval of x402 payments (TB.24g); absent: the routes do not exist. */
   approvals?: ApprovalDeps | null;
+  /** E-mails a key's owner when spending nears a daily cap (TB.24g-4); absent: no alerts. */
+  capAlerts?: CapAlertDeps | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
@@ -82,6 +92,9 @@ export interface ApiDeps {
    */
   checkLog?: boolean;
 }
+
+/** Times a payment is judged again when other payments of its key keep being counted (TB.3d). */
+const LEDGER_RETRIES = 4;
 
 /** Who sent a request: an owner key (BARET_API_KEYS), a managed key, or nobody (open API). */
 export type Caller = { kind: "owner" } | ({ kind: "managed" } & ApiKeyOwner);
@@ -112,6 +125,7 @@ function forwardedHops(header: string | string[] | undefined): number {
 
 export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   const { config, engine } = deps;
+  const keyTurns = new KeyTurns();
   const app = Fastify({
     logger: { level: config.logLevel },
     bodyLimit: 256 * 1024,
@@ -206,6 +220,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
     // Public reference data, like /docs: the API's description and the code catalogue.
     if (req.url === "/v1/openapi.json") return;
+    if (req.url === "/.well-known/baret-keys.json") return;
     if (deps.threats && (req.url === "/v1/codes" || req.url.startsWith("/v1/codes?"))) return;
     // Sign-in and account routes use the session cookie, not an API key (ADR-0018).
     if (deps.auth && (req.url.startsWith(AUTH_PREFIX) || req.url.startsWith(ACCOUNT_PREFIX)))
@@ -272,6 +287,11 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     reply.header("cache-control", "public, max-age=3600");
     return openApiDocument(`${req.protocol}://${req.host}`);
   });
+
+  /** The public key verdicts are signed with (TB.7, ADR-0027); none: this deployment signs nothing. */
+  app.get("/.well-known/baret-keys.json", async () => ({
+    keys: deps.signer ? [{ alg: "Ed25519", publicKey: deps.signer.publicKey }] : [],
+  }));
 
   /** The chains this deployment serves and what each can do (chain-adapters.md §6). */
   app.get("/v1/chains", async () => ({
@@ -460,6 +480,44 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     },
   );
 
+  /**
+   * TB.24h-2: the assets the calling key may pay x402 in, from the policy its owner bound.
+   * Nothing else of the policy: the key's holder is the agent the policy restrains.
+   */
+  app.get<{ Querystring: { chain?: string } }>("/v1/key/policy", async (req, reply) => {
+    const caller = req.caller;
+    if (!deps.store) {
+      return sendError(reply, 503, "store_unavailable", "policies are not kept here");
+    }
+    if (caller?.kind !== "managed") {
+      return sendError(reply, 400, "managed_key_required", "a policy is bound to a managed key");
+    }
+    const chain = caip2Schema.safeParse(req.query.chain);
+    if (!chain.success) {
+      return sendError(reply, 400, "invalid_request", "`chain` must be a CAIP-2 id");
+    }
+    const unreadable = () =>
+      sendError(reply, 503, "store_unavailable", "the key's policy could not be read");
+    let stored: unknown;
+    try {
+      stored = await deps.store.keyPolicy(caller.id, chain.data);
+    } catch (err) {
+      if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "key policy not read");
+      return unreadable();
+    }
+    if (stored === null) return { chain: chain.data, bound: false, allowedAssets: null };
+    const policy = guardPolicySchema.safeParse(stored);
+    if (!policy.success) {
+      req.log.error({ issues: policy.error.issues }, "stored key policy is invalid");
+      return unreadable();
+    }
+    return {
+      chain: chain.data,
+      bound: true,
+      allowedAssets: policy.data.core.x402.allowedAssets,
+    };
+  });
+
   /** The caller's own usage, per UTC day and chain (managed keys only). */
   app.get<{ Querystring: { days?: string } }>("/v1/usage", async (req, reply) => {
     const caller = req.caller;
@@ -503,6 +561,11 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   app.post("/v1/analyze", async (req, reply) => {
+    // TB.7: said before anything is counted. A caller that asks for a signature needs one.
+    const attest = (req.body as { attest?: unknown } | null)?.attest === true;
+    if (attest && !deps.signer) {
+      return sendError(reply, 503, "attestation_unavailable", "this deployment signs no verdicts");
+    }
     // Plan limit (TP.7): a managed key past its monthly quota gets no verdict. A quota that
     // cannot be read is not assumed free: 503 (fail-closed).
     const caller = req.caller;
@@ -552,25 +615,6 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       deps.store && caller?.kind === "managed"
         ? paymentContextSchema.safeParse(body?.payment)
         : null;
-    let ledger: PaymentLedger | undefined;
-    if (deps.store && caller?.kind === "managed" && payment?.success) {
-      try {
-        const v = await deps.store.ledgerView(caller.id, {
-          chain: payment.data.requirements.network,
-          payTo: payment.data.requirements.payTo,
-          origin: new URL(payment.data.origin).origin,
-        });
-        ledger = {
-          status: "ok",
-          spendHistory: v.spent,
-          paidBefore: v.paidBefore,
-          originPayees: v.originPayees,
-        };
-      } catch (err) {
-        if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "x402 ledger not read");
-        ledger = { status: "unavailable" };
-      }
-    }
     // TB.24g: the owner's yes for exactly these terms, unused. Unreadable: not approved.
     const approvalId = payment?.success ? payment.data.approval : undefined;
     const termsHash =
@@ -583,57 +627,126 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "approval not read");
       }
     }
-    try {
+    // Whose payments Baret counts (ADR-0023): a managed key's.
+    const counted =
+      deps.store && caller?.kind === "managed" && payment?.success
+        ? { store: deps.store, key: caller, terms: payment.data }
+        : null;
+    let approvalUsed = false;
+    const judge = async () => {
+      let ledger: PaymentLedger | undefined;
+      let view: LedgerView | undefined;
+      if (counted) {
+        const { network, payTo } = counted.terms.requirements;
+        try {
+          view = await counted.store.ledgerView(counted.key.id, {
+            chain: network,
+            payTo,
+            origin: new URL(counted.terms.origin).origin,
+          });
+          ledger = {
+            status: "ok",
+            spendHistory: view.spent,
+            paidBefore: view.paidBefore,
+            originPayees: view.originPayees,
+          };
+        } catch (err) {
+          if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "x402 ledger not read");
+          ledger = { status: "unavailable" };
+        }
+      }
       const verdict = await engine.analyze(input, {
         requestId: req.id,
         ...(ledger ? { ledger } : {}),
         ...(approved ? { approved } : {}),
       });
-      if (approved && approvalId && termsHash && deps.store && caller?.kind === "managed") {
-        if (verdict.decision !== "blocked") {
-          let used: boolean;
+      if (approved && approvalId && termsHash && counted) {
+        // Used once per request, however often the ledger makes Baret judge it again.
+        if (verdict.decision !== "blocked" && !approvalUsed) {
           try {
-            used = await deps.store.consumeApproval(caller.id, approvalId, termsHash);
+            approvalUsed = await counted.store.consumeApproval(
+              counted.key.id,
+              approvalId,
+              termsHash,
+            );
           } catch (err) {
             if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "approval not used");
             return sendError(reply, 503, "store_unavailable", "the approval could not be used");
           }
           // Another request used it first: one approval, one payment.
-          if (!used) return sendError(reply, 409, "approval_used", "this approval was used");
+          if (!approvalUsed)
+            return sendError(reply, 409, "approval_used", "this approval was used");
         }
         verdict.sources.push({ name: "owner-approval", status: "ok" });
       }
-      if (
-        deps.store &&
-        caller?.kind === "managed" &&
-        payment?.success &&
-        verdict.decision !== "blocked"
-      ) {
-        const r = payment.data.requirements;
+      if (counted && verdict.decision !== "blocked") {
+        const r = counted.terms.requirements;
+        const at = new Date();
+        let outcome: RecordOutcome;
         try {
-          await deps.store.recordPayment({
-            keyId: caller.id,
-            chain: r.network,
-            asset: r.asset,
-            payTo: r.payTo,
-            amount: r.amount,
-            origin: new URL(payment.data.origin).origin,
-            paymentHash: createHash("sha256")
-              .update(JSON.stringify([body?.chain ?? null, body?.request ?? null]))
-              .digest("hex"),
-            requestId: req.id,
-            decision: verdict.decision,
-            at: new Date(),
-          });
+          outcome = await counted.store.recordPayment(
+            {
+              keyId: counted.key.id,
+              chain: r.network,
+              asset: r.asset,
+              payTo: r.payTo,
+              amount: r.amount,
+              origin: new URL(counted.terms.origin).origin,
+              paymentHash: createHash("sha256")
+                .update(JSON.stringify([body?.chain ?? null, body?.request ?? null]))
+                .digest("hex"),
+              requestId: req.id,
+              decision: verdict.decision,
+              at,
+            },
+            view?.version,
+          );
         } catch (err) {
           // An allowed payment Baret cannot count is not allowed (fail-closed).
           if (!(err instanceof StoreNotReadyError))
             req.log.error({ err }, "x402 payment not recorded");
           return sendError(reply, 503, "store_unavailable", "the payment could not be recorded");
         }
+        if (outcome === "stale") return null;
+        if (outcome === "recorded" && view && deps.capAlerts) {
+          // After the verdict is decided, beside the answer: an alert never delays or changes it.
+          void sendCapAlert(deps.capAlerts, {
+            key: counted.key,
+            policy: (input as { policy?: unknown }).policy,
+            payment: r,
+            spent: view.spent,
+            at,
+            log: req.log,
+          });
+        }
       }
       if (bound) verdict.sources.push({ name: "key-policy", status: "ok" });
+      // Last, so nothing in the verdict changes after it is signed.
+      const chain = engine.chains.find((c) => c.id === verdict.chain);
+      if (attest && deps.signer && chain && verdict.decision !== "blocked") {
+        const policy = appliedPolicy(analyzeRequestSchema.parse(input), chain);
+        verdict.attestation = deps.signer.attest(req.body, policy, verdict);
+      }
       return verdict;
+    };
+    try {
+      // TB.3d: another payment of this key was counted while this one was judged, so its caps
+      // were read too low. Judge it again; from the second try one at a time per key, so a
+      // burst of payments drains instead of racing.
+      let answer = await judge();
+      if (answer === null && counted) {
+        answer = await keyTurns.run(counted.key.id, async () => {
+          for (let i = 0; i < LEDGER_RETRIES; i++) {
+            const again = await judge();
+            if (again !== null) return again;
+          }
+          return null;
+        });
+      }
+      return (
+        answer ??
+        sendError(reply, 503, "ledger_busy", "other payments of this key are being checked")
+      );
     } catch (err) {
       if (err instanceof InvalidRequestError) {
         return sendError(reply, 400, "invalid_request", err.message);

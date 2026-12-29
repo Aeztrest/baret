@@ -83,6 +83,11 @@ export interface EngineAdapter {
    * source that fails is reported `unavailable` in `sources`, never as clean.
    */
   signals?(chain: ChainConfig, address: string): Promise<AddressSignals>;
+  /**
+   * The CAIP-19 id of an asset as an x402 entry names it (a contract address). Optional: a
+   * family without it is matched by the reference part of the CAIP-19 id.
+   */
+  x402Asset?(chain: ChainConfig, asset: string): string;
 }
 
 /** One live signal: a finding code with its values, as a verdict would carry it. */
