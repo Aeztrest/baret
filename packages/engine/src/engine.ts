@@ -107,8 +107,7 @@ export function createEngine(options: EngineOptions): Engine {
     }
 
     const now = options.now?.() ?? Math.floor(Date.now() / 1000);
-    const policy =
-      req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
+    const policy = appliedPolicy(req, chain);
 
     const ledger = req.payment ? context?.ledger : undefined;
     const payment: PaymentContext | null = req.payment
@@ -184,6 +183,14 @@ export function createEngine(options: EngineOptions): Engine {
   }
 
   return { analyze, signals, chains: options.chains };
+}
+
+/** The policy a request is judged under: its own, or the template it names for this chain. */
+export function appliedPolicy(
+  req: Pick<AnalyzeRequest, "policy" | "policyTemplate">,
+  chain: ChainConfig,
+): GuardPolicy {
+  return req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
 }
 
 /**

@@ -37,7 +37,7 @@ Six pillars. Each lists what it adds, why it matters, and its tasks.
 
 ### Pillar 1 — Verdicts the chain enforces (Baret Attest)
 
-- **Signed verdicts.** Each verdict carries an EIP-712 (and per-family) signature over `{chain, account, transaction or user-operation hash, decision, policy hash, assertions hash, expiresAt}`. The key lives in a KMS, later in a TEE whose attestation binds it to the code. Libraries in `@baret/guard` verify it. → TB.6 (ADR), TB.7.
+- **Signed verdicts.** Each verdict carries an EIP-712 (and per-family) signature over `{chain, account, transaction or user-operation hash, decision, policy hash, assertions hash, expiresAt}`. The key lives in Render for now (ADR-0027), later in a KMS or a TEE whose attestation binds it to the code. Libraries in `@baret/guard` verify it. → TB.6 (ADR), TB.7.
 - **Post-state assertions.** The simulation's effects become assertions (balance after ≥ x, allowance after ≤ y, no new owner) that run on chain at the end of the transaction. A state change between check and inclusion makes the transaction revert instead of draining the account. → TB.8.
 - **Enforcement points per family:** a Safe guard and an ERC-7579 hook on EVM; the `__check_auth` policy signer on Stellar; Lighthouse-style assertions on Solana; the vault contract on NEAR and Casper. Each has an owner escape hatch with a time delay, so a Baret outage never freezes funds. → TB.8, then per family.
 - **Why first among the bets:** it is the gap every competitor leaves open, it turns the existing spend-limit contracts into a product line, and it answers the strongest objection to Baret ("an agent can ignore the API").

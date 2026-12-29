@@ -79,6 +79,11 @@ export interface CheckOptions {
   /** The Baret server. Not needed when `guard` is given. */
   baretUrl?: string;
   baretApiKey?: string;
+  /**
+   * Baret's public keys (Ed25519, hex). When set, only a verdict one of them signed for
+   * exactly this request clears it (`attestationKeys` in @baret/guard).
+   */
+  baretKeys?: readonly string[];
   guard?: Pick<TransactionGuard, "evaluate">;
   /** Default: the Balanced template. */
   rules?: Rules;
@@ -107,6 +112,7 @@ export function guardOf(o: CheckOptions): Pick<TransactionGuard, "evaluate"> {
   return new TransactionGuard({
     baseUrl: o.baretUrl,
     ...(o.baretApiKey ? { apiKey: o.baretApiKey } : {}),
+    ...(o.baretKeys ? { attestationKeys: o.baretKeys } : {}),
   });
 }
 

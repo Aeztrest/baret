@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { attestationSchema } from "./attestation.js";
 import { allowanceSchema, balanceChangeSchema } from "./effects.js";
 import { FINDING_CODES, SEVERITIES } from "./findings.js";
 import { caip2Schema, caip10Schema, caip19Schema } from "./ids.js";
@@ -96,6 +97,11 @@ export const analyzeRequestSchema = z
      */
     origin: z.url().optional(),
     integratorRequestId: z.string().max(128).optional(),
+    /**
+     * Ask Baret to sign the verdict (TB.7). Asked for, not always sent: clients from before
+     * it refuse a verdict with a field they do not know.
+     */
+    attest: z.boolean().optional(),
   })
   .strict()
   .refine((r) => r.request !== undefined && r.request !== null, {
@@ -216,6 +222,8 @@ export const verdictSchema = z
         integratorRequestId: z.string().optional(),
       })
       .strict(),
+    /** Baret's signature, when the request asked for it and the decision is not blocked. */
+    attestation: attestationSchema.optional(),
   })
   .strict()
   .refine((v) => (v.decision === "safe") === (v.findings.length === 0), {
@@ -223,6 +231,9 @@ export const verdictSchema = z
   })
   .refine((v) => (v.decision === "blocked") === v.findings.some((f) => f.blocking), {
     message: "blocked exactly when at least one finding blocks",
+  })
+  .refine((v) => !(v.decision === "blocked" && v.attestation), {
+    message: "a blocked verdict is never signed",
   });
 
 export type Finding = z.infer<typeof findingSchema>;

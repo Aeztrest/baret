@@ -55,7 +55,7 @@ Last verified: 2026-11-07
 | `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store and migrates at start-up; if the database does not answer it serves without it and retries (ADR-0017); `/health/ready` reports `store`. Empty: no store |
 | `BARET_BENCHMARK_API_KEY` | no (owner's machine, GitHub secret) | read by `pnpm --filter @baret/api benchmark`, never by the server: a key for the target API, sent with each benchmark call. The calls carry the user agent `baret-benchmark`, which keeps them out of the threat feed with or without it; secret |
 | `BARET_REPLAY_API_KEY` | no (owner's machine only) | read by `pnpm --filter @baret/api review replay`, never by the server: an owner key (one of `BARET_API_KEYS` of the target API), sent with replayed checks so they count as Baret's own and stay out of the threat feed; secret |
-| `BARET_ATTESTATION_KEY` | no | ed25519 key for signed verdicts (planned) |
+| `BARET_ATTESTATION_KEY` | no | the Ed25519 seed that signs verdicts (TB.7, ADR-0027): 32 bytes, base64 or hex. On staging Render generates it (`generateValue`), and nobody needs to see it; its public key is at `/.well-known/baret-keys.json`. Empty: `attest: true` answers 503 `attestation_unavailable`. Rotation: `docs/operations/security.md` §2 |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
 | `CLEANVERSE_*` | no | compliance |
 | `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`, `BARET_LLM_DAILY_LIMIT` | no | `/v1/explain`, `/v1/policy/draft` (provider choice open) |
@@ -125,6 +125,7 @@ The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A
 | `BARET_API_URL` | the API the CLI asks; default staging |
 | `BARET_API_KEY` | optional: the caller's API key |
 | `BARET_POLICY_TEMPLATE` | `strict`, `balanced` (default) or `permissive` |
+| `BARET_PUBLIC_KEYS` | Baret's public keys (hex, comma-separated); set: clear only on a verdict one of them signed (TB.7) |
 | `BARET_ALLOW_CAUTION` | `1` to sign on Caution; off by default |
 | `BARET_RPC_URL` | optional: RPC for preparing and sending (EVM: nonce, gas, broadcast; Stellar: Stellar RPC); default the chain's `publicRpcUrl` |
 | `BARET_AGENT_PRIVATE_KEY` | the agent's key (secret; EVM: 0x + 64 hex, Stellar: an `S…` seed); never one that holds real funds for a test |

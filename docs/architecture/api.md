@@ -15,6 +15,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 |---|---|---|---|
 | GET | `/health` | Liveness, running commit, `forwardedHops` (count of X-Forwarded-For entries, to set the proxy hops) — **built** | 1 |
 | GET | `/health/ready` | Per enabled chain: RPC reachable, right chain, simulation mode; `store` (`ok` / `unreachable` / `off`, ADR-0016) — **built** (provider flags come with T1.7) | 1 |
+| GET | `/.well-known/baret-keys.json` | The public key this deployment signs verdicts with (TB.7): `{ keys: [{ alg: "Ed25519", publicKey }] }`, empty when it signs none. No API key needed. Pin it from the docs or another channel: a proxy that can change a verdict can change this answer too — **built** | B |
 | GET | `/v1/chains` | Enabled chains and their capabilities (`docs/architecture/chain-adapters.md` §6) — **built** | 1 |
 | POST | `/v1/analyze` | One transaction / message → `Verdict` — **built** | 1 |
 | GET | `/v1/usage?days=` | The calling managed key's checks per UTC day and chain (`days` 1–90, default 30): `{ key: { prefix, label }, plan: { name, monthlyChecks, perMinute, usedThisMonth, resetsAt }, days, total, usage: [{ day, chain, checks }], lookups: { total, usage: [{ day, route, lookups }] } }` (`lookups`: data reads, TP.8b); never stopped by the plan limit. A check counts once it is answered with a verdict (200); counting runs after the answer and never changes or delays it. Owner keys and open calls are not counted (400 `managed_key_required`); no store → 503 `store_unavailable` — **built** (TP.4) | P |
@@ -67,7 +68,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 
 `payment.signedOffer` (optional, TB.24b-2): the seller's signed offer for this payment exactly as its 402 sent it (`{ format, signature, payload? }`, x402 `offer-receipt`). Baret checks it itself (`apps/api/src/offer-check.ts`; the verification is `@baret/chain-evm/offer-receipt`, the same code the agent runs): the terms are the payment's, it is for this `origin`, it has not expired, and the key is the payee's or one the site publishes. Otherwise `X402_OFFER_INVALID`. Leaving the offer out raises nothing, so it protects against a changed 402, not against a caller that hides one. Finding the key asks a host the caller names, so that request is fenced: `https` on port 443 to a named host, public addresses only (checked on the address connected to), no redirects, at most 64 KB and 3 s. The `_controllers.<host>` record is read over HTTPS from Cloudflare's resolver, which validates DNSSEC: a forged answer for a signed zone is no record. A site whose key cannot be read does not vouch for the payment.
 
-`policy` (full `GuardPolicy` v2) or `policyTemplate`; neither → `balanced`. `origin` (TB.4): the site the wallet or agent is talking to; a sign-in message (EIP-4361 / CAIP-122; NEAR NEP-413; a Stellar SEP-10 challenge, TB.4a) for any other site is `SIGN_IN_DOMAIN_MISMATCH` (blocked), and one checked without `origin` is `SIGN_IN_ORIGIN_UNKNOWN` (caution).
+`policy` (full `GuardPolicy` v2) or `policyTemplate`; neither → `balanced`. `attest: true` (TB.7) asks for a signed verdict (`docs/architecture/engine.md` §6). `origin` (TB.4): the site the wallet or agent is talking to; a sign-in message (EIP-4361 / CAIP-122; NEAR NEP-413; a Stellar SEP-10 challenge, TB.4a) for any other site is `SIGN_IN_DOMAIN_MISMATCH` (blocked), and one checked without `origin` is `SIGN_IN_ORIGIN_UNKNOWN` (caution).
 
 ## 3. Errors
 
@@ -90,6 +91,7 @@ One envelope: `{ "error": { "code", "message", "details"? } }`.
 | 429 | `rate_limited` | More than the minute's requests: a managed key's plan `per_minute` (`details`: `scope: "key"`, `plan`, `limit`, `retryAfter`), else `BARET_RATE_LIMIT_PER_MINUTE` from one client IP (`details`: `scope: "ip"`, `limit`); `retry-after` header |
 | 429 | `monthly_limit` | A managed key's plan quota for this UTC calendar month is used up (`/v1/analyze` only; `details`: `plan`, `limit`, `used`, `resetsAt`) |
 | 503 | `rpc_unavailable` | The chain cannot be read or answers as another chain — **never a verdict** |
+| 503 | `attestation_unavailable` | The request has `attest: true` and this deployment has no key to sign with; answered before anything is counted |
 | 503 | `<feature>_unavailable` | Optional feature not configured or its provider failed |
 
 Clients treat any non-2xx as **Blocked** ("Can't reach Baret").

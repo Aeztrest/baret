@@ -35,6 +35,7 @@ import { openStore, type Store } from "@baret/store";
 
 import { buildApp } from "./app.js";
 import type { ApprovalStore } from "./approvals.js";
+import { verdictSigner } from "./attest.js";
 import type { AccountStore } from "./auth.js";
 import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
@@ -185,6 +186,7 @@ const engine = createEngine({
 const app = await buildApp({
   config,
   engine,
+  signer: config.attestationSeed ? verdictSigner(config.attestationSeed) : null,
   store: gate,
   // Sign-in (ADR-0018, ADR-0019). The routes always exist, so the site can tell "not set up"
   // (503 sign_in_unavailable) from a broken API; each provider works once it is configured.

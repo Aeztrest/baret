@@ -1,6 +1,6 @@
 # 0027 — Baret Attest: signed verdicts that a contract can enforce
 
-Status: Proposed
+Status: Accepted (2026-12-29, with the owner's change to point 3: the key lives in Render, not in a KMS)
 Date: 2026-12-28
 Deciders: Ezgin (owner)
 
@@ -31,7 +31,8 @@ What the platforms give us:
 
    It binds one action of one account on one chain. An attestation for one transaction says nothing about another.
 2. **How it is signed.** On EVM, EIP-712 with secp256k1; the domain names the chain and the verifying contract, so an attestation cannot be moved to another chain or guard. On Stellar, NEAR and Solana, Ed25519 over the same fields in one canonical byte encoding with a domain prefix. The engine stays free of chain code: each family adapter supplies `action` and the encoding, and the API's signer supplies the signature.
-3. **Two keys, one per curve, in a KMS.** The API may ask for a signature and can never read the key. Each environment has its own keys; a testnet attestation never verifies on mainnet. AWS KMS signs with both curves (secp256k1 and Ed25519) at about $1 a key per month plus $0.15 per 10,000 signatures. A TEE whose attestation binds the key to the code comes later, with its own ADR. Locally and in tests, a throwaway key from the environment. With no key configured, the API signs nothing and says so.
+3. **Two keys, one per curve, as secrets of the API's host.** Render generates each one (`generateValue` in `render.yaml`: 256 random bits) and hands it to the API as an environment variable; nobody types, copies or sees it. The owner chose this over AWS KMS on 2026-12-29: no new account and no new cost now. Each environment has its own keys; a testnet attestation never verifies on mainnet. With no key configured, the API signs nothing and says so. What it gives up: anyone who controls the Render account, or runs code inside the API, can read the key, where a KMS would only let them use it while they are in. So the key's home is decided again before a contract on mainnet trusts it (T6.1); moving it is a rotation (point 8) and changes no contract.
+   **The first form is for programs (TB.7):** a signed verdict, Ed25519 on every chain, over the SHA-256 of the request, of the applied policy and of the whole verdict. A client checks it with the platform's own WebCrypto, so `@baret/guard` needs no curve library. The struct of point 1 and the secp256k1 key come with the contracts that read them (TB.8).
 4. **Assertions: the promised result.** Built from the simulation's effects, checked by the contract after execution. The first set, for tokens and native value:
    - the account's balance of an asset falls by at most X;
    - a spender's allowance is at most Y;
@@ -57,10 +58,10 @@ What the platforms give us:
 ## Consequences
 - TB.7 (signing and verifying) can ship first and is useful alone: `@baret/guard` can tell a verdict that Baret signed from one a proxy made up.
 - TB.8 needs new Solidity with an audit before mainnet. Until then it runs on testnet and is labelled so.
-- The verdict gains an optional `attestation`; clients that ignore it are unaffected.
+- The verdict gains an optional `attestation`, sent only when the request asks (`attest: true`): the verdict schema is strict, so a client from before it would refuse an answer with a field it does not know.
 - An x402 payment signed off chain (EIP-3009, Permit2) does not pass through a guard. A smart account can check it only in its ERC-1271 signature check; that is a later step, and until then those payments rely on the caps (TB.24g-3).
-- Baret's key becomes the most valuable secret it has: a thief could approve anything for accounts that trust it. The KMS, the per-environment keys, the assertions and the spend limits beside it each limit that.
-- New running cost: the KMS, about $2 a month per environment plus signatures. New dependency: an AWS account. Neither exists today.
+- Baret's key becomes the most valuable secret it has: a thief could approve anything for accounts that trust it. The per-environment keys, the assertions and the spend limits beside it each limit that; the Render account needs two-factor sign-in.
+- No new running cost and no new account.
 - An attested transaction costs more gas (one signature recovery and the assertion reads). To be measured in TB.8.
 
 ## Alternatives considered
@@ -70,8 +71,7 @@ What the platforms give us:
 - **No delay on removal.** Rejected: a stolen owner key would remove the guard and then drain the account.
 - **Start with a TEE.** Rejected for now: more to run and to explain than the first version needs. The key's home can change without changing any contract, since contracts know only public keys.
 - **An on-chain oracle that posts verdicts.** Rejected: a transaction per check is slow and costly, and publishes what customers are about to do.
+- **AWS KMS from the start** (this ADR's first draft: about $2 a month per environment plus signatures, and an AWS account). Put off by the owner on 2026-12-29; see point 3.
 
-## For the owner to decide
-1. Accept the design as a whole (Status → Accepted), so TB.7 can start.
-2. AWS KMS as the key's home, which needs an AWS account in the owner's name. TB.7 can be built and tested with a local key before that.
-3. The default delay of 24 hours for removing the guard.
+## Owner's decision (2026-12-29)
+The design is accepted, with the default 24-hour delay before a guard is removed. The keys live in Render for now.
