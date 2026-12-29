@@ -11,7 +11,7 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 |---|---|---|
 | PR branches (`feat/…`, `fix/…`, `docs/…`, `chore/…`) | none (CI is the gate; `apps/web/vercel.json` builds only `main` and `release`) | — |
 | `main` | **staging**: Render `baret-api-staging` (testnets; live), Vercel (`apps/web`, production branch `main` until T2.6) | Render `autoDeployTrigger: checksPass` (works: the deployed commit is shown by `/health`); Vercel branch domain |
-| `release` | **production**: Render `baret-api`, Vercel production domain | only moved by the release workflow |
+| `release` | **production**: Render `baret-api-production`, Vercel production domain | only moved by the release workflow |
 | tag `vX.Y.Z` | release workflow | see §3 |
 
 `main` and `release` are protected: PR required, CI required, no force-push, linear history. `release` accepts only fast-forwards from the release workflow.
@@ -36,7 +36,7 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 1. Set the versions of `@baret/core` and `@baret/guard` when they change (by hand; changesets are not set up).
 2. Tag `vX.Y.Z` on `main` and push the tag.
 3. `release.yml`: the commit is on `main` and its CI passed → (the owner approves in the `production` environment) → `release` is fast-forwarded to it, which deploys production on Render → `tooling/smoke.mjs` waits up to 20 minutes for `/health` to name the commit, then checks chains, store, signing key and two known verdicts → `@baret/core` and `@baret/guard` go to npm when npm does not have the version → a GitHub Release with generated notes.
-4. The smoke test failed: roll back in the Render dashboard (`baret-api` → Events → Rollback), then fix forward with a new tag. `release` only moves forward.
+4. The smoke test failed: roll back in the Render dashboard (`baret-api-production` → Events → Rollback), then fix forward with a new tag. `release` only moves forward.
 
 Settings it needs once (owner):
 
