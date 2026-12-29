@@ -49,7 +49,7 @@ export const integrations = {
 
   chains: {
     title: "Supported chains",
-    body: "Put the id in the chain field. The API is on staging and has not had an outside audit.",
+    body: "Put the id in the chain field. The API has not had an outside audit.",
     columns: { name: "Chain", id: "Id", check: "How it is checked", limit: "Limit on chain" },
     groups: { mainnet: "Mainnets", testnet: "Testnets" },
     simulation: { trace: "Full simulation", preflight: "Preflight" },

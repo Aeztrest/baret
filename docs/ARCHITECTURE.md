@@ -150,7 +150,7 @@ x402: the 402 `PaymentRequirements` are checked by the policy (merchant, asset, 
 | Piece | Host | Environments |
 |---|---|---|
 | `apps/api` | Render (web service, Frankfurt) | `baret-api-staging` (testnets, auto from `main`), `baret-api-production` (production, from release tag) |
-| `apps/web` | Vercel | PR previews → staging API; production on release |
+| `apps/web` | Vercel | live from `main`; its `/api` goes to the production API |
 | `apps/extension` | GitHub Release zips (CI); Chrome Web Store / Firefox AMO later | |
 | `@baret/guard`, `@baret/agent-kit` | npm (changesets, on release) | |
 | Contracts | deployed by hand with scripts; addresses committed | |

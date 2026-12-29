@@ -8,7 +8,7 @@
  *  - A new key is shown once, with a plain warning that it will not be shown again.
  *  - Only what the API returns is shown; no usage is invented.
  *  - Spending is what Baret allowed, never called settled or paid on chain.
- *  - Staging and testnets are said plainly.
+ *  - What is not audited, and testnets, are said plainly.
  */
 export const account = {
   meta: {
@@ -61,7 +61,7 @@ export const account = {
     activity: "Activity",
     settings: "Settings",
     profile: "Your account:",
-    staging: "Staging",
+    early: "Early access",
     waiting: "waiting",
     free: "Free plan",
     month: "{count} checks this month",
@@ -377,7 +377,7 @@ export const account = {
     action: { label: "Read the API docs", href: "/docs" },
   },
 
-  notice: "Keys work on the staging API, which has not had an outside audit.",
+  notice: "Keys work at api.usebaret.com. The API has not had an outside audit.",
   error: "Something went wrong. Reload the page.",
 } as const;
 

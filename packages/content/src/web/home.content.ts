@@ -83,7 +83,7 @@ export const home = {
 
   chains: {
     title: "Mainnets the API checks today",
-    note: "The API is on staging and has not had an outside audit.",
+    note: "The API has not had an outside audit.",
     more: { label: "Integrate on any of them", href: "/integrations" },
   },
 

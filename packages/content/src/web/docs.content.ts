@@ -6,12 +6,12 @@ import type { ThreatClass } from "@baret/core";
  * Rules this page keeps:
  *  - Every route, field, code and limit here is in the code today (apps/api, packages/store,
  *    docs/architecture/api.md). Nothing planned is described as built.
- *  - The base URL is staging and is labelled so (CLAUDE.md rule 8).
+ *  - The base URL is production. That it is not audited is said (CLAUDE.md rule 8).
  *  - The request and answer samples are code, not copy: apps/web/src/docs/samples.ts.
  *  - Keys are taken on /account after a GitHub sign-in (TASKS.md TP.9, ADR-0018).
  */
 
-/** The staging API. A production URL comes with the production API (TASKS.md TP.14, D4). */
+/** The production API (TASKS.md TP.14, D4). */
 export const API_BASE = "https://api.usebaret.com";
 
 export const docs = {
@@ -23,14 +23,13 @@ export const docs = {
 
   title: "Check a transaction before it is signed",
   body: "Send what your agent or wallet is about to sign. The answer is one word, safe, caution or blocked, with the reasons as codes.",
-  notice:
-    "This is the staging API. It reads mainnets and testnets, and it has not had an outside audit.",
+  notice: "The API reads mainnets and testnets. It has not had an outside audit.",
   nav: "On this page",
 
   quickstart: {
     title: "First check",
     body: "An x402 payment on Base. The site asked for one account and the signature pays another, so the answer is blocked. It runs as it is, once your key is in BARET_API_KEY.",
-    baseLabel: "Base URL (staging)",
+    baseLabel: "Base URL",
     base: API_BASE,
     tabs: { label: "First check", request: "Request", answer: "Answer" },
     copy: { label: "Copy", done: "Copied" },

@@ -19,7 +19,7 @@ export const chainPages = {
       primary: { label: "Get an API key", href: "/account" },
       secondary: { label: "How to integrate", href: "/integrations" },
     },
-    notice: "The API is on staging and has not had an outside audit.",
+    notice: "The API has not had an outside audit.",
     notes: "What to know on {chain}",
     results: {
       title: "Tested on {chain}",

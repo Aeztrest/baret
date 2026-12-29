@@ -138,7 +138,7 @@ export const x402 = {
       },
       {
         name: "Where Baret itself stands",
-        body: "The API is on staging and has not had an outside audit. Test with it first.",
+        body: "The API has not had an outside audit. Test with it first.",
       },
     ],
   },

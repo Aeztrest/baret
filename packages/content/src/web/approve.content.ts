@@ -5,7 +5,7 @@
  */
 export const approve = {
   meta: {
-    description: "Approve or reject one payment an agent asked to make. Staging on testnets.",
+    description: "Approve or reject one payment an agent asked to make.",
   },
 
   title: "Approve a payment",
