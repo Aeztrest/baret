@@ -1,6 +1,6 @@
 # Stellar Hacks: Full Orbit: reviewer guide
 
-Status: **in progress** (submission to Stellar Hacks: Full Orbit, window 2026-12-14 16:00 UTC to 2026-12-29 20:00 UTC)
+Status: **in progress** (submitted to Stellar Hacks: Full Orbit on 2026-12-29, window 2026-12-14 16:00 UTC to 2026-12-29 20:00 UTC)
 Last verified: 2026-12-29
 
 What Baret does on Stellar, how to check each claim without an account or a key, and which work was done in the submission window. Baret covers several chains; this page is about Stellar only. The family's full doc is [`docs/chains/stellar.md`](../chains/stellar.md).
@@ -71,7 +71,7 @@ Only this section is entered for scoring. The last commit before the window is `
 | `limits` tool: `renew` for an expiring mandate; the wallet's encodings written without passkey-kit and tested against mainnet bytes | `packages/chain-stellar/src/wallet`, `packages/chain-stellar/scripts/limits.ts` | #157 |
 | SEP-10 sign-in phishing check | `packages/chain-stellar/src/engine/sign-in.ts` | #196 |
 | Verdicts signed by Baret, so an agent can check who answered | `apps/api`, `packages/guard`, `packages/agent-kit` | #209 |
-| Live panel and the one-command check | `apps/web`, `packages/demo-stellar` | #160 and this guide's |
+| Live panel and the one-command check | `apps/web`, `packages/demo-stellar` | #160, #211 |
 
 **Existed before the window, not entered:**
 
