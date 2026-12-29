@@ -59,7 +59,7 @@ export const legal = {
         title: "E-mail",
         body: [
           "Baret e-mails you once, when your account is created, at the e-mail address your sign-in provider verified.",
-          "If you set an approval address on your account page, Baret first sends a link to confirm it, then sends it only requests to approve your agents' payments and, if you ask for them, alerts when an agent nears its daily limit. You can remove it at any time.",
+          "If you set an approval address on your account page, Baret first sends a link to confirm it. After that it gets two things only: requests to approve your agents' payments and, if you turn them on, alerts near a daily limit. You can remove it at any time.",
           "Baret sends no newsletters and no marketing, and never shares your e-mail address.",
         ],
       },
