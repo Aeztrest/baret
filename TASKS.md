@@ -45,7 +45,7 @@ What has to be true before customers are invited. Everything else in this file c
 - [x] **L.1 Known holes in dependencies** — `pnpm audit --prod` is clean.
   → 2026-12-29: axios 1.20.0 (pinned by `@stellar/stellar-sdk`) overridden to 1.22.0.
 - [x] **L.2 The benchmark is right on staging** — no harmful case `safe`, no benign case wrong.
-  → 2026-12-29: 108 of 111, no harmful case missed. The 3 were BNB cases whose wallet had run out of BNB; moved to a funded one, all right against staging.
+  → 2026-12-29: 108 of 111, no harmful case missed. The 3 were BNB cases whose wallet had run out of BNB; moved to a funded one, all right against staging. The same day Circle blacklisted the Polygon cases' wallet, so its transfers really fail; moved to another wallet too.
 - [x] **L.3 Release pipeline** (T2.6) — a tag deploys production, checks it, publishes the packages.
   → 2026-12-29: `release.yml`, `chain-check.yml`, `tooling/smoke.mjs`, `render.production.yaml`. The release workflow has not run: production does not exist yet.
 - [x] **L.4 The site's live check works where keys are required** — production refuses every call without a key, and the site sends none.
