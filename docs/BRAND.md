@@ -5,7 +5,7 @@ Last verified: 2026-12-29
 
 Owns the logo, the colour roles, the faces, how the name is written and the files other people download. How the site is laid out and moves is `docs/architecture/frontend.md` §3a. The public version of this document is `/brand` (`apps/web/src/pages/BrandPage.tsx`, copy in `packages/content/src/web/brand.content.ts`).
 
-The legacy `BRAND.md` of Baret-Metropolis is not in this repository and was not found elsewhere. Code comments that cite "BRAND section NN" mean that document. This one was written again from the code and from the older `docs/brand.md` in `../Baret-Stellar` (clear space and the smallest logo size come from there).
+The legacy `BRAND.md` of Baret-Metropolis is not in this repository and was not found elsewhere. Code comments that cite "BRAND section NN" mean that document. This one was written again from the code and from the older brand document in the legacy `Baret-Stellar` repo (clear space and the smallest logo size come from there).
 
 ## 1. Name
 
