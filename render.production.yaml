@@ -16,7 +16,8 @@ databases:
 
 services:
   - type: web
-    name: baret-api
+    # `baret-api` is taken on the owner's Render account by a service of an earlier repository.
+    name: baret-api-production
     runtime: node
     # Does not sleep.
     plan: 0.5c-512mb
@@ -36,8 +37,9 @@ services:
         value: production
       - key: LOG_LEVEL
         value: info
-      # A chain is served only when its RPC URL is set. The URLs hold access tokens: use
-      # endpoints of their own here, so staging cannot spend production's credits.
+      # A chain is served only when its RPC URL is set. The URLs hold access tokens: the same
+      # QuickNode endpoints as staging. Credits belong to the QuickNode account, so a second set
+      # of endpoints would not keep staging from spending them.
       # X-Forwarded-For entries Render's proxies add on a direct request, measured on
       # 2026-11-07 with /health forwardedHops (3; a forged entry only adds on the left).
       # The client is the entry this many places from the right (apps/api/src/client.ts).
@@ -100,7 +102,8 @@ services:
       # Public lists fetched into the store (TB.19, ADR-0025); needs DATABASE_URL.
       - key: BARET_REPORTED_FEEDS
         value: scamsniffer
-      # Sign-in (ADR-0018, ADR-0019): OAuth clients of production's own; the callbacks are
+      # Sign-in (ADR-0018, ADR-0019): the OAuth clients made for app.usebaret.com, which move
+      # here from staging together with that address; the callbacks are
       # <BARET_PUBLIC_URL>/api/v1/auth/<github|google>/callback.
       - key: GITHUB_CLIENT_ID
         sync: false
