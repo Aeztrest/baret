@@ -6,7 +6,7 @@
     "noEmit": false,
     "emitDeclarationOnly": true
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["src", "src/**/*.json", "vite.config.ts"],
   "references": [
     {
       "path": "../../packages/content"
@@ -25,9 +25,6 @@
     },
     {
       "path": "../../packages/chains"
-    },
-    {
-      "path": "../../packages/demo-evm"
     },
     {
       "path": "../../packages/demo-near"

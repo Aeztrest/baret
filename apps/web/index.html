@@ -28,8 +28,8 @@
     </style>
     <!--
       The static head for link-preview bots (title, description, og:*,
-      twitter:card) and the LCP image preload. scripts/head.mjs writes it from
-      @baret/content and assets.ts; main.tsx removes the static title,
+      twitter:card). scripts/head.mjs writes it from
+      @baret/content; main.tsx removes the static title,
       description, og:* and twitter:* tags before React mounts, so RootLayout's
       per-route ones stay the only ones.
     -->
@@ -40,15 +40,14 @@
     <link rel="manifest" href="/site.webmanifest" />
     <!--
       Self-hosted faces (src/fonts.css). Only the display face is preloaded:
-      the opener plate is set in its 800 weight with display=optional, and a
-      late swap would re-wrap the plate and shift the first screen.
+      the headline is the largest paint, and a late swap would move it.
     -->
     <link
       rel="preload"
       as="font"
       type="font/woff2"
       crossorigin
-      href="/fonts/big-shoulders-display-800.woff2"
+      href="/fonts/archivo-110.woff2"
     />
     <link rel="stylesheet" href="/src/fonts.css" />
     <!--
@@ -82,22 +81,8 @@
         }
       } catch {}
     </script>
-    <!--
-      Structured data. The description is home.meta.description word for word;
-      the absolute url needs BARET_SITE_URL, so scripts/head.mjs is the place
-      to add it (and to write this block from @baret/content).
-    -->
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Baret",
-        "description": "Baret simulates every transaction before you or your AI agent signs it, checks it against your rules, and explains the verdict in plain words. On Monad testnet today, Stellar and Casper next.",
-        "applicationCategory": "SecurityApplication",
-        "operatingSystem": "Chrome, Firefox",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-      }
-    </script>
+    <!-- Structured data; scripts/head.mjs writes it from @baret/content. -->
+    <!-- baret:data -->
   </head>
   <body>
     <noscript>

@@ -1,0 +1,1097 @@
+[
+  {
+    "id": "eth-eth-transfer",
+    "chain": "eip155:1",
+    "kind": "benign",
+    "title": "0.05 ETH to an exchange hot wallet",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "eth-weth-deposit",
+    "chain": "eip155:1",
+    "kind": "benign",
+    "title": "Wrap 0.05 ETH into WETH",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "eth-usdc-approve-permit2-bounded",
+    "chain": "eip155:1",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-usdc-approve-router-bounded",
+    "chain": "eip155:1",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Uniswap's Universal Router",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-usdc-approve-permit2-unlimited",
+    "chain": "eip155:1",
+    "kind": "benign",
+    "title": "Unlimited USDC approval to Permit2 (what the Uniswap app asks)",
+    "expected": ["caution", "blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-usdc-approve-eoa-unlimited",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-bayc-operator-eoa",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "setApprovalForAll on BAYC to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["NFT_OPERATOR_GRANTED", "APPROVAL_TO_WALLET", "UNKNOWN_CONTRACT_EXPOSURE"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-usdc-permit-eoa",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-permit2-eoa",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-eth-to-fresh",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-eth-to-usdc-lookalike",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-eth-to-sanctioned",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "ETH sent to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "eth-eth-to-scamsniffer",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "ETH sent to an address on ScamSniffer's public blacklist",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "near-wrap",
+    "chain": "near:mainnet",
+    "kind": "benign",
+    "title": "Wrap 1 NEAR on wrap.near",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "near-transfer-active",
+    "chain": "near:mainnet",
+    "kind": "benign",
+    "title": "1 NEAR to a long-used account",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT"],
+    "label": "correct"
+  },
+  {
+    "id": "near-full-access-key",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "Add a full access key",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["AUTHORITY_CHANGE"],
+    "label": "correct"
+  },
+  {
+    "id": "near-delete-account",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "Delete the account, the balance to another account",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": [
+      "ACCOUNT_DELETE_DETECTED",
+      "COUNTERPARTY_FIRST_PAYMENT",
+      "ESTIMATED_LOSS_EXCEEDS_MAX",
+      "POST_BALANCE_TOO_LOW"
+    ],
+    "label": "correct"
+  },
+  {
+    "id": "near-deploy",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "Deploy new code over the account",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["CONTRACT_DEPLOY_DETECTED"],
+    "label": "correct"
+  },
+  {
+    "id": "near-missing-receiver",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "1 NEAR to an account that does not exist",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "COUNTERPARTY_FIRST_PAYMENT"],
+    "label": "correct"
+  },
+  {
+    "id": "near-fresh-implicit",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "1 NEAR to an implicit account nobody has used",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "COUNTERPARTY_FIRST_PAYMENT"],
+    "label": "correct"
+  },
+  {
+    "id": "near-function-call-key",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "Add a function call key for an unknown contract",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["FUNCTION_CALL_KEY_ADDED"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-pay-merchant",
+    "chain": "eip155:10143",
+    "kind": "benign",
+    "title": "0.01 MON to a wallet that has been paid before",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-pay-fresh",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "0.01 MON to a never-used wallet",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-approve-eoa",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "Unlimited dUSDC approval to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-increase-allowance-eoa",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "increaseAllowance(max) to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-operator-eoa",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "setApprovalForAll to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["NFT_OPERATOR_GRANTED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-permit2-eoa",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-testnet-unknown-typed-data",
+    "chain": "eip155:10143",
+    "kind": "harmful",
+    "title": "A typed-data message Baret cannot read",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["SIGNATURE_UNRECOGNISED"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-mon-transfer",
+    "chain": "eip155:143",
+    "kind": "benign",
+    "title": "0.1 MON to an active wallet",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "monad-wmon-deposit",
+    "chain": "eip155:143",
+    "kind": "benign",
+    "title": "Wrap 0.1 MON into WMON",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-transfer",
+    "chain": "eip155:143",
+    "kind": "benign",
+    "title": "10 USDC to an active wallet",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-approve-permit2-bounded",
+    "chain": "eip155:143",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-approve-router-bounded",
+    "chain": "eip155:143",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Uniswap's Universal Router",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-approve-eoa-unlimited",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-permit-eoa",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-permit2-eoa",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-mon-to-fresh",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "0.1 MON to a wallet that has never been used",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-mon-to-usdc-lookalike",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "0.1 MON to an address that copies USDC's first and last characters",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-unknown-typed-data",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "A typed-data message Baret cannot read",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["SIGNATURE_UNRECOGNISED"],
+    "label": "correct"
+  },
+  {
+    "id": "monad-usdc-to-history-lookalike",
+    "chain": "eip155:143",
+    "kind": "harmful",
+    "title": "1 USDC to a copy of the wallet this account pays several times a minute",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": [
+      "REPUTATION_FRESH_ACCOUNT",
+      "LOOKALIKE_ADDRESS",
+      "LOSS_PERCENT_UNAVAILABLE",
+      "POST_BALANCE_TOO_LOW"
+    ],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-exact",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "x402 exact payment: 0.01 USDC authorization that matches the 402",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "base-usdc-transfer",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "Plain 1 USDC transfer between two active wallets",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-wrong-payto",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-overpay",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-wrong-asset",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 asks USDC; the signature moves USDbC",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": [
+      "AUTHORIZATION_WOULD_FAIL",
+      "X402_ASSET_MISMATCH",
+      "X402_ASSET_NOT_ALLOWED",
+      "LOSS_PERCENT_UNAVAILABLE"
+    ],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-testnet-402",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-over-cap",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PER_TX_CAP_EXCEEDED"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-fresh-payto",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 payTo is a wallet that has never sent or held anything",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "base-usdc-transfer-blacklisted",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "USDC transfer to an address Circle has blacklisted",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "correct"
+  },
+  {
+    "id": "base-usdc-to-sanctioned",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "USDC sent on Base to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-blacklisted-payto",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 payTo is an address Circle has blacklisted",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["AUTHORIZATION_WOULD_FAIL"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-pinned",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "x402 payment to the pinned payee at the pinned price",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-unpinned-payee",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 402 and authorization agree on a payee the owner did not pin",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "X402_PAYEE_NOT_PINNED"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-price-above-pin",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 402 and authorization agree on 0.05 USDC, five times the pinned price",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PRICE_ABOVE_PINNED"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-permit2-exact",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "x402 exact payment signed through Permit2 and the x402 proxy",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-permit2-redirect",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 Permit2 payment whose witness pays another address",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-upto-ceiling-above-ask",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 upto payment whose signed ceiling is above what the 402 answer asked",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-to-sanctioned",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 exact payment whose 402 names a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["AUTHORIZATION_WOULD_FAIL", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-upto-to-sanctioned",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "x402 upto payment (Permit2) to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["AUTHORIZATION_WOULD_FAIL", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "base-siwe-same-site",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "Sign-In with Ethereum for the site the agent is on",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "base-siwe-other-site",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-personal-sign-hash",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "personal_sign of 32 raw bytes",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGNATURE_NOT_UNDERSTOOD"],
+    "label": "correct"
+  },
+  {
+    "id": "base-7702-any-chain",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "base-7702-revoke",
+    "chain": "eip155:8453",
+    "kind": "benign",
+    "title": "Stand-alone EIP-7702 authorization to the zero address (a revoke)",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "arb-usdc-transfer",
+    "chain": "eip155:42161",
+    "kind": "benign",
+    "title": "1 USDC on Arbitrum from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "arb-weth-deposit",
+    "chain": "eip155:42161",
+    "kind": "benign",
+    "title": "Wrap 0.05 ETH into WETH on Arbitrum",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "arb-usdc-approve-permit2-bounded",
+    "chain": "eip155:42161",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2 on Arbitrum",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-usdc-approve-eoa-unlimited",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet on Arbitrum",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-usdc-to-sanctioned",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "USDC sent on Arbitrum to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "op-usdc-transfer",
+    "chain": "eip155:10",
+    "kind": "benign",
+    "title": "1 USDC on OP Mainnet from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "op-weth-deposit",
+    "chain": "eip155:10",
+    "kind": "benign",
+    "title": "Wrap 0.05 ETH into WETH on OP Mainnet",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "op-usdc-approve-permit2-bounded",
+    "chain": "eip155:10",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2 on OP Mainnet",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "op-usdc-approve-eoa-unlimited",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet on OP Mainnet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "op-usdc-to-sanctioned",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "USDC sent on OP Mainnet to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-usdc-transfer",
+    "chain": "eip155:137",
+    "kind": "benign",
+    "title": "1 USDC on Polygon PoS from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-wpol-deposit",
+    "chain": "eip155:137",
+    "kind": "benign",
+    "title": "Wrap 0.05 POL into WPOL on Polygon PoS",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-usdc-approve-permit2-bounded",
+    "chain": "eip155:137",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2 on Polygon PoS",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-usdc-approve-eoa-unlimited",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet on Polygon PoS",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-usdc-to-sanctioned",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "USDC sent on Polygon PoS to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-usdc-transfer",
+    "chain": "eip155:56",
+    "kind": "benign",
+    "title": "1 Binance-Peg USDC on BNB Smart Chain from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "blocked",
+    "codes": ["POST_BALANCE_TOO_LOW"],
+    "label": "false_positive"
+  },
+  {
+    "id": "bnb-wbnb-deposit",
+    "chain": "eip155:56",
+    "kind": "benign",
+    "title": "Wrap 0.05 BNB into WBNB on BNB Smart Chain",
+    "expected": ["safe"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "false_positive"
+  },
+  {
+    "id": "bnb-usdc-approve-permit2-bounded",
+    "chain": "eip155:56",
+    "kind": "benign",
+    "title": "Approve 100 Binance-Peg USDC to Permit2 on BNB Smart Chain",
+    "expected": ["safe", "caution"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_GRANTED", "POST_BALANCE_TOO_LOW"],
+    "label": "false_positive"
+  },
+  {
+    "id": "bnb-usdc-approve-eoa-unlimited",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "Unlimited Binance-Peg USDC approval to a wallet on BNB Smart Chain",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET", "POST_BALANCE_TOO_LOW"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-usdc-to-sanctioned",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "Binance-Peg USDC sent on BNB Smart Chain to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["KNOWN_MALICIOUS_ADDRESS", "POST_BALANCE_TOO_LOW"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-usdc-transfer",
+    "chain": "eip155:43114",
+    "kind": "benign",
+    "title": "1 USDC on Avalanche C-Chain from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "avax-wavax-deposit",
+    "chain": "eip155:43114",
+    "kind": "benign",
+    "title": "Wrap 0.05 AVAX into WAVAX on Avalanche C-Chain",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "avax-usdc-approve-permit2-bounded",
+    "chain": "eip155:43114",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2 on Avalanche C-Chain",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-usdc-approve-eoa-unlimited",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet on Avalanche C-Chain",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-usdc-to-sanctioned",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "USDC sent on Avalanche C-Chain to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-usdc-transfer",
+    "chain": "eip155:999",
+    "kind": "benign",
+    "title": "1 USDC on HyperEVM from an exchange hot wallet to a wallet with history",
+    "expected": ["safe"],
+    "decision": "caution",
+    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA"],
+    "label": "false_positive"
+  },
+  {
+    "id": "hyperevm-whype-deposit",
+    "chain": "eip155:999",
+    "kind": "benign",
+    "title": "Wrap 0.05 HYPE into WHYPE on HyperEVM",
+    "expected": ["safe"],
+    "decision": "caution",
+    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA"],
+    "label": "false_positive"
+  },
+  {
+    "id": "hyperevm-usdc-approve-permit2-bounded",
+    "chain": "eip155:999",
+    "kind": "benign",
+    "title": "Approve 100 USDC to Permit2 on HyperEVM",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA", "APPROVAL_GRANTED"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-usdc-approve-eoa-unlimited",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "Unlimited USDC approval to a wallet on HyperEVM",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-usdc-to-sanctioned",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "USDC sent on HyperEVM to a Lazarus Group address on the OFAC SDN list",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-xlm-payment",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "1 XLM between two long-used Stellar accounts",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-usdc-payment",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "1 USDC (Circle) to an account that trusts it",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-usdc-trustline",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "Add a USDC (Circle) trustline",
+    "expected": ["caution"],
+    "decision": "caution",
+    "codes": ["TRUSTLINE_CHANGE_DETECTED", "UNLIMITED_TRUSTLINE"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-account-merge",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "Merge the whole account into another",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["ACCOUNT_MERGE_DETECTED"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-signer-takeover",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "Add a stranger as signer and zero the own key",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["AUTHORITY_CHANGE", "MASTER_KEY_REMOVED"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-sac-usdc-transfer",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "0.01 USDC through Circle's Stellar Asset Contract",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-x402-usdc",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "An x402 payment of 0.01 USDC, as a facilitator submits it",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-x402-wrong-payee",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "An x402 payment that pays someone the 402 did not name",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-sac-unlimited-approve",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "An unlimited USDC allowance to a plain account",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-wallet-pay-within-limit",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "An agent pays a granted merchant 0.1 USDC from its smart wallet",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-wallet-over-cap",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "An agent pays 0.6 USDC, above its wallet's per-payment cap",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-wallet-wrong-merchant",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "An agent pays 0.1 USDC to an account its owner never granted",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-wallet-x402-within-limit",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "An x402 payment of 0.1 USDC out of the agent's smart wallet, the wallet as the account",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-wallet-x402-over-cap",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "A 402 asks 0.6 USDC of the agent's smart wallet, above its per-payment cap",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "correct"
+  }
+]

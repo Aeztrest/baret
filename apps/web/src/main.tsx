@@ -3,6 +3,7 @@ import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter } from "react-router";
 import { RouterProvider } from "react-router/dom";
 import { resolveRoute, routeObjects } from "./router.js";
+import { keepHostsApart } from "./site/hosts.js";
 import "./index.css";
 
 // index.html ships a static head (title, description, og:*, twitter:*) for
@@ -13,6 +14,8 @@ import "./index.css";
 // would keep that og:title on every other route of the live document.
 const STATIC_HEAD = '[data-static-head], meta[property^="og:"], meta[name^="twitter:"]';
 for (const node of document.querySelectorAll(STATIC_HEAD)) node.remove();
+
+keepHostsApart();
 
 const found = document.getElementById("root");
 if (!found) throw new Error("Missing #root. Check index.html.");

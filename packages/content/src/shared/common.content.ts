@@ -103,7 +103,6 @@ export const common = {
     showLess: "Show less",
     viewOnExplorer: "View on the explorer",
     readTheDocs: "Read the docs",
-    openShowcase: "Open the showcase",
     installWallet: "Install the extension",
     learnMore: "How this works",
   },
@@ -235,27 +234,80 @@ export const common = {
     today24h: "last 24 hours",
   },
 
-  /** Showcase navigation and footer. */
+  /** The frame of the customer's pages on app.usebaret.com. */
+  app: {
+    home: { label: "Baret dashboard", href: "/account" },
+    links: [
+      { label: "Docs", href: "/docs" },
+      { label: "Pricing", href: "/pricing" },
+    ],
+    legal: [
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+    status: "The API is on staging and has not had an outside audit.",
+  },
+
+  /** The site's navigation and footer. */
   nav: {
     /** Accessible name of the primary navigation landmark. */
     label: "Main",
     /** Label of the skip link that jumps past the header to the main content. */
     skip: "Skip to main content",
-    links: [
-      { label: "Showcase", href: "/showcase" },
-      { label: "Agents", href: "/agents" },
-      { label: "Docs", href: "/docs" },
-      { label: "Partners", href: "/partners" },
-      { label: "Install", href: "/install" },
-    ],
-    /** The header's one primary action: the API first (ADR-0015), no chain demo
-     *  (ADR-0020). Metropolis pointed it at its passkey web wallet, which the
-     *  multichain build does not carry (docs/architecture/frontend.md §5). */
-    cta: { label: "Get a key", short: "Key", href: "/account" },
+    /** The header's one action (ADR-0015); the header's links come from the route registry. */
+    cta: { label: "Get a key", href: "/account" },
+    signIn: { label: "Sign in", href: "/account" },
     /** The logo leads to this site's front page. */
     home: { label: "Baret home", href: "/" },
-    /** The phone menu button and its sheet. */
-    menu: { open: "Open the menu", close: "Close the menu", label: "Menu" },
+    /** The menu button and what the header holds when it is open. */
+    menu: {
+      open: "Open the menu",
+      close: "Close the menu",
+      label: "Menu",
+      /** Accessible name of the large links. */
+      pages: "Pages",
+      main: [
+        { label: "Docs", body: "Send your first check", href: "/docs" },
+        { label: "Pricing", body: "10,000 checks a month are free", href: "/pricing" },
+        { label: "Benchmark", body: "The latest run, misses included", href: "/benchmark" },
+        { label: "Dashboard", body: "Keys, usage and spending rules", href: "/account" },
+      ],
+      groups: [
+        {
+          title: "Build",
+          links: [
+            { label: "First request", href: "/docs#quickstart" },
+            { label: "Inside your agent", href: "/docs#agent" },
+            { label: "Routes", href: "/docs#routes" },
+            { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
+          ],
+        },
+        {
+          title: "Look up",
+          links: [
+            { label: "Finding codes", href: "/docs#codes" },
+            { label: "Chains", href: "/docs#chains" },
+            { label: "Errors", href: "/docs#errors" },
+            { label: "Threat data", href: "/docs#threats" },
+          ],
+        },
+        {
+          title: "Agents on chain",
+          links: [
+            { label: "NEAR agent", href: "/near" },
+            { label: "Stellar agent", href: "/stellar" },
+          ],
+        },
+        {
+          title: "Legal",
+          links: [
+            { label: "Privacy", href: "/privacy" },
+            { label: "Terms", href: "/terms" },
+          ],
+        },
+      ],
+      status: "The API is on staging. The contracts are not audited.",
+    },
     /** Read after a link that opens a new tab, for screen readers. */
     newTab: "(opens in a new tab)",
   },
@@ -266,29 +318,21 @@ export const common = {
    */
   footer: {
     tagline,
-    note: "The SDKs are open source under the MIT licence. Running on testnets, with small mainnet demos on NEAR and Stellar.",
+    note: "Code is open source under the MIT licence. The API is on staging, and the contracts are not audited.",
     groups: [
       {
         title: "Product",
         links: [
-          { label: "Showcase", href: "/showcase" },
-          { label: "NEAR agent", href: "/near" },
-          { label: "Stellar agent", href: "/stellar" },
-          { label: "Install", href: "/install" },
+          { label: "Pricing", href: "/pricing" },
+          { label: "Benchmark", href: "/benchmark" },
         ],
       },
       {
         title: "Developers",
         links: [
-          { label: "Agent SDK", href: "/agents" },
           { label: "Docs", href: "/docs" },
-        ],
-      },
-      {
-        title: "Project",
-        links: [
-          { label: "Partners", href: "/partners" },
-          { label: "How it works", href: "/docs" },
+          { label: "API keys", href: "/account" },
+          { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
         ],
       },
       {
@@ -312,24 +356,12 @@ export const common = {
     title: "Nothing here.",
     body: "That page does not exist. It may have moved, or the link may be wrong.",
     back: { label: "Back to the start", href: "/" },
+    docs: { label: "Read the docs", href: "/docs" },
     wallet: {
       body: "That screen does not exist.",
       back: { label: "Back to your wallet", href: "/" },
     },
   },
-
-  /** The corner ribbon on a fake showcase site. */
-  demo: {
-    ribbon: "Demo site",
-    /** The ribbon's link back to the showcase hub. */
-    back: "Back to the showcase",
-    /** Accessible name of the landmark that holds the ribbon. */
-    label: "Baret showcase",
-  },
-
-  /** One line repeated wherever a showcase site could be taken for a real one. */
-  demoNotice:
-    "These sites are fakes built for the showcase. They run on testnets, where tokens have no real value.",
 } as const;
 
 export type Common = typeof common;

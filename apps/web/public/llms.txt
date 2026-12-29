@@ -1,15 +1,21 @@
 # Baret
 
-> Baret is a security and policy layer that runs before a wallet, dApp or AI agent signs a transaction. It simulates the transaction, runs it through risk checks, applies the user's rules and returns a Safe, Caution or Blocked verdict with the reasons. For agents it adds an on-chain spending limit. Baret runs on Monad testnet today (chain id 10143); Stellar and Casper are next. Nothing is on mainnet.
+> Baret checks what an AI agent or a wallet is about to sign. One API call before the signature compares what was asked with what the signature would do, applies the owner's rules and answers safe, caution or blocked with the reasons as codes. It reads EVM chains, Stellar and NEAR. For agents it adds a spending limit on chain. The API is on staging and has not had an outside audit.
+
+## API
+
+- Base URL (staging): https://api.usebaret.com
+- Check: POST /v1/analyze
+- Chains served: GET /v1/chains
+- Finding codes: GET /v1/codes
+- OpenAPI 3.1: GET /v1/openapi.json
+- Any answer that is not 2xx counts as blocked.
 
 ## Pages
 
-- [Home](/): what Baret checks and how the verdict reads
-- [Showcase](/showcase): six demo sites on Monad testnet, each with an honest and an attack version of the same button
-
-The demo sites live at /scrybe, /novaswap, /pixeldrop, /orbityield, /claimhub and /launchpad. They imitate real products on purpose and carry noindex. They are not real services.
-
-## Notes
-
-- More pages (agents, docs, install) are being moved to this site and are listed here as they go live.
-- The demo sites imitate real products on purpose. They are not real services.
+- [Home](/): a live x402 payment check, how to call the API, and what it stops
+- [Docs](/docs): first request, the answer, chains, routes, errors and finding codes
+- [Pricing](/pricing): the Free plan and the planned plans
+- [Benchmark](/benchmark): every test case with the right answer and Baret's answer
+- [Stellar agent](/stellar): an agent that pays from a wallet with an on-chain limit
+- [NEAR agent](/near): an agent that asks a vault to pay

@@ -13,6 +13,7 @@
       "!**/.wxt",
       "!**/*.tsbuildinfo",
       "!**/*.md",
+      "!apps/web/src/reactbits",
       "!contracts/evm/lib",
       "!contracts/evm/out",
       "!contracts/evm/cache",

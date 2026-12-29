@@ -21,7 +21,10 @@ export const approve = {
     expires: "Decide by",
   },
   note: "Approving lets your agent pay exactly this, once, within 15 minutes. If you reject it or do nothing, it is not paid.",
-  approve: "Approve this payment",
+  approve: "Hold to approve",
+  sending: "Sending",
+  confirm: "Yes, approve this payment",
+  back: "Go back",
   reject: "Reject",
 
   outcome: {

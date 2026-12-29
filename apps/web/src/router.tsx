@@ -6,43 +6,26 @@ import { routes } from "./routes.js";
 /**
  * A page's own head, loaded with its chunk and handed to RootLayout as the
  * route handle, so the live head matches the static dist/<route>/index.html
- * that scripts/head.mjs writes: the description for the marketing pages,
- * and the scenario title and description for the demo sites (so a tab reads
- * "NovaSwap swap scenario · Baret", never the imitated product's name
- * alone). Each lookup is a dynamic import so the copy stays in the page
+ * that scripts/head.mjs writes. Each lookup is a dynamic import so the copy stays in the page
  * chunk, not the entry. The path points at the content file itself, never
  * the barrel: importing the @baret/content barrel (statically or
  * dynamically) pulled all four pages' copy into the entry chunk (+27 KB raw,
  * measured).
  */
-type Head = { readonly title?: string; readonly description: string };
+type Head = { readonly description: string };
 const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
-  showcase: () =>
-    import("../../../packages/content/src/web/hub.content.js").then(({ hub }) => ({
-      description: hub.meta.description,
+  docs: () =>
+    import("../../../packages/content/src/web/docs.content.js").then(({ docs }) => ({
+      description: docs.meta.description,
     })),
-  scrybe: () =>
-    import("../../../packages/content/src/web/scrybe.content.js").then(({ scrybe }) => scrybe.meta),
-  novaswap: () =>
-    import("../../../packages/content/src/web/novaswap.content.js").then(
-      ({ novaswap }) => novaswap.meta,
-    ),
-  pixeldrop: () =>
-    import("../../../packages/content/src/web/pixeldrop.content.js").then(
-      ({ pixeldrop }) => pixeldrop.meta,
-    ),
-  orbityield: () =>
-    import("../../../packages/content/src/web/orbityield.content.js").then(
-      ({ orbityield }) => orbityield.meta,
-    ),
-  claimhub: () =>
-    import("../../../packages/content/src/web/claimhub.content.js").then(
-      ({ claimhub }) => claimhub.meta,
-    ),
-  launchpad: () =>
-    import("../../../packages/content/src/web/launchpad.content.js").then(
-      ({ launchpad }) => launchpad.meta,
-    ),
+  pricing: () =>
+    import("../../../packages/content/src/web/pricing.content.js").then(({ pricing }) => ({
+      description: pricing.meta.description,
+    })),
+  benchmark: () =>
+    import("../../../packages/content/src/web/benchmark.content.js").then(({ benchmark }) => ({
+      description: benchmark.meta.description,
+    })),
 };
 
 /**
@@ -51,7 +34,7 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
  * entry-server.tsx renders "/" from the same tree at build time.
  *
  * Data mode rather than framework mode: this is a client-rendered site with
- * twelve routes, so loaders and error boundaries are worth having and a route
+ * few routes, so loaders and error boundaries are worth having and a route
  * config file and generated types are not. Every route is prerendered at
  * build time (scripts/prerender.mjs) and hydrated in the browser.
  *

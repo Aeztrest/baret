@@ -32,7 +32,7 @@ export function StepIndicator({
           />
         ))}
       </ol>
-      <p className="font-mono text-label uppercase text-[color:var(--fg-faint)]">
+      <p className="text-label font-medium text-[color:var(--fg-faint)]">
         Step {current + 1} of {steps.length}. {steps[current]}
       </p>
     </div>

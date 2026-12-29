@@ -52,7 +52,7 @@ export function Verdict({ kind, label, body, children, announce = true, classNam
       data-slot="verdict"
       data-kind={kind}
       className={cn(
-        "chamfer grid gap-1.5 border-l-4 p-3.5 pl-3",
+        "grid gap-1.5 border-l-4 p-3.5 pl-3",
         "motion-safe:[animation:baret-tag-hang_240ms_ease-out] origin-[8px_50%]",
         className,
       )}
@@ -61,10 +61,7 @@ export function Verdict({ kind, label, body, children, announce = true, classNam
         background: `color-mix(in srgb, ${tone.tint} 8%, var(--surface))`,
       }}
     >
-      <h2
-        className="font-display text-xl font-black uppercase tracking-[0.05em]"
-        style={{ color: tone.tint }}
-      >
+      <h2 className="font-display text-xl font-semibold" style={{ color: tone.tint }}>
         {label}
       </h2>
       <p className="text-sm text-[color:var(--fg-muted)]">{body}</p>

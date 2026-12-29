@@ -57,10 +57,7 @@ export function AddressChip({
         {truncateAddress(address)}
       </span>
       {copyable ? (
-        <span
-          aria-live="polite"
-          className="font-mono text-label uppercase text-[color:var(--fg-faint)]"
-        >
+        <span aria-live="polite" className="text-label font-medium text-[color:var(--fg-faint)]">
           {copied ? copiedLabel : copyLabel}
         </span>
       ) : null}

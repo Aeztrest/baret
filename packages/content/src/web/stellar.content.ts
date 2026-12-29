@@ -61,6 +61,7 @@ export const stellar = {
       "The wallet could not be read. Stellar RPC did not answer; nothing below is shown until it does.",
     retry: "Read again",
     labels: {
+      leftShare: "Share of the daily limit that is left, in percent",
       wallet: "Smart wallet",
       agent: "Agent key",
       merchant: "Allowed receiver",
@@ -213,7 +214,7 @@ export const stellar = {
     body: "The limit contract, the wallet tooling and the steps to rehearse it all on Stellar testnet are in the repository.",
     actions: {
       primary: { label: "Open the repository", href: "https://github.com/Aeztrest/baret" },
-      secondary: { label: "See the showcase", href: "/showcase" },
+      secondary: { label: "See the NEAR agent", href: "/near" },
     },
   },
 } as const;

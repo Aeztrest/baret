@@ -16,7 +16,7 @@ Baret is a security and policy layer that runs **before** a wallet, a dApp or an
 
 | Family | Status | Spend limit | Demo and evidence |
 |---|---|---|---|
-| EVM (Monad testnet) | on staging (testnet) | PaymentGuard (`contracts/evm`) | six demo sites at [usebaret.com/showcase](https://usebaret.com/showcase); [`packages/demo-evm`](packages/demo-evm/README.md); [`docs/chains/evm.md`](docs/chains/evm.md) |
+| EVM (Monad testnet) | on staging (testnet) | PaymentGuard (`contracts/evm`) | [`packages/demo-evm`](packages/demo-evm/README.md); [`docs/chains/evm.md`](docs/chains/evm.md) |
 | NEAR | on staging (testnet); mainnet demo with tiny limits | Baret vault (`contracts/near`) | agent panel at [usebaret.com/near](https://usebaret.com/near); [`docs/chains/near-demo.md`](docs/chains/near-demo.md); [`docs/chains/near.md`](docs/chains/near.md) |
 | Stellar | on staging (testnet and mainnet), being ported; mainnet agent wallet with small limits | MerchantSpendPolicy (`contracts/stellar`) | agent panel at [usebaret.com/stellar](https://usebaret.com/stellar); [`packages/demo-stellar`](packages/demo-stellar/README.md); [`docs/chains/stellar.md`](docs/chains/stellar.md) |
 | Casper | being ported (earlier build on testnet) | PaymentGuard | [`docs/chains/casper.md`](docs/chains/casper.md) |
@@ -56,8 +56,8 @@ pnpm docs:check      # documentation consistency
 pnpm secrets:check   # secret scan
 ```
 
-These run in CI on every pull request; the contracts have their own CI jobs. Each chain also has a live check against a running API: `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>` (the demo sites' scenarios) `pnpm near:verify` (the NEAR demo's claims, no key) and `pnpm stellar:verify` (the Stellar agent wallet and benchmark cases, no key).
+These run in CI on every pull request; the contracts have their own CI jobs. Each chain also has a live check against a running API: `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>` (the demo scenarios), `pnpm near:verify` (the NEAR demo's claims, no key) and `pnpm stellar:verify` (the Stellar agent wallet and benchmark cases, no key).
 
 ## License
 
-MIT, see [`LICENSE`](LICENSE) (ADR-0012).
+MIT, see [`LICENSE`](LICENSE) (ADR-0012). `apps/web/src/reactbits` is third-party code under its own licence (ADR-0029).

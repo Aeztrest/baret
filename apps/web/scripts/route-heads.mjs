@@ -6,8 +6,8 @@
  *   inner link unfurls with its own card. The host serves these files before
  *   the SPA fallback. The body is still the empty shell here: prerender.mjs
  *   runs after this and writes each route's markup into its file.
- * - The same file, marked noindex and left out of the sitemap, for the demo
- *   sites and the utility pages, so they never receive the landing's markup
+ * - The same file, marked noindex and left out of the sitemap, for the
+ *   utility pages, so they never receive the landing's markup
  *   or its hero preload through the fallback; and `dist/404.html`, the same
  *   shell for unmatched paths on a host that serves a real 404.
  * - `dist/sitemap.xml` listing "/" and the marketing routes, and a Sitemap
@@ -15,8 +15,7 @@
  *   URLs, so they are written only when BARET_SITE_URL is set.
  *
  * The registry is read as text: importing routes.ts would pull every lazy
- * page into the config bundle. The demo sites are never listed (they carry
- * noindex), and neither is anything without `group: "marketing"`.
+ * page into the config bundle. Nothing without `group: "marketing"` is listed.
  */
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -45,18 +44,15 @@ export function marketingRoutes(source) {
     .map(({ key, path, title, module }) => ({ key, path, title, module }));
 }
 
-/** The demo sites and the utility pages: a file of their own, never indexed. */
+/** The utility pages: a file of their own, never indexed. */
 export function unlistedRoutes(source) {
   return registryRoutes(source)
-    .filter((r) => r.group === "demo" || r.group === "utility")
+    .filter((r) => r.group === "utility")
     .map(({ key, path, title, module }) => ({ key, path, title, module }));
 }
 
-/** The manifest key of a route's content file (router.tsx HEAD): the hub's is hub. */
-function contentKey(routeKey) {
-  const name = routeKey === "showcase" ? "hub" : routeKey;
-  return `../../packages/content/src/web/${name}.content.ts`;
-}
+/** The manifest key of a route's content file (router.tsx HEAD). */
+const contentKey = (routeKey) => `../../packages/content/src/web/${routeKey}.content.ts`;
 
 /** Every manifest key `key` reaches through static imports, itself included. */
 function closure(manifest, key, seen = new Set()) {
@@ -105,18 +101,9 @@ ${urls}
 /**
  * `descriptions` maps a registry key to that page's meta description from
  * @baret/content; a route without one falls back to `description` (the brand
- * line). `heads` maps a demo site's key to its scenario `{ title,
- * description }`, which replaces the registry title in that site's file. The head markers are stripped from every written page, "/" included,
- * once they are no longer needed.
+ * line). The head markers are stripped from every written page, "/" included, once they are no longer needed.
  */
-export async function writeRouteHeads({
-  outDir,
-  routesFile,
-  site,
-  description,
-  descriptions,
-  heads,
-}) {
+export async function writeRouteHeads({ outDir, routesFile, site, description, descriptions }) {
   const source = await readFile(routesFile, "utf8");
   const routes = marketingRoutes(source);
   const shellFile = join(outDir, "index.html");
@@ -140,8 +127,7 @@ export async function writeRouteHeads({
   }
   for (const route of unlistedRoutes(source)) {
     const preload = chunkPreloads(manifest, route.module, route.key);
-    const own = heads?.[route.key] ?? { title: route.title, description };
-    await write(route, headFor({ ...route, ...own, site, noindex: true, preload }));
+    await write(route, headFor({ ...route, description, site, noindex: true, preload }));
   }
   // A real 404 for hosts that serve one for unmatched paths (Vercel serves
   // dist/404.html with status 404 once no catch-all rewrite answers first):

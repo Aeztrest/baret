@@ -36,6 +36,9 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0025](0025-fetched-reported-lists.md) | Public lists the API fetches into its store | Accepted |
 | [0026](0026-account-e-mail.md) | Account e-mail: a verified address from sign-in, and mail to owners | Accepted |
 | [0027](0027-baret-attest.md) | Baret Attest: signed verdicts that a contract can enforce | Accepted |
+| [0028](0028-remove-the-demo-sites.md) | The staged demo sites leave the web app | Accepted |
+| [0029](0029-react-bits-components.md) | React Bits components in the web app, as copied source | Accepted |
+| [0030](0030-dashboard-on-app-subdomain.md) | The dashboard lives on app.usebaret.com | Accepted |
 
 ## Template
 

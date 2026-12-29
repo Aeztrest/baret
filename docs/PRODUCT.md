@@ -75,7 +75,7 @@ Investor-facing milestones: Q1 2027 one repo / one core; Q2 2027 audited EVM mai
 **First target (this codebase, phases in `TASKS.md`):**
 - Engine + API serving EVM (Monad first), Stellar and Casper.
 - API as a product: managed keys, usage, plan limits, self-serve keys, billing (`TASKS.md` → Phase P).
-- Web app: landing, threat showcase per chain, `/agents`, developer portal.
+- Web app: landing with a live check, docs, pricing, benchmark, dashboard, agent pages (the staged demo sites were removed, ADR-0028).
 - `@baret/guard` and `@baret/agent-kit` on npm, multichain.
 - On-chain spend limit on each family.
 - x402: policy check on the buyer side; Baret's own API sold over x402.
@@ -90,7 +90,7 @@ Investor-facing milestones: Q1 2027 one repo / one core; Q2 2027 audited EVM mai
 
 ## 7. Success criterion (the "magic moment")
 
-A person with no technical knowledge tries a risky scenario in the showcase on any supported chain and within 30 seconds feels: "I almost lost my money; Baret stopped it, and I understand why."
+A person with no technical knowledge tries a risky payment in the check on the landing and within 30 seconds feels: "I almost lost my money; Baret stopped it, and I understand why."
 
 ## 8. Glossary
 

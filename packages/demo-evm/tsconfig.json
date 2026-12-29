@@ -1,13 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "outDir": "./dist-types",
     "rootDir": "./src",
     "noEmit": false,
-    "emitDeclarationOnly": true,
-    "jsx": "react-jsx"
+    "emitDeclarationOnly": true
   },
   "include": ["src"],
   "references": [

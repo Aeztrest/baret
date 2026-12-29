@@ -6,7 +6,7 @@ import type { ThreatClass } from "@baret/core";
  * Rules this page keeps:
  *  - Every route, field, code and limit here is in the code today (apps/api, packages/store,
  *    docs/architecture/api.md). Nothing planned is described as built.
- *  - The base URL is staging, on testnets, and is labelled so (CLAUDE.md rule 8).
+ *  - The base URL is staging and is labelled so (CLAUDE.md rule 8).
  *  - The request and answer samples are code, not copy: apps/web/src/docs/samples.ts.
  *  - Keys are taken on /account after a GitHub sign-in (TASKS.md TP.9, ADR-0018).
  */
@@ -18,28 +18,54 @@ export const docs = {
   meta: {
     // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
     description:
-      "One HTTP call before a wallet or an AI agent signs: send the transaction, get safe, caution or blocked with the reasons. Staging on testnets.",
+      "One HTTP call before a wallet or an AI agent signs: send the transaction, get safe, caution or blocked with the reasons.",
   },
 
-  hero: {
-    title: "One call before every signature.",
-    body: "Send the transaction your wallet or agent is about to sign. Baret decodes it, simulates it, runs its detectors and your policy, and answers safe, caution or blocked with the reasons as codes.",
-    actions: {
-      primary: { label: "Get a key", href: "/account" },
-      secondary: { label: "Try the showcase", href: "/showcase" },
-    },
-    notice:
-      "The API below is staging. It serves Monad testnet, NEAR testnet and NEAR mainnet, and it is not audited.",
-  },
+  title: "Check a transaction before it is signed",
+  body: "Send what your agent or wallet is about to sign. The answer is one word, safe, caution or blocked, with the reasons as codes.",
+  notice:
+    "This is the staging API. It reads mainnets and testnets, and it has not had an outside audit.",
+  nav: "On this page",
 
   quickstart: {
-    title: "Your first check",
-    body: "One POST with the chain, the transaction and a policy. This one pays an account on Baret's shared blocklist, so the answer is blocked.",
+    title: "First check",
+    body: "An x402 payment on Base. The site asked for one account and the signature pays another, so the answer is blocked. It runs as it is, once your key is in BARET_API_KEY.",
     baseLabel: "Base URL (staging)",
     base: API_BASE,
-    requestLabel: "Request",
-    answerLabel: "Answer (real, trimmed)",
-    copy: { label: "Copy the request", done: "Copied" },
+    tabs: { label: "First check", request: "Request", answer: "Answer" },
+    copy: { label: "Copy", done: "Copied" },
+    trimmed: "The answer is a real one, trimmed.",
+  },
+
+  agent: {
+    title: "In your agent",
+    body: "Put the call between building the payment and signing it. Sign only when the answer is safe.",
+    tabs: { label: "In your agent", ts: "TypeScript" },
+    fields: [
+      {
+        name: "chain",
+        body: "The chain as a CAIP-2 id, such as eip155:8453 for Base.",
+      },
+      {
+        name: "request",
+        body: "What will be signed. The kind is transaction, typed-data or message.",
+      },
+      {
+        name: "payment",
+        body: "For x402: the site, the requirements from its 402 answer and your recent payments. This is what the signature is compared with.",
+      },
+      {
+        name: "policyTemplate",
+        body: "strict, balanced or permissive. Leave it out when your key has its own rules.",
+      },
+    ],
+  },
+
+  chains: {
+    title: "Chains",
+    body: "Use the id in the chain field. GET /v1/chains returns what each one can do.",
+    columns: { name: "Chain", id: "Id", network: "Network" },
+    networks: { mainnet: "Mainnet", testnet: "Testnet" },
   },
 
   answer: {
@@ -248,13 +274,12 @@ export const docs = {
     ],
   },
 
-  cta: {
-    title: "Check before you sign.",
-    body: "Take a key, send one transaction, and read the answer.",
-    actions: {
-      primary: { label: "Get a key", href: "/account" },
-      secondary: { label: "Try the showcase", href: "/showcase" },
-    },
+  codes: {
+    title: "Finding codes",
+    body: "Each finding has one of these codes. They do not change, so your code can rely on them. GET /v1/codes returns the same list with severities.",
+    label: "Find a code",
+    placeholder: "x402, approval, address",
+    count: "{shown} of {total} codes",
   },
 } as const;
 

@@ -35,7 +35,8 @@ Last verified: 2026-11-07
 | `CHAIN_<SLUG>_SPECULATIVE_URL` | Casper, no | speculative execution endpoint (if Phase 4 confirms one) |
 | `CHAIN_<SLUG>_INDEXER_URL` | no | indexer GraphQL for `/v1/audit/*` |
 | `BARET_API_KEYS` | production | comma-separated owner keys (secret); set: every `/v1` request needs a key, an owner key or a managed key from the store (TP.3) |
-| `BARET_CORS_ORIGINS` | staging, production | comma-separated origins |
+| `BARET_CORS_ORIGINS` | no | comma-separated origins that browsers may call the API from; empty (staging today): every origin |
+| `BARET_OWN_ORIGINS` | no | Baret's own sites, comma-separated (default `https://usebaret.com,https://app.usebaret.com`): their calls never enter the threat feed (ADR-0030) |
 | `BARET_RATE_LIMIT_PER_MINUTE` | no | per IP, default 120 |
 | `BARET_REQUEST_TIMEOUT_MS` | no | default 8000 |
 | `BARET_VERDICT_TTL_SECONDS` | no | default 30 |
@@ -48,7 +49,7 @@ Last verified: 2026-11-07
 | `NEAR_MARKET_API` | no | the Agent Market API (default `https://market.near.ai`) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | with GitHub sign-in | the GitHub OAuth App of this environment (ADR-0018); the secret is a secret; both or neither (the API refuses to start with one) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | with Google sign-in | the Google OAuth client (web application) of this environment (ADR-0019); the secret is a secret; both or neither. With neither provider set, `/v1/auth/*` and `/v1/account*` answer 503 `sign_in_unavailable` |
-| `BARET_PUBLIC_URL` | with any sign-in provider | the site's URL (`https://usebaret.com`); the OAuth callbacks are `<url>/api/v1/auth/<github|google>/callback` and every redirect goes here, never to a URL from the request |
+| `BARET_PUBLIC_URL` | with any sign-in provider | the dashboard's URL (`https://app.usebaret.com`, ADR-0030; `https://usebaret.com` until the web app with its redirects is live); the OAuth callbacks are `<url>/api/v1/auth/<github|google>/callback` and every redirect goes here, never to a URL from the request |
 | `BARET_ZEPTOMAIL_TOKEN` | for owner approvals (TB.24g-2) | the ZeptoMail send key of the Mail Agent ("Send Mail Token" / API key; with or without its `Zoho-enczapikey` word), secret. Unset: no e-mail, so `PUT /v1/account/approval-email` and `POST /v1/approvals` answer 503 and payments above an approval threshold stay blocked. Set on staging since 2026-12-19 (agent `agent_1`, domain `usebaret.com` verified with DKIM `19153312._domainkey` and bounce CNAME `bounce-zem`) |
 | `BARET_ZEPTOMAIL_URL` | no | the send endpoint of the ZeptoMail account's region (default `https://api.zeptomail.eu/v1.1/email`; the Baret account is in the EU) |
 | `BARET_MAIL_FROM` | no | the sender, an address on a domain verified in ZeptoMail (default `approvals@usebaret.com`) |

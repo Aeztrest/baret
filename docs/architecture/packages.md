@@ -12,7 +12,7 @@ baret/
 ├── apps/
 │   ├── api/            Fastify HTTP API + MCP                         → Render
 │   ├── extension/      multichain browser wallet (WXT, MV3)           → GitHub Release / stores
-│   └── web/            landing, showcase, /agents, developer portal   → Vercel
+│   └── web/            landing, docs, pricing, benchmark, dashboard   → Vercel
 ├── packages/
 │   ├── core/           types + zod schemas, adapter interfaces (no deps but zod)
 │   ├── chains/         chain registry + deployments/*.json
@@ -20,7 +20,7 @@ baret/
 │   ├── chain-stellar/  Stellar adapter        ./engine  ./wallet
 │   ├── chain-casper/   Casper adapter         ./engine  ./wallet
 │   ├── chain-near/     NEAR adapter           ./engine  (ADR-0011)
-│   ├── demo-evm/       the web app's EVM demo sites: addresses, builders (ADR-0010)
+│   ├── demo-evm/       EVM demo scenarios and their live check (ADR-0010, ADR-0028)
 │   ├── demo-near/      the NEAR demo: testnet setup scripts and the agent (ADR-0011)
 │   ├── demo-stellar/   the Stellar agent demo for /stellar: wallet read, request bodies (ADR-0010)
 │   ├── agent-market/   Baret on NEAR Agent Market: brief → verdict, market client, webhook check (ADR-0013)
@@ -49,7 +49,7 @@ baret/
 |---|---|---|
 | `apps/api` | The engine over HTTP (Phase 1 routes **built**); later MCP, x402 seller | `docs/architecture/api.md` |
 | `apps/extension` | Multichain wallet with the check before every signature | `docs/architecture/frontend.md` |
-| `apps/web` | Public site: landing, per-chain threat showcase, `/agents`, developer portal (**landing built**, other pages being ported) | `docs/architecture/frontend.md` |
+| `apps/web` | Public site: landing with a live check, docs, pricing, benchmark, dashboard, agent pages (**built**) | `docs/architecture/frontend.md` |
 
 ## 3. Packages
 
@@ -61,7 +61,7 @@ baret/
 | `packages/chain-stellar` | `@baret/chain-stellar` | no — **in progress** (engine T3.1, T3.1a; wallet T3.3 in part, T3.5) | Stellar adapter (`@stellar/stellar-sdk` 17.5.0): decode, Stellar RPC reads, preflight replay, effects, detectors (`./engine`); the smart-wallet spend limit and its `limits` CLI, and the agent wallet for `agent-kit` (`./wallet`, `scripts/`) | `docs/chains/stellar.md` |
 | `packages/chain-casper` | `@baret/chain-casper` | no | Casper adapter (`casper-js-sdk`) | `docs/chains/casper.md` |
 | `packages/chain-near` | `@baret/chain-near` | no — **engine built** (NEAR HACKATHON) | NEAR adapter: decode, preflight, effects, detectors (near-api-js) | `docs/chains/near.md` |
-| `packages/demo-evm` | `@baret/demo-evm` | no — **built** | Demo sites' EVM code: addresses from the registry, transaction and x402 builders, analyze bodies (ADR-0010) | `docs/architecture/frontend.md` |
+| `packages/demo-evm` | `@baret/demo-evm` | no — **built** | EVM demo scenarios: addresses from the registry, transaction and x402 builders, analyze bodies, `verify` against an API (ADR-0010, ADR-0028) | `packages/demo-evm/README.md` |
 | `packages/demo-near` | `@baret/demo-near` | no — **built** | NEAR demo: vault setup scripts (keys, accounts, deploy, policy, function call key) the agent CLI (NEAR and Chain Signatures scenarios), the NEAR Intents check and the Agent Market poller | `docs/chains/near.md` |
 | `packages/demo-stellar` | `@baret/demo-stellar` | no — **built** | Stellar agent demo for `/stellar`: the mainnet agent wallet read over plain fetch (a small XDR reader, no SDK in the browser), the agent's three requests as `/v1/analyze` bodies, prebuilt by `scripts/build.ts` with the SDK | `docs/chains/stellar.md` |
 | `packages/agent-market` | `@baret/agent-market` | no — **built** | Baret on NEAR Agent Market: a brief's transaction → one `/v1/analyze` body, the verdict as Markdown, the agent-token market client, webhook signature check, one hire end to end (ADR-0013) | `docs/chains/near.md` §2c |
@@ -73,7 +73,7 @@ baret/
 | `packages/wallet-core` | `@baret/wallet-core` | no | Keyring (seed → accounts per family), sessions, check-then-sign | `docs/architecture/frontend.md` |
 | `packages/content` | `@baret/content` | no — **shared strings and the landing built** (other pages come with their apps) | Words for findings, policy rules, common screens | `docs/architecture/frontend.md` |
 | `packages/ui` | `@baret/ui` | no — **built** (ported) | Design tokens (Tailwind v4), shadcn-based components, Baret primitives | `docs/architecture/frontend.md` |
-| `packages/web-ui` | `@baret/web-ui` | no — **built** (ported) | Web-only signature layer | `docs/architecture/frontend.md` |
+| `packages/web-ui` | `@baret/web-ui` | no — **built** (ported) | Web-only layer | `docs/architecture/frontend.md` |
 | `packages/routes` | `@baret/routes` | no — **built** (ported) | Route registry type, `buildHref`, registry and link checks | `docs/architecture/frontend.md` |
 
 ## 3b. Contracts
@@ -110,7 +110,7 @@ A package may import only from the packages in its row (plus external libraries 
 | `agent-market` | `content` (finding words and simulation refusal reasons in the deliverable) | none |
 | `apps/api` | `engine`, `providers`, `chains`, `core`, `content`, `agent-market` (the market webhook), `store` (ADR-0016), `chain-*/engine` (composition root: it builds the adapters) | none directly |
 | `apps/extension` | `wallet-core`, `guard`, `ui`, `content`, `chains`, `core`, `routes` | none directly |
-| `apps/web` | `guard`, `ui`, `web-ui`, `content`, `chains`, `core`, `wallet-core` (demo signing), `routes`, `demo-evm`, `demo-near` (its browser-safe entry: read-only vault view, `/near`), `demo-stellar` (read-only wallet view, `/stellar`) | none directly |
+| `apps/web` | `guard`, `ui`, `web-ui`, `content`, `chains`, `core`, `wallet-core` (demo signing), `routes`, `demo-near` (its browser-safe entry: read-only vault view, `/near`), `demo-stellar` (read-only wallet view, `/stellar`) | none directly |
 
 The script also fails on a package or app that has no row, so a new package cannot skip this table, and on a package with a `tsconfig.json` that the root `tsconfig.json` does not reference (otherwise `tsc -b` skips it silently; this happened to `chain-evm` and is how a type error reached `main`). Test files (`*.test.*`, `test/`) may import chain libraries to build fixtures; the `@baret` rule still applies to them. Chain libraries it knows: `viem`, `ethers`, `@wagmi/core` (EVM); `@stellar/stellar-sdk`, `@stellar/stellar-base`, `@stellar/freighter-api` (Stellar); `casper-js-sdk`, CSPR.click (Casper). Add a new chain library to the script when an adapter starts using it. A demo package (ADR-0010, `DEMO_FAMILY` in the script) may use the libraries of the family it demos.
 

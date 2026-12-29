@@ -21,7 +21,9 @@ import { T } from "@baret/web-ui/lib/type";
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
-import { ANALYZE_URL } from "../sites/kit/live.js";
+import { ANALYZE_URL } from "../site/api.js";
+import { Card } from "../site/Card.js";
+import { LeftGauge } from "../site/LeftGauge.js";
 
 /**
  * /near, the NEAR agent demo panel (TASKS.md TN.9). The claim, the two lines of
@@ -34,7 +36,8 @@ import { ANALYZE_URL } from "../sites/kit/live.js";
  */
 
 const ACCOUNTS = demoAccounts();
-const CARD = "border border-[color:var(--rule)] bg-[color:var(--surface,transparent)] p-5";
+const CARD =
+  "rounded-[20px] border border-[color:var(--rule)] bg-[color:var(--surface,transparent)] p-6";
 
 function Flow(): JSX.Element {
   const steps = [
@@ -77,11 +80,11 @@ function Layers(): JSX.Element {
       <Heading id="layers" title={near.layers.title} />
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {near.layers.items.map((item) => (
-          <article key={item.title} className={CARD}>
+          <Card key={item.title}>
             <p className={T.label}>{item.label}</p>
             <h3 className={`${T.h3} mt-2 text-[color:var(--fg)]`}>{item.title}</h3>
             <p className={`${T.body} mt-3`}>{item.body}</p>
-          </article>
+          </Card>
         ))}
       </div>
     </Section>
@@ -149,42 +152,51 @@ function VaultPanel(): JSX.Element {
           </div>
         ) : null}
         {typeof state === "object" ? (
-          <dl>
-            <Row label={copy.labels.account}>
-              <AccountLink id={ACCOUNTS.vault} />
-            </Row>
-            <Row label={copy.labels.owner}>
-              <AccountLink id={state.owner} />
-            </Row>
-            <Row label={copy.labels.agent}>
-              <span className="grid gap-1">
-                {state.agents.map((a) => (
-                  <AccountLink key={a} id={a} />
-                ))}
-              </span>
-            </Row>
-            <Row label={copy.labels.receivers}>
-              <span className="grid gap-1">
-                {state.receivers.map((r) => (
-                  <AccountLink key={r} id={r} />
-                ))}
-              </span>
-            </Row>
+          <div className="live">
             {native ? (
-              <>
-                <Row label={copy.labels.perTransfer}>{amount(native.perTransfer)}</Row>
-                <Row label={copy.labels.perDay}>{amount(native.perDay)}</Row>
-              </>
+              <LeftGauge
+                left={native.perDay - state.spentToday}
+                of={native.perDay}
+                label={copy.labels.leftShare}
+              />
             ) : null}
-            <Row label={copy.labels.spent}>{amount(state.spentToday)}</Row>
-            <Row label={copy.labels.next}>{amount(state.nextTransferMax)}</Row>
-            <Row label={copy.labels.balance}>{amount(state.balance)}</Row>
-            <Row label={copy.labels.version}>{state.version ?? "0.1.0"}</Row>
-            <Row label={copy.labels.keys}>
-              {state.accessKeys === 0 ? copy.locked : `${state.accessKeys}. ${copy.unlocked}`}
-            </Row>
-            <Row label={copy.labels.block}>{state.block.toLocaleString("en-US")}</Row>
-          </dl>
+            <dl>
+              <Row label={copy.labels.account}>
+                <AccountLink id={ACCOUNTS.vault} />
+              </Row>
+              <Row label={copy.labels.owner}>
+                <AccountLink id={state.owner} />
+              </Row>
+              <Row label={copy.labels.agent}>
+                <span className="grid gap-1">
+                  {state.agents.map((a) => (
+                    <AccountLink key={a} id={a} />
+                  ))}
+                </span>
+              </Row>
+              <Row label={copy.labels.receivers}>
+                <span className="grid gap-1">
+                  {state.receivers.map((r) => (
+                    <AccountLink key={r} id={r} />
+                  ))}
+                </span>
+              </Row>
+              {native ? (
+                <>
+                  <Row label={copy.labels.perTransfer}>{amount(native.perTransfer)}</Row>
+                  <Row label={copy.labels.perDay}>{amount(native.perDay)}</Row>
+                </>
+              ) : null}
+              <Row label={copy.labels.spent}>{amount(state.spentToday)}</Row>
+              <Row label={copy.labels.next}>{amount(state.nextTransferMax)}</Row>
+              <Row label={copy.labels.balance}>{amount(state.balance)}</Row>
+              <Row label={copy.labels.version}>{state.version ?? "0.1.0"}</Row>
+              <Row label={copy.labels.keys}>
+                {state.accessKeys === 0 ? copy.locked : `${state.accessKeys}. ${copy.unlocked}`}
+              </Row>
+              <Row label={copy.labels.block}>{state.block.toLocaleString("en-US")}</Row>
+            </dl>
+          </div>
         ) : null}
       </div>
     </Section>
@@ -238,7 +250,7 @@ function RequestCard({ item }: { item: (typeof near.requests.items)[number] }): 
         type="button"
         onClick={run}
         disabled={answer === "asking"}
-        className="justify-self-start border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase disabled:opacity-60"
+        className="btn justify-self-start disabled:opacity-60"
       >
         {answer === "asking" ? copy.asking : copy.ask}
       </button>
@@ -337,7 +349,7 @@ function Market(): JSX.Element {
       </ol>
       <div className="grid gap-6 lg:grid-cols-2">
         <fieldset className={`${CARD} grid content-start gap-2`}>
-          <legend className={`${T.label} px-1`}>{copy.pick}</legend>
+          <legend className={`${T.label} float-left mb-1`}>{copy.pick}</legend>
           {near.requests.items.map((item) => (
             <label key={item.id} className="flex cursor-pointer items-baseline gap-3 py-1">
               <input
@@ -421,6 +433,8 @@ function Market(): JSX.Element {
         <div className={`${CARD} grid content-start gap-4`}>
           <p className={T.label}>{copy.briefLabel}</p>
           <pre
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop
+            tabIndex={0}
             className="max-h-80 overflow-auto whitespace-pre-wrap break-all font-mono text-xs text-[color:var(--fg)]"
             data-testid="market-brief"
           >
@@ -431,7 +445,7 @@ function Market(): JSX.Element {
               type="button"
               onClick={copyBrief}
               disabled={!brief}
-              className="border border-[color:var(--fg)] px-4 py-2 font-mono text-sm uppercase disabled:opacity-60"
+              className="btn disabled:opacity-60"
             >
               {copy.copy}
             </button>

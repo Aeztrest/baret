@@ -1,212 +1,230 @@
 import { common } from "@baret/content";
 import { Mark } from "@baret/ui";
-import { Menu, X } from "lucide-react";
-import { useMotionValueEvent, useScroll } from "motion/react";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
-import { NavLink } from "react-router";
-import { routes, warm } from "../routes.js";
-import { MobileMenu } from "./MobileMenu.js";
-import { NAV, ROW } from "./nav.js";
+import { Link, NavLink } from "react-router";
+import { warm } from "../routes.js";
+import { useBarStops } from "./barStops.js";
+import { NAV } from "./nav.js";
+import { SiteMenu } from "./SiteMenu.js";
+import { useGlide } from "./useGlide.js";
 
 /**
- * The marketing header: the logo, the page links and one primary action,
- * installing the extension.
- *
- * - The logo always goes to this site's front page, from every page.
- * - The page links move within the tab; the current page has an underline
- *   and aria-current. From 1024 px they sit in the bar; below, a menu
- *   button opens them in a sheet (MobileMenu: focus trap, Escape).
- * - The bar is an opaque plate (BRAND: no glass). It takes the tone of the
- *   band beneath it (graphite over a [data-band="dark"] surface) and gains a
- *   soft shadow once the page has scrolled.
+ * The site header, one bar with three shapes: no bar at the top of a page, a floating bar once
+ * it scrolls, and the same bar opened downwards as the menu. bar.css holds the shapes.
  */
 
-/** Just under the 56 px header: the line whose band decides the header tone. */
-const PROBE_Y = 57;
-
-/** True when a [data-band="dark"] element covers the line just under the header. */
-function darkBandUnderHeader(): boolean {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-band="dark"]')).some((el) => {
-    if (el.closest("[data-site-header]")) return false;
-    const r = el.getBoundingClientRect();
-    return r.top <= PROBE_Y && r.bottom > PROBE_Y;
-  });
+function BarLinks({ pathname, off }: { pathname: string; off: boolean }): JSX.Element {
+  const { row, light, follow } = useGlide<HTMLElement, HTMLSpanElement>(pathname);
+  return (
+    <nav
+      ref={row}
+      aria-label={common.nav.label}
+      inert={off}
+      className={`bar-links ${off ? "opacity-0" : ""}`}
+      {...follow}
+    >
+      <span ref={light} aria-hidden="true" className="glide" />
+      {NAV.map((route) => (
+        <NavLink
+          key={route.key}
+          to={route.path}
+          data-nav-item=""
+          data-glide=""
+          viewTransition
+          onPointerEnter={() => warm(route.key)}
+          onFocus={() => warm(route.key)}
+          className="bar-link"
+        >
+          {route.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
 }
 
-export function SiteHeader({ pathname }: { pathname: string }): JSX.Element {
-  const { dark, settled, scrolled } = useHeaderState(pathname);
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  const toggleRef = useRef<HTMLButtonElement>(null);
+/** The open page's sections, once its own row of them has scrolled away (under 1024 px). */
+function BarStops({ off }: { off: boolean }): JSX.Element | null {
+  const { stops, label, current, shown } = useBarStops();
+  const { row, light, follow } = useGlide<HTMLUListElement, HTMLLIElement>(current);
+  const up = shown && !off;
 
-  // A new page closes the sheet.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: close on every path change
-  useEffect(() => setOpen(false), [pathname]);
+  // Keeps the current section in sight in a row that is wider than the bar.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `current` moves the marked link
+  useEffect(() => {
+    const list = row.current;
+    const link = list?.querySelector<HTMLElement>("[aria-current]");
+    if (list && link) {
+      list.scrollLeft = link.offsetLeft - (list.clientWidth - link.offsetWidth) / 2;
+    }
+  }, [current, row]);
 
-  const tone = dark
-    ? "border-chalk/12 bg-graphite text-chalk"
-    : "border-[color:var(--rule)] bg-[color:var(--ground)] text-[color:var(--fg)]";
-  const shadow = scrolled && !open ? "shadow-[0_6px_24px_-12px_rgb(0_0_0/0.35)]" : "";
-
+  if (stops.length === 0) return null;
   return (
-    <header
-      data-site-header=""
-      data-band={dark ? "dark" : "light"}
-      className={`sticky top-0 z-40 h-14 border-b ${settled ? "transition-[background-color,color,border-color,box-shadow] duration-200 ease-out" : ""} ${tone} ${shadow}`}
-    >
-      <div
-        className={`mx-auto flex h-full w-full items-center justify-between gap-3 ${ROW} max-[359px]:px-3`}
-      >
-        <a
-          href={common.nav.home.href}
-          aria-label={common.nav.home.label}
-          className="flex min-h-11 min-w-11 shrink-0 items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
-        >
-          <Mark decorative size={22} slit={dark ? "var(--color-graphite)" : "var(--ground)"} />
-          <span
-            aria-hidden="true"
-            className="font-stencil text-lg uppercase tracking-[0.04em] max-[374px]:hidden md:text-xl"
-          >
-            {common.brand.wordmark}
-          </span>
-        </a>
-
-        <nav aria-label={common.nav.label} className="hidden min-w-0 lg:block">
-          <ul className="flex items-center gap-1">
-            {NAV.map((route) => (
-              <li key={route.key}>
-                <NavLink
-                  to={route.path}
-                  data-nav-item=""
-                  viewTransition
-                  onPointerEnter={() => warm(route.key)}
-                  onFocus={() => warm(route.key)}
-                  className={({ isActive }) => navClass(isActive, dark)}
+    <div data-bar-stops="" className="bar-floor is-stops" data-up={up || undefined} inert={!up}>
+      <div>
+        <nav aria-label={label}>
+          <ul ref={row} className="bar-stops" {...follow}>
+            <li ref={light} aria-hidden="true" className="glide" />
+            {stops.map((stop) => (
+              <li key={stop.id} className="shrink-0">
+                <a
+                  href={`#${stop.id}`}
+                  data-glide=""
+                  aria-current={current === stop.id ? "location" : undefined}
+                  className="bar-link"
                 >
-                  {route.label}
-                </NavLink>
+                  {stop.title}
+                </a>
               </li>
             ))}
           </ul>
         </nav>
+      </div>
+    </div>
+  );
+}
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <PrimaryAction dark={dark} />
-          <button
-            ref={toggleRef}
-            type="button"
-            aria-expanded={open}
-            aria-controls={menuId}
-            aria-label={open ? common.nav.menu.close : common.nav.menu.open}
-            onClick={() => setOpen((o) => !o)}
-            className="inline-flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)] lg:hidden"
+/** A rounded square drawn from the middle of its top edge, so the frame closes clockwise. */
+const FRAME = "M20 1H32A7 7 0 0 1 39 8V32A7 7 0 0 1 32 39H8A7 7 0 0 1 1 32V8A7 7 0 0 1 8 1Z";
+
+export function SiteHeader({ pathname }: { pathname: string }): JSX.Element {
+  // The path the menu was opened on: a new page closes it in the same render, before focus
+  // moves to that page's main region.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const [down, setDown] = useState(false);
+  const menuId = useId();
+  const bar = useRef<HTMLElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const read = () => {
+      const room = document.documentElement.scrollHeight - window.innerHeight;
+      setDown(window.scrollY > 12);
+      // A page that fits the window has nothing to read down.
+      const part = room < 4 ? 0 : Math.min(1, Math.max(0, window.scrollY / room));
+      toggle.current?.style.setProperty("--read", part.toFixed(4));
+    };
+    read();
+    const sizes = new ResizeObserver(read);
+    sizes.observe(document.body);
+    window.addEventListener("scroll", read, { passive: true });
+    return () => {
+      sizes.disconnect();
+      window.removeEventListener("scroll", read);
+    };
+  }, []);
+
+  // While the menu is open everything beside the bar is off for the keyboard and for screen
+  // readers, the page behind does not scroll, and Escape closes the menu.
+  useEffect(() => {
+    if (!open || !bar.current) return;
+    const off: HTMLElement[] = [];
+    for (let n: HTMLElement | null = bar.current; n && n !== document.body; n = n.parentElement) {
+      for (const beside of n.parentElement?.children ?? []) {
+        if (beside === n || !(beside instanceof HTMLElement) || beside.inert) continue;
+        beside.inert = true;
+        off.push(beside);
+      }
+    }
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    root.style.scrollbarGutter = "stable";
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpenOn(null);
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      for (const el of off) el.inert = false;
+      root.style.overflow = "";
+      root.style.scrollbarGutter = "";
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // A link to the open page brings no new page to take the focus, so the button gets it back.
+  const followed = () => {
+    const link = document.activeElement;
+    if (link instanceof HTMLAnchorElement && link.pathname === window.location.pathname) {
+      toggle.current?.focus();
+    }
+    setOpenOn(null);
+  };
+
+  return (
+    <header
+      ref={bar}
+      data-site-header=""
+      data-shape={open ? "open" : down ? "bar" : "rest"}
+      className="bar"
+    >
+      {/* A click beside the menu closes it. Keyboard users have Escape and the button. */}
+      <div aria-hidden="true" className="bar-scrim" onClick={() => setOpenOn(null)} />
+      <div className="bar-box">
+        <div className="bar-row">
+          <Link
+            to={common.nav.home.href}
+            aria-label={common.nav.home.label}
+            onClick={() => setOpenOn(null)}
+            className="bar-logo"
           >
-            {open ? (
-              <X aria-hidden="true" className="size-6" strokeWidth={1.5} />
-            ) : (
-              <Menu aria-hidden="true" className="size-6" strokeWidth={1.5} />
-            )}
-          </button>
+            <Mark decorative size={26} slit={down || open ? "var(--surface)" : "var(--ground)"} />
+            <span
+              aria-hidden="true"
+              className="font-stencil text-xl uppercase tracking-[0.04em] max-[339px]:hidden"
+            >
+              {common.brand.wordmark}
+            </span>
+          </Link>
+
+          <BarLinks pathname={pathname} off={open} />
+
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              to={common.nav.signIn.href}
+              viewTransition
+              className="bar-link bar-door max-lg:hidden"
+            >
+              {common.nav.signIn.label}
+            </Link>
+            {/* At the top the page has its own orange button; once it is gone the bar has it. */}
+            <Link
+              to={common.nav.cta.href}
+              viewTransition
+              onClick={() => setOpenOn(null)}
+              className={`btn ${down && !open ? "btn-primary" : ""}`}
+            >
+              {common.nav.cta.label}
+            </Link>
+            <button
+              ref={toggle}
+              type="button"
+              aria-expanded={open}
+              aria-controls={menuId}
+              aria-label={open ? common.nav.menu.close : common.nav.menu.open}
+              onClick={() => setOpenOn(open ? null : pathname)}
+              className="bar-toggle"
+            >
+              <svg viewBox="0 0 40 40" aria-hidden="true">
+                <path d={FRAME} />
+                <path d={FRAME} pathLength={1} className="bar-read" />
+              </svg>
+              <span aria-hidden="true" className="bar-line" />
+              <span aria-hidden="true" className="bar-line" />
+            </button>
+          </div>
+        </div>
+
+        <BarStops off={open} />
+
+        <div id={menuId} className="bar-floor" data-up={open || undefined} inert={!open}>
+          <div>
+            <SiteMenu pathname={pathname} onFollow={followed} />
+          </div>
         </div>
       </div>
-
-      {open ? (
-        <MobileMenu
-          id={menuId}
-          dark={dark}
-          onClose={(restoreFocus) => {
-            setOpen(false);
-            if (restoreFocus) toggleRef.current?.focus();
-          }}
-        />
-      ) : null}
     </header>
   );
-}
-
-/**
- * The one primary action: install the extension, a page of this site, so the
- * same tab. A solid plate in the header's ink (never orange: the page's hero
- * and closing buttons stay the only orange in their viewport). The long label
- * from 640 px, the short one on phones.
- */
-function PrimaryAction({ dark }: { dark: boolean }): JSX.Element {
-  const { cta } = common.nav;
-  const face = dark
-    ? "bg-chalk text-ink hover:bg-white"
-    : "bg-[color:var(--fg)] text-[color:var(--ground)] hover:bg-[color:var(--fg)]/85";
-  return (
-    <a
-      href={cta.href}
-      className="group inline-flex min-h-11 items-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]"
-    >
-      <span
-        className={`chamfer-sm inline-flex h-9 items-center gap-1.5 px-3 font-display text-sm font-extrabold uppercase tracking-[0.08em] transition-[background-color,scale] duration-150 ease-out group-active:scale-[0.97] motion-reduce:group-active:scale-100 ${face}`}
-      >
-        <span className="hidden sm:inline">{cta.label}</span>
-        <span className="sm:hidden">{cta.short}</span>
-      </span>
-    </a>
-  );
-}
-
-/**
- * 12 px mono labels. The current page carries a 2 px underline; hover
- * shows the accent. Only colours transition, never the outline, so the
- * focus ring appears at once. data-nav-item is the forced-colors hook in
- * tokens.css.
- */
-export function navClass(active: boolean, dark: boolean): string {
-  const base =
-    "relative inline-flex min-h-11 items-center px-3 font-mono text-[12px] uppercase tracking-[0.06em] transition-colors duration-150 after:absolute after:inset-x-3 after:bottom-1.5 after:h-0.5 after:transition-colors after:duration-150 hover:after:bg-[color:var(--accent)] focus-visible:outline-offset-0";
-  if (active) {
-    return `${base} ${dark ? "text-chalk after:bg-chalk" : "text-[color:var(--fg)] after:bg-[color:var(--fg)]"}`;
-  }
-  return `${base} after:bg-transparent ${dark ? "text-chalk/72 hover:text-chalk" : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]"}`;
-}
-
-/**
- * The header's tone and shadow. Probes on scroll, on resize and whenever the
- * page tree changes (a lazy page mounts after the header). No DOM access
- * during render, so the server markup and the first client render agree.
- */
-function useHeaderState(pathname: string): {
-  dark: boolean;
-  settled: boolean;
-  scrolled: boolean;
-} {
-  const { scrollY } = useScroll();
-  // The landing opens on a dark band, so seed from the route and the first
-  // paint is already graphite instead of flashing the light plate.
-  const [dark, setDark] = useState(pathname === routes.home.path);
-  const [settled, setSettled] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
-
-  useMotionValueEvent(scrollY, "change", (y) => {
-    const next = darkBandUnderHeader();
-    setDark((d) => (d === next ? d : next));
-    const past = y > 8;
-    setScrolled((s) => (s === past ? s : past));
-  });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-probe on every route change
-  useEffect(() => {
-    const probe = () => {
-      const next = darkBandUnderHeader();
-      setDark((d) => (d === next ? d : next));
-      setScrolled(window.scrollY > 8);
-    };
-    probe();
-    setSettled(true);
-    window.addEventListener("resize", probe);
-    const main = document.querySelector("main");
-    const observer = new MutationObserver(probe);
-    if (main) observer.observe(main, { childList: true, subtree: true });
-    return () => {
-      window.removeEventListener("resize", probe);
-      observer.disconnect();
-    };
-  }, [pathname]);
-
-  return { dark, settled, scrolled };
 }

@@ -11,14 +11,15 @@
 export const account = {
   meta: {
     // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
-    description: "Sign in with GitHub and take your own Baret API keys. Staging on testnets.",
+    description:
+      "Create Baret API keys, see what they use and set the spending rules your agents cannot change.",
   },
 
-  title: "Your API keys",
+  title: "Dashboard",
   loading: "Checking your session",
 
   signedOut: {
-    body: "Sign in to create your keys and see what they use. Baret reads your GitHub name and verified e-mail, or your Google e-mail, nothing else.",
+    body: "Sign in to create keys, see what they use and set spending rules. Baret reads your GitHub name and verified e-mail, or your Google e-mail, nothing else.",
     actions: { github: "Sign in with GitHub", google: "Sign in with Google" },
     /** Beside the provider this browser last signed in with. */
     lastUsed: "Last used",
@@ -63,11 +64,12 @@ export const account = {
   keys: {
     title: "Keys",
     empty: "No keys yet.",
-    plan: "{plan} plan",
+    plan: "Plan: {plan}",
     month: "{used} checks this month",
     created: "Created {date}",
     revoked: "Revoked {date}",
-    revoke: "Revoke",
+    revoke: "Hold to revoke",
+    revoking: "Revoking",
     confirm: "Revoke for good",
     cancel: "Keep it",
   },
@@ -100,12 +102,90 @@ export const account = {
     action: { label: "Go to your account page", href: "/account" },
   },
 
+  tabs: {
+    label: "Dashboard",
+    keys: "Keys",
+    usage: "Usage",
+    rules: "Rules",
+    approvals: "Approvals",
+  },
+  pickKey: "Key",
+  needKey: "Create a key first.",
+
+  usage: {
+    title: "Checks in the last 30 days",
+    month: "Checks this month",
+    left: "{left} of {limit} left on the Free plan",
+    resets: "Resets on {date}, UTC",
+    unit: "checks",
+    gauge: "Share of this month's checks that is used, in percent",
+    byChain: "By chain",
+    columns: { chain: "Chain", checks: "Checks" },
+    none: "No checks in the last 30 days.",
+    failed: "Usage could not be read. Try again in a minute.",
+  },
+
+  rules: {
+    body: "These rules belong to the key. Baret applies them to every check the key makes on this chain, and the agent that holds the key cannot change them.",
+    chain: "Chain",
+    none: "No rules on this chain yet. The agent chooses its own policy in each request.",
+    set: "Rules saved on {date}.",
+    start: "Start from",
+    templates: {
+      strict: { name: "Strict", body: "Blocks every warning and unknown contract." },
+      balanced: { name: "Balanced", body: "Blocks known attacks and mismatched payments." },
+      permissive: { name: "Permissive", body: "Blocks little. For testing only." },
+    },
+    replaces: "Picking a set replaces every value below.",
+    caps: {
+      title: "Payment limits, in {asset}",
+      perTx: "One payment",
+      perHour: "One hour",
+      perDay: "One day",
+      approveAbove: "Ask me above",
+      alertAtPercent: "E-mail me at, in percent of one day",
+      hint: "Empty means no limit.",
+      approveHint: "Empty means never ask.",
+      alertHint: "Goes to your approval address. Empty means no e-mail.",
+      noAsset: "Baret has no dollar asset on this chain, so there are no payment limits to set.",
+    },
+    merchants: {
+      title: "Allowed sites",
+      body: "With no site here, the agent may pay any site inside the limits. Once you add one, it may pay only the sites listed, at the pinned account and price.",
+      origin: "Site",
+      originHint: "https://api.example.com",
+      payTo: "Account it must pay",
+      maxPrice: "Highest price, in {asset}",
+      priceHint: "Empty means no price pin.",
+      add: "Add a site",
+      remove: "Remove {site}",
+      removeBlank: "Remove this site",
+    },
+    save: "Save rules",
+    saving: "Saving",
+    saved: "Saved. The next check with this key uses these rules.",
+    clear: "Remove the rules on this chain",
+    clearConfirm: "Remove them",
+    clearCancel: "Keep them",
+    cleared: "Removed. The agent chooses its own policy on this chain again.",
+    failed: "The rules were not saved. Nothing changed.",
+    unread: "The rules could not be read, so they cannot be edited now. Reload the page.",
+    unsaved: "Not saved yet.",
+    invalid: {
+      amount: "Enter amounts as numbers with at most {decimals} decimals.",
+      percent: "Enter a whole number from 1 to 100, and set a limit for one day.",
+      origin: "Enter each site as https:// and its name, with nothing after it.",
+      twice: "Each site can be listed once.",
+      payTo: "Enter the account each site must pay.",
+    },
+  },
+
   howTo: {
     body: "Send the key in the x-api-key header. The API docs show a first request.",
     action: { label: "Read the API docs", href: "/docs" },
   },
 
-  notice: "Keys work on the staging API, which serves testnets and is not audited.",
+  notice: "Keys work on the staging API, which has not had an outside audit.",
   error: "Something went wrong. Reload the page.",
 } as const;
 

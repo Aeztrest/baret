@@ -20,7 +20,7 @@ const SIZE = {
   sm: "text-sm",
   md: "text-base",
   lg: "font-display text-display-m",
-  hero: "font-stencil text-display-xl",
+  hero: "font-display text-display-xl",
 } as const;
 
 export function Amount({ value, unit, direction = "none", size = "md", className }: AmountProps) {

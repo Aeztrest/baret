@@ -39,6 +39,8 @@ const envSchema = z.object({
   BARET_ENV: z.enum(["local", "staging", "production"]).default("local"),
   BARET_API_KEYS: list,
   BARET_CORS_ORIGINS: list,
+  /** Baret's own sites: their calls are demos and never enter the threat feed (TP.12). */
+  BARET_OWN_ORIGINS: list.default(["https://usebaret.com", "https://app.usebaret.com"]),
   BARET_RATE_LIMIT_PER_MINUTE: int(120),
   BARET_REQUEST_TIMEOUT_MS: int(8000),
   BARET_VERDICT_TTL_SECONDS: int(30),
@@ -141,6 +143,7 @@ export interface ApiConfig {
   env: z.infer<typeof envSchema>["BARET_ENV"];
   apiKeys: string[];
   corsOrigins: string[];
+  ownOrigins: string[];
   rateLimitPerMinute: number;
   requestTimeoutMs: number;
   verdictTtlSeconds: number;
@@ -214,6 +217,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     env: e.BARET_ENV,
     apiKeys: e.BARET_API_KEYS,
     corsOrigins: e.BARET_CORS_ORIGINS,
+    ownOrigins: e.BARET_OWN_ORIGINS,
     rateLimitPerMinute: e.BARET_RATE_LIMIT_PER_MINUTE,
     requestTimeoutMs: e.BARET_REQUEST_TIMEOUT_MS,
     verdictTtlSeconds: e.BARET_VERDICT_TTL_SECONDS,

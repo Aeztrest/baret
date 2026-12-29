@@ -1,7 +1,7 @@
 /**
- * @baret/demo-evm (ADR-0010): the EVM side of the web app's demo sites. Their
- * addresses (from the chain registry), the transactions each site builds, the x402
- * payments, and the `/v1/analyze` bodies for them. The only place outside
+ * @baret/demo-evm (ADR-0010): the EVM demo scenarios. Their addresses (from the
+ * chain registry), the transactions, the x402 payments, and the `/v1/analyze` bodies for
+ * them; `scripts/verify-live.ts` sends them to an API. The only place outside
  * packages/chain-evm that may import viem.
  */
 export {

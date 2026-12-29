@@ -48,7 +48,7 @@ export function Tag({
       // verdict its own edge shape once the system has repainted the hues.
       data-tone={tone}
       className={cn(
-        "chamfer inline-flex items-center gap-2 border-l-4 font-display font-extrabold uppercase tracking-[0.06em]",
+        "inline-flex items-center gap-2 border-l-4 font-display font-semibold",
         size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-3 text-sm",
         tone === "brand" ? "bg-[color:var(--accent)]" : "bg-[color:var(--tag-paper)]",
         EDGE[tone],

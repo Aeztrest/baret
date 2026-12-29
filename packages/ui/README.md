@@ -38,8 +38,8 @@ These have no shadcn equivalent, or the equivalent would fight the identity.
 
 | Component | What it is |
 |---|---|
-| `Mark` | The hard hat. Dome, visor slit, chamfered brim. |
-| `Tag` | The signature device. Eyelet, chamfer, coloured edge. |
+| `Mark` | The hard hat. Dome, visor slit, brim. |
+| `Tag` | A label with a coloured edge. |
 | `Verdict` | The Safe, Caution, Blocked or Not-checked block on a sign request. |
 | `Finding` | One risk finding: severity, title, plain sentence, expandable reason. |
 | `Meter` | A cap bar that changes colour as it fills. |
@@ -47,7 +47,7 @@ These have no shadcn equivalent, or the equivalent would fight the identity.
 | `Amount` | A number with a unit, tabular figures, never wrapping. |
 | `AddressChip` | A truncated address with a copy affordance. |
 | `OriginChip` | A site, with its favicon and its real origin. |
-| `StatTile` | One stencil number and a label. |
+| `StatTile` | One large number and a label. |
 | `Panel` | The square card. One rule, no radius, no shadow. |
 | `Section` | The numbered page section with an eyebrow. |
 | `EmptyState` | Reassuring and actionable, never apologetic. |
@@ -66,8 +66,8 @@ These have no shadcn equivalent, or the equivalent would fight the identity.
 
 Every generated component is edited before it ships. Three rules:
 
-1. **No radius.** `--radius` is 0 and stays 0. The only softening in the system is the chamfer, and it belongs to tags and buttons only.
-2. **No shadow.** Depth comes from the paper grain and the rule lines.
+1. **No radius.** `--radius` is 0 and stays 0. The web app rounds its own buttons and panels in `apps/web/src/site/site.css` (`docs/architecture/frontend.md` §3a).
+2. **No shadow.** Depth comes from the ground colours and the rule lines.
 3. **shadcn's `--accent` is not our accent.** In shadcn's palette `--accent` is the subtle hover surface behind a menu item. Ours is International Orange. Mapping one to the other would paint every hover state orange and destroy the 90/8/2 ratio the brand depends on, so shadcn's `--accent` maps to `--ground-deep` and only `--primary` gets the orange.
 
 ## Layout

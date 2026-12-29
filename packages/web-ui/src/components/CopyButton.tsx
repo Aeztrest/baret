@@ -12,7 +12,7 @@ import { cx } from "../lib/util.js";
  * wallet's receive page explains how to copy by hand); nothing is announced
  * as copied.
  *
- * Mono label, square, no fill: it sits beside data, never competes with the
+ * Square, no fill: it sits beside data, never competes with the
  * page's one primary action. 44 px hit area.
  */
 export function CopyButton({
@@ -56,7 +56,7 @@ export function CopyButton({
         type="button"
         onClick={() => void copy()}
         className={cx(
-          "inline-flex min-h-11 shrink-0 items-center gap-2 px-2 font-mono text-label uppercase transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]",
+          "inline-flex min-h-11 shrink-0 items-center gap-2 px-2 text-label font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-solid focus-visible:outline-[color:var(--accent)]",
           inverse
             ? "text-chalk/80 hover:text-chalk"
             : "text-[color:var(--fg-muted)] hover:text-[color:var(--fg)]",

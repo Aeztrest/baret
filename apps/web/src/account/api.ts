@@ -1,4 +1,9 @@
-import { type ApprovalView, approvalViewSchema } from "@baret/core";
+import {
+  type ApprovalView,
+  approvalViewSchema,
+  type GuardPolicy,
+  guardPolicySchema,
+} from "@baret/core";
 import { z } from "zod";
 
 /**
@@ -30,7 +35,13 @@ const accountAnswer = z.object({
 export type Account = z.infer<typeof accountAnswer>;
 
 const created = key.extend({ key: z.string().regex(/^bk_[A-Za-z0-9_-]{43}$/) });
-const usage = z.object({ usedThisMonth: z.number().int().nonnegative() });
+const count = z.number().int().nonnegative();
+const usage = z.object({
+  usedThisMonth: count,
+  resetsAt: z.string(),
+  usage: z.array(z.object({ day: z.string(), chain: z.string(), checks: count })),
+});
+export type KeyUsage = z.infer<typeof usage>;
 const errorAnswer = z.object({ error: z.object({ code: z.string() }) });
 
 /** The sign-in providers the API may offer (ADR-0018, ADR-0019). */
@@ -112,16 +123,52 @@ export async function revokeKey(id: string): Promise<boolean> {
   }
 }
 
-/** This month's checks for one own key; null when it could not be read. */
-export async function monthUsage(id: string, signal?: AbortSignal): Promise<number | null> {
+const keyPath = (id: string) => `${BASE}/account/keys/${encodeURIComponent(id)}`;
+
+/** One own key's checks over the last days; null when it could not be read. */
+export async function keyUsage(
+  id: string,
+  days: number,
+  signal?: AbortSignal,
+): Promise<KeyUsage | null> {
   try {
-    const res = await fetch(`${BASE}/account/keys/${encodeURIComponent(id)}/usage?days=1`, {
-      ...(signal ? { signal } : {}),
-    });
+    const res = await fetch(`${keyPath(id)}/usage?days=${days}`, { ...(signal ? { signal } : {}) });
     const parsed = usage.safeParse(await res.json().catch(() => null));
-    return res.ok && parsed.success ? parsed.data.usedThisMonth : null;
+    return res.ok && parsed.success ? parsed.data : null;
   } catch {
     return null;
+  }
+}
+
+const keyPolicies = z.object({
+  policies: z.array(
+    z.object({ chain: z.string(), policy: guardPolicySchema, updatedAt: z.string() }),
+  ),
+});
+export type KeyPolicy = z.infer<typeof keyPolicies>["policies"][number];
+
+/** The rules bound to one own key, per chain; null when they could not be read. */
+export async function loadPolicies(id: string, signal?: AbortSignal): Promise<KeyPolicy[] | null> {
+  try {
+    const res = await fetch(`${keyPath(id)}/policies`, { ...(signal ? { signal } : {}) });
+    const parsed = keyPolicies.safeParse(await res.json().catch(() => null));
+    return res.ok && parsed.success ? parsed.data.policies : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Binds a policy to a key on one chain; null takes the binding away. */
+export async function savePolicy(
+  id: string,
+  chain: string,
+  policy: GuardPolicy | null,
+): Promise<boolean> {
+  try {
+    return (await write("PUT", `/account/keys/${encodeURIComponent(id)}/policy`, { chain, policy }))
+      .ok;
+  } catch {
+    return false;
   }
 }
 

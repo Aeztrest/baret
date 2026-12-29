@@ -221,6 +221,7 @@ const app = await buildApp({
     store: gate ? gate.guarded<ThreatStore>() : null,
     ownOrigins: [
       ...config.corsOrigins,
+      ...config.ownOrigins,
       ...(config.signIn.publicUrl ? [config.signIn.publicUrl] : []),
     ],
   },

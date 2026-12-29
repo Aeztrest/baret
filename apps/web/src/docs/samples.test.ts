@@ -17,13 +17,17 @@ describe("/docs samples", () => {
     );
   });
 
-  it("the request posts a NEAR testnet transaction to /v1/analyze with a key", () => {
+  it("the request posts an x402 payment to /v1/analyze with a key", () => {
     expect(sampleRequest).toContain("/v1/analyze");
     expect(sampleRequest).toContain("x-api-key");
     const body = JSON.parse(
       sampleRequest.slice(sampleRequest.indexOf("'") + 1, sampleRequest.lastIndexOf("'")),
     );
-    expect(body).toMatchObject({ chain: "near:testnet", request: { kind: "transaction" } });
+    expect(body).toMatchObject({
+      chain: "eip155:8453",
+      request: { kind: "typed-data" },
+      policyTemplate: "balanced",
+    });
   });
 });
 
