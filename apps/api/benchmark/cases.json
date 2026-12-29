@@ -3887,7 +3887,7 @@
       "id": "polygon-usdc-transfer",
       "chain": "eip155:137",
       "kind": "benign",
-      "title": "1 USDC on Polygon PoS from an exchange hot wallet to a wallet with history",
+      "title": "1 USDC on Polygon PoS from a long-used wallet to a wallet with history",
       "why": "TB.12: an ordinary transfer of native USDC between two long-used wallets.",
       "expect": {
         "decision": ["safe"],
@@ -3902,9 +3902,9 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
             "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
-            "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+            "data": "0xa9059cbb00000000000000000000000021a31ee1afc51d94c2efccaa2092ad102828554900000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
           }
         },
@@ -3926,7 +3926,7 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
             "to": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
             "data": "0xd0e30db0",
             "value": "50000000000000000"
@@ -3951,7 +3951,7 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
             "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
             "data": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba30000000000000000000000000000000000000000000000000000000005f5e100",
             "value": "0"
@@ -3975,7 +3975,7 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
             "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
             "data": "0x095ea7b30000000000000000000000000bae7be7c4b00000000000000000000000b4e7c4ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
             "value": "0"
@@ -3999,7 +3999,7 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
             "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
             "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
