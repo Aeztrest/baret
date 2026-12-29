@@ -299,8 +299,9 @@ export const common = {
           ],
         },
         {
-          title: "Legal",
+          title: "Company",
           links: [
+            { label: "Brand", href: "/brand" },
             { label: "Privacy", href: "/privacy" },
             { label: "Terms", href: "/terms" },
           ],
@@ -336,8 +337,9 @@ export const common = {
         ],
       },
       {
-        title: "Legal",
+        title: "Company",
         links: [
+          { label: "Brand", href: "/brand" },
           { label: "Privacy", href: "/privacy" },
           { label: "Terms", href: "/terms" },
         ],

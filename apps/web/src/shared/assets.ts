@@ -11,6 +11,7 @@
  */
 
 import { avif, type ImgAsset, widths } from "@baret/web-ui/lib/img";
+import kit from "../brand/kit.json";
 
 export type { ImgAsset } from "@baret/web-ui/lib/img";
 export { PARTNER_LOGOS } from "../partners/logos.js";
@@ -588,3 +589,15 @@ export const SOCIAL_ART = {
 
 /** The brand clip: a blank tag drops in front of a site gate (10 s, no text in frame). On /kit, with controls, never autoplaying. */
 export const BRAND_CLIP = { src: "/assets/video/v-01.webm", width: 1280, height: 576 } as const;
+
+/**
+ * The files people download on /brand, by name, with their size in bytes. scripts/brand.mjs
+ * writes the files and the list together.
+ */
+export type KitFile = keyof typeof kit;
+export const KIT = Object.fromEntries(
+  Object.entries(kit).map(([name, bytes]) => [name, { src: `/assets/kit/${name}`, bytes }]),
+) as Readonly<Record<KitFile, { readonly src: string; readonly bytes: number }>>;
+
+/** The share card link previews show (scripts/og.mjs). */
+export const SHARE_CARD = { src: "/og.png", width: 1200, height: 630 } as const;

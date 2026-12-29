@@ -3,9 +3,9 @@ import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
-import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
+import { type JSX, type ReactNode, useRef, useState } from "react";
 import { sampleAnswer, sampleRequest, sampleThreatsRequest, sampleTs } from "../docs/samples.js";
-import { useProvideStops } from "../layouts/barStops.js";
+import { useCurrentStop, useProvideStops } from "../layouts/barStops.js";
 import { PageHero } from "../shared/PageHero.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { CHAINS } from "../site/chains.js";
@@ -26,26 +26,6 @@ const SECTIONS = [
   { id: "threats", title: docs.threats.title },
   { id: "codes", title: docs.codes.title },
 ] as const;
-
-/** The section being read: the last one whose top has passed under the header. */
-function useCurrentSection(): string {
-  const [current, setCurrent] = useState<string>(SECTIONS[0].id);
-  useEffect(() => {
-    const onScroll = () => {
-      const passed = SECTIONS.filter(({ id }) => {
-        const top = document.getElementById(id)?.getBoundingClientRect().top;
-        return top !== undefined && top < 160;
-      });
-      const atEnd =
-        window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      setCurrent((atEnd ? SECTIONS.at(-1) : passed.at(-1))?.id ?? SECTIONS[0].id);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-  return current;
-}
 
 function Part({
   id,
@@ -131,7 +111,7 @@ function Codes(): JSX.Element {
 }
 
 export function Component(): JSX.Element {
-  const current = useCurrentSection();
+  const current = useCurrentStop(SECTIONS);
   const row = useRef<HTMLElement>(null);
   useProvideStops(SECTIONS, docs.nav, current, row);
   const { quickstart: q, agent, answer, chains, keys, routes, errors, threats } = docs;

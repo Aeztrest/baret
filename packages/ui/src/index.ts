@@ -11,8 +11,10 @@
  * the showcase, the wallet and the extension at the same time.
  */
 
-export type { MarkProps } from "./brand/Mark.js";
+export type { Logo, LogoForm } from "./brand/geometry.js";
 /* ── Brand ─────────────────────────────────────────────────────────────── */
+export { LOGO, logoPaths } from "./brand/geometry.js";
+export type { MarkProps } from "./brand/Mark.js";
 export { Mark } from "./brand/Mark.js";
 export { cn } from "./cn.js";
 /* ── From shadcn, re-skinned ───────────────────────────────────────────── */

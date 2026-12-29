@@ -26,6 +26,10 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
     import("../../../packages/content/src/web/benchmark.content.js").then(({ benchmark }) => ({
       description: benchmark.meta.description,
     })),
+  brand: () =>
+    import("../../../packages/content/src/web/brand.content.js").then(({ brand }) => ({
+      description: brand.meta.description,
+    })),
 };
 
 /**

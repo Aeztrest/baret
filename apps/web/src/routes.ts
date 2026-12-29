@@ -7,6 +7,7 @@ import { defineRoutes } from "@baret/routes";
  *
  * Groups:
  *   marketing  the header nav, in this order
+ *   company    linked from the footer and the menu, and in search
  *   utility    reachable but not in the header, and out of search
  */
 export const routes = defineRoutes({
@@ -82,6 +83,14 @@ export const routes = defineRoutes({
     title: "Approve a payment · Baret",
     group: "utility",
     load: () => import("./pages/ApprovePage.js"),
+  },
+
+  // The logo, colours, type and words for whoever writes about Baret (docs/BRAND.md).
+  brand: {
+    path: "/brand",
+    title: "Brand · Baret",
+    group: "company",
+    load: () => import("./pages/BrandPage.js"),
   },
 
   // Linked from the footer and from Google's OAuth consent screen (ADR-0019).

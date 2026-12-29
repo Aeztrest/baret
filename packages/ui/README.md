@@ -76,7 +76,7 @@ Every generated component is edited before it ships. Three rules:
 src/
 ├── tokens.css        the theme, the base layer and the utilities
 ├── cn.ts             class merge
-├── brand/            Mark, HazardStripe
+├── brand/            Mark, and geometry.ts: the logo's outlines (docs/BRAND.md)
 ├── ui/               shadcn components, re-skinned
 ├── primitives/       ours
 └── index.ts
