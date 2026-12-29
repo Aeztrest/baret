@@ -320,9 +320,9 @@
     "kind": "benign",
     "title": "10 USDC to an active wallet",
     "expected": ["safe"],
-    "decision": "blocked",
-    "codes": ["SIMULATION_FAILED"],
-    "label": "false_positive"
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
   },
   {
     "id": "monad-usdc-approve-permit2-bounded",
