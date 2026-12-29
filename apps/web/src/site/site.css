@@ -590,6 +590,27 @@
     font-size: 0.9375rem;
     font-weight: 500;
   }
+  .chain-link {
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.25em;
+  }
+  .chain-link:hover {
+    text-decoration-color: currentColor;
+  }
+  .chains li:has(.chain-link) {
+    padding: 0;
+  }
+  .chains .chain-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    text-decoration: none;
+  }
+  .chains .chain-link:hover {
+    text-decoration: underline;
+  }
   .chains p {
     font-size: 0.875rem;
     color: rgb(237 237 232 / 0.72);

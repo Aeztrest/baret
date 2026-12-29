@@ -27,6 +27,7 @@ import { account } from "../../../packages/content/src/web/account.content.ts";
 import { approve } from "../../../packages/content/src/web/approve.content.ts";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
 import { brand } from "../../../packages/content/src/web/brand.content.ts";
+import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
@@ -168,6 +169,9 @@ export function baretHead() {
         approve: approve.meta.description,
         privacy: legal.privacy.meta.description,
         terms: legal.terms.meta.description,
+        ...Object.fromEntries(
+          Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
+        ),
         integrations: integrations.meta.description,
         x402: x402.meta.description,
         near: near.meta.description,

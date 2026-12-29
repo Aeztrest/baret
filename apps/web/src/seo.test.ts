@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   benchmark,
   brand,
+  chainPages,
   docs,
   home,
   integrations,
@@ -32,6 +33,9 @@ const DESCRIPTIONS: Record<string, string> = {
   docs: docs.meta.description,
   pricing: pricing.meta.description,
   benchmark: benchmark.meta.description,
+  ...Object.fromEntries(
+    Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
+  ),
   integrations: integrations.meta.description,
   x402: x402.meta.description,
   brand: brand.meta.description,

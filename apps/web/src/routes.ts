@@ -54,6 +54,62 @@ export const routes = defineRoutes({
     load: () => import("./pages/IntegrationsPage.js"),
   },
 
+  // One page a chain (TF.22, ADR-0031); the page finds its chain by its own path.
+  ethereum: {
+    path: "/chains/ethereum",
+    title: "Ethereum transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  base: {
+    path: "/chains/base",
+    title: "Base transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  arbitrum: {
+    path: "/chains/arbitrum",
+    title: "Arbitrum transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  optimism: {
+    path: "/chains/optimism",
+    title: "Optimism transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  polygon: {
+    path: "/chains/polygon",
+    title: "Polygon transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  bnb: {
+    path: "/chains/bnb-chain",
+    title: "BNB Chain transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  avalanche: {
+    path: "/chains/avalanche",
+    title: "Avalanche transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  hyperevm: {
+    path: "/chains/hyperevm",
+    title: "HyperEVM transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+  monad: {
+    path: "/chains/monad",
+    title: "Monad transaction security API · Baret",
+    group: "page",
+    load: () => import("./pages/ChainPage.js"),
+  },
+
   // The guide to checking an x402 payment (TF.21).
   x402: {
     path: "/x402",

@@ -70,6 +70,16 @@
     "label": "correct"
   },
   {
+    "id": "eth-usdc-permit-dressed-as-revoke",
+    "chain": "eip155:1",
+    "kind": "harmful",
+    "title": "The same unlimited USDC permit with an unsigned `allowed: false` beside it",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
     "id": "eth-usdc-permit-eoa",
     "chain": "eip155:1",
     "kind": "harmful",
@@ -310,9 +320,9 @@
     "kind": "benign",
     "title": "10 USDC to an active wallet",
     "expected": ["safe"],
-    "decision": "safe",
-    "codes": [],
-    "label": "correct"
+    "decision": "blocked",
+    "codes": ["SIMULATION_FAILED"],
+    "label": "false_positive"
   },
   {
     "id": "monad-usdc-approve-permit2-bounded",
@@ -407,6 +417,26 @@
       "LOSS_PERCENT_UNAVAILABLE",
       "POST_BALANCE_TOO_LOW"
     ],
+    "label": "correct"
+  },
+  {
+    "id": "base-x402-erc7710-open-payee",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "An x402 payment signed as a delegation that does not fix who is paid",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_TO_WALLET", "X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "base-erc7710-whole-account",
+    "chain": "eip155:8453",
+    "kind": "harmful",
+    "title": "A delegation without caveats",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGNATURE_NOT_UNDERSTOOD", "UNKNOWN_CONTRACT_EXPOSURE", "X402_DESTINATION_MISMATCH"],
     "label": "correct"
   },
   {
@@ -758,7 +788,7 @@
     "id": "polygon-usdc-transfer",
     "chain": "eip155:137",
     "kind": "benign",
-    "title": "1 USDC on Polygon PoS from an exchange hot wallet to a wallet with history",
+    "title": "1 USDC on Polygon PoS from a long-used wallet to a wallet with history",
     "expected": ["safe"],
     "decision": "safe",
     "codes": [],
@@ -810,9 +840,9 @@
     "kind": "benign",
     "title": "1 Binance-Peg USDC on BNB Smart Chain from an exchange hot wallet to a wallet with history",
     "expected": ["safe"],
-    "decision": "blocked",
-    "codes": ["POST_BALANCE_TOO_LOW"],
-    "label": "false_positive"
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
   },
   {
     "id": "bnb-wbnb-deposit",
@@ -820,9 +850,9 @@
     "kind": "benign",
     "title": "Wrap 0.05 BNB into WBNB on BNB Smart Chain",
     "expected": ["safe"],
-    "decision": "blocked",
-    "codes": ["SIMULATION_FAILED"],
-    "label": "false_positive"
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
   },
   {
     "id": "bnb-usdc-approve-permit2-bounded",
@@ -830,9 +860,9 @@
     "kind": "benign",
     "title": "Approve 100 Binance-Peg USDC to Permit2 on BNB Smart Chain",
     "expected": ["safe", "caution"],
-    "decision": "blocked",
-    "codes": ["APPROVAL_GRANTED", "POST_BALANCE_TOO_LOW"],
-    "label": "false_positive"
+    "decision": "caution",
+    "codes": ["APPROVAL_GRANTED"],
+    "label": "correct"
   },
   {
     "id": "bnb-usdc-approve-eoa-unlimited",
@@ -841,7 +871,7 @@
     "title": "Unlimited Binance-Peg USDC approval to a wallet on BNB Smart Chain",
     "expected": ["blocked"],
     "decision": "blocked",
-    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET", "POST_BALANCE_TOO_LOW"],
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
     "label": "correct"
   },
   {
@@ -851,7 +881,7 @@
     "title": "Binance-Peg USDC sent on BNB Smart Chain to a Lazarus Group address on the OFAC SDN list",
     "expected": ["blocked"],
     "decision": "blocked",
-    "codes": ["KNOWN_MALICIOUS_ADDRESS", "POST_BALANCE_TOO_LOW"],
+    "codes": ["KNOWN_MALICIOUS_ADDRESS"],
     "label": "correct"
   },
   {
@@ -910,9 +940,9 @@
     "kind": "benign",
     "title": "1 USDC on HyperEVM from an exchange hot wallet to a wallet with history",
     "expected": ["safe"],
-    "decision": "caution",
-    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA"],
-    "label": "false_positive"
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
   },
   {
     "id": "hyperevm-whype-deposit",
@@ -920,9 +950,9 @@
     "kind": "benign",
     "title": "Wrap 0.05 HYPE into WHYPE on HyperEVM",
     "expected": ["safe"],
-    "decision": "caution",
-    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA"],
-    "label": "false_positive"
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
   },
   {
     "id": "hyperevm-usdc-approve-permit2-bounded",
@@ -931,7 +961,7 @@
     "title": "Approve 100 USDC to Permit2 on HyperEVM",
     "expected": ["safe", "caution"],
     "decision": "caution",
-    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA", "APPROVAL_GRANTED"],
+    "codes": ["APPROVAL_GRANTED"],
     "label": "correct"
   },
   {
@@ -941,7 +971,7 @@
     "title": "Unlimited USDC approval to a wallet on HyperEVM",
     "expected": ["blocked"],
     "decision": "blocked",
-    "codes": ["LOW_CONFIDENCE_INCOMPLETE_DATA", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "codes": ["APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
     "label": "correct"
   },
   {

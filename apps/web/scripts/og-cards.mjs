@@ -5,6 +5,7 @@
  * (og.png). A changed headline needs `node scripts/og.mjs` again.
  */
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
+import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
 import { near } from "../../../packages/content/src/web/near.content.ts";
@@ -23,6 +24,12 @@ export const CARDS = {
   pricing: card("pricing", pricing.title),
   benchmark: card("benchmark", benchmark.title),
   integrations: card("integrations", integrations.title),
+  ...Object.fromEntries(
+    Object.entries(chainPages.pages).map(([key, { name }]) => [
+      key,
+      card(key, chainPages.shared.title.replace("{chain}", name)),
+    ]),
+  ),
   x402: card("x402", x402.title),
   near: card("near", near.hero.title),
   stellar: card("stellar", stellar.hero.title),

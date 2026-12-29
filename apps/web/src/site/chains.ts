@@ -9,6 +9,10 @@ export interface ChainFile {
   readonly name: string;
   readonly network: string;
   readonly family: string;
+  readonly nativeAsset: { readonly symbol: string };
+  readonly wellKnown?: readonly { readonly name: string; readonly address: string }[];
+  readonly explorer: { readonly address: string };
+  readonly policyFloors: { readonly strict: string; readonly balanced: string };
   readonly features: {
     readonly simulation: "trace" | "preflight";
     readonly spendLimit: "vault" | "policy-signer" | null;

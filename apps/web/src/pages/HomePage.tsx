@@ -11,6 +11,7 @@ import { Hero } from "../landing/Hero.js";
 import { LimitTank } from "../landing/LimitTank.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { Card } from "../site/Card.js";
+import { ChainLink } from "../site/ChainLink.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { Count } from "../site/Count.js";
 import { MAINNETS } from "../site/chains.js";
@@ -59,7 +60,9 @@ export function Component(): JSX.Element {
           <h3>{chains.title}</h3>
           <ul>
             {MAINNETS.map((c) => (
-              <li key={c.id}>{c.name}</li>
+              <li key={c.id}>
+                <ChainLink id={c.id} name={c.name} />
+              </li>
             ))}
           </ul>
           <p>{chains.note}</p>

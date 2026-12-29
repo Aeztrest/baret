@@ -65,6 +65,17 @@
       "permanent": false
     },
     {
+      "source": "/chains/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.usebaret.com"
+        }
+      ],
+      "destination": "https://usebaret.com/chains/:path*",
+      "permanent": false
+    },
+    {
       "source": "/:page(docs|pricing|benchmark|integrations|x402|near|stellar|brand|privacy|terms)",
       "has": [
         {

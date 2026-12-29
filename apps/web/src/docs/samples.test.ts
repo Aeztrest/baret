@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DECISIONS, FINDING_CODES } from "@baret/core";
 import { describe, expect, it } from "vitest";
+import chainSamples from "./chain-samples.json";
 import {
   sampleAnswer,
   sampleEvm,
@@ -68,6 +69,10 @@ describe("the /integrations samples", () => {
     [sampleNear, "near-wrap"],
   ])("are benchmark cases the engine is tested on", (sample, id) => {
     const body = JSON.parse(sample.slice(sample.indexOf("'") + 1, sample.lastIndexOf("'")));
+    expect(body).toEqual(cases.find((c) => c.id === id)?.body);
+  });
+
+  it.each(Object.values(chainSamples))("$case of a chain page is one too", ({ case: id, body }) => {
     expect(body).toEqual(cases.find((c) => c.id === id)?.body);
   });
 });

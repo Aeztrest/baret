@@ -26,7 +26,16 @@ await mkdir(here("../public/og"), { recursive: true });
 for (const { file, headline } of Object.values(CARDS)) {
   await page.evaluate((text) => {
     document.getElementById("card").classList.add("page");
-    document.getElementById("headline").textContent = text;
+    // A word with a hyphen ("C-Chain") stays on one line.
+    const words = text.split(" ").map((word) => {
+      const span = document.createElement("span");
+      span.style.whiteSpace = "nowrap";
+      span.textContent = word;
+      return span;
+    });
+    document
+      .getElementById("headline")
+      .replaceChildren(...words.flatMap((word, i) => (i ? [" ", word] : [word])));
   }, headline);
   await page.evaluate(() => document.fonts.ready);
   await page.locator("#card").screenshot({ path: here(`../public${file}`) });

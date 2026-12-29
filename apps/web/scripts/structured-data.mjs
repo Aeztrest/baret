@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
+import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { API_BASE, docs } from "../../../packages/content/src/web/docs.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
@@ -39,6 +40,7 @@ const legalDay = (page) => day(`${page.updated.replace("Last updated ", "")} UTC
 export const LAST_CHANGED = {
   benchmark: day(summary.at),
   integrations: integrations.updated,
+  ...Object.fromEntries(Object.keys(chainPages.pages).map((key) => [key, chainPages.updated])),
   x402: x402.updated,
   privacy: legalDay(legal.privacy),
   terms: legalDay(legal.terms),
@@ -200,9 +202,12 @@ export function structuredData({ key, path, title, description, site }) {
             "@type": "BreadcrumbList",
             "@id": `${url}#breadcrumb`,
             itemListElement: [
-              { "@type": "ListItem", position: 1, name: "Baret", item: `${site}/` },
-              { "@type": "ListItem", position: 2, name: title.replace(/ · Baret$/, ""), item: url },
-            ],
+              { name: "Baret", item: `${site}/` },
+              ...(key in chainPages.pages
+                ? [{ name: integrations.chains.title, item: `${site}/integrations` }]
+                : []),
+              { name: title.replace(/ · Baret$/, ""), item: url },
+            ].map((item, i) => ({ "@type": "ListItem", position: i + 1, ...item })),
           },
         ]),
     ...own(key, { site, url, description }),

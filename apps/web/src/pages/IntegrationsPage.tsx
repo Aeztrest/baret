@@ -6,6 +6,7 @@ import type { JSX } from "react";
 import { sampleEvm, sampleNear, sampleStellar } from "../docs/samples.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
+import { ChainLink } from "../site/ChainLink.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { type ChainFile, MAINNETS, NEXT, TESTNETS } from "../site/chains.js";
 import { TextLink } from "../site/TextLink.js";
@@ -29,7 +30,9 @@ function ChainTable({ title, list }: { title: string; list: readonly ChainFile[]
         <tbody>
           {list.map(({ id, name, features }) => (
             <tr key={id}>
-              <th scope="row">{name}</th>
+              <th scope="row">
+                <ChainLink id={id} name={name} />
+              </th>
               <td>
                 <code>{id}</code>
               </td>

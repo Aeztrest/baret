@@ -86,7 +86,7 @@ export const sampleAnswer = `{
  * (apps/api/benchmark/cases.json), which samples.test.ts compares. All three came back safe
  * from the live API on 2026-12-29.
  */
-const post = (body: object) => `curl -X POST ${API_BASE}/v1/analyze \\
+export const post = (body: object) => `curl -X POST ${API_BASE}/v1/analyze \\
   -H "content-type: application/json" \\
   -H "x-api-key: $BARET_API_KEY" \\
   -d '${json(body)}'`;

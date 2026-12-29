@@ -2,7 +2,7 @@
 
 Baret's public site (Vite, React 19, React Router data mode, Tailwind v4, React Compiler). Deployed on Vercel; every route is prerendered at build time and hydrated in the browser.
 
-Pages: the landing with a live check (`/`, `src/check`), the API docs (`/docs`, samples in `src/docs/samples.ts`), `/pricing`, the benchmark run (`/benchmark`, data written by `scripts/benchmark-data.mjs`), the dashboard (`/account`: sign-in, keys, usage, spending rules, approval e-mail; `src/account`), every chain and how to integrate (`/integrations`), the x402 guide (`/x402`), the agent pages (`/stellar`, `/near`), `/privacy`, `/terms` and the not-found page. The routes are in `src/routes.ts`; a test refuses a link in the copy to a path that is not there. Design rules: `docs/architecture/frontend.md` §3a.
+Pages: the landing with a live check (`/`, `src/check`), the API docs (`/docs`, samples in `src/docs/samples.ts`), `/pricing`, the benchmark run (`/benchmark`, data written by `scripts/benchmark-data.mjs`), the dashboard (`/account`: sign-in, keys, usage, spending rules, approval e-mail; `src/account`), every chain and how to integrate (`/integrations`), a page for each EVM mainnet (`/chains/<name>`), the x402 guide (`/x402`), the agent pages (`/stellar`, `/near`), `/privacy`, `/terms` and the not-found page. The routes are in `src/routes.ts`; a test refuses a link in the copy to a path that is not there. Design rules: `docs/architecture/frontend.md` §3a.
 
 ```sh
 pnpm --filter @baret/web dev      # http://localhost:5173, /api proxied to apps/api on :8080
