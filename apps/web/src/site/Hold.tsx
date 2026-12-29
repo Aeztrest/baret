@@ -1,4 +1,4 @@
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useEffect, useLayoutEffect, useRef, useState } from "react";
 import HoldButton from "../reactbits/HoldButton.js";
 
 /**
@@ -29,8 +29,9 @@ export function Hold({
   const back = useRef<HTMLButtonElement>(null);
 
   // A press from assistive technology is a click without a pointer (detail 0), which the
-  // hold button itself does not hear.
-  useEffect(() => {
+  // hold button itself does not hear. A layout effect, so it listens from the moment the button
+  // is on the page: a plain effect runs later and loses a press in between.
+  useLayoutEffect(() => {
     const el = box.current;
     if (!el || asking) return;
     const press = (e: MouseEvent) => {
