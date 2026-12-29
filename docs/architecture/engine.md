@@ -109,11 +109,11 @@ Source of truth: `packages/core/src/policy.ts` (schema), `packages/core/src/poli
 
 ## 6. Verdict — built
 
-Source of truth: `verdictSchema` in `packages/core/src/analyze.ts` (with the `/v1/analyze` request envelope). The schema itself enforces the decision rule: `safe` exactly when there are no findings, `blocked` exactly when at least one finding blocks, otherwise `caution`. `meta.simulation` says how the chain was read (`trace`, `preflight`, `speculative`, `none`). `expiresAt` is Unix seconds; signers refuse an expired verdict. Planned, not built: `attestation` (a signed verdict an agent can show; the Stellar legacy repo had one).
+Source of truth: `verdictSchema` in `packages/core/src/analyze.ts` (with the `/v1/analyze` request envelope). The schema itself enforces the decision rule: `safe` exactly when there are no findings, `blocked` exactly when at least one finding blocks, otherwise `caution`. `meta.simulation` says how the chain was read (`trace`, `preflight`, `speculative`, `none`). `expiresAt` is Unix seconds; signers refuse an expired verdict. `attestation` (TB.7, ADR-0027; `packages/core/src/attestation.ts`, signed in `apps/api/src/attest.ts`) is there when the request asked with `attest: true` and the decision is not `blocked`: `{ version, key, request, policy, verdict, signature }`, an Ed25519 signature over the SHA-256 of the canonical JSON (RFC 8785) of the request body, of the policy applied (`appliedPolicy`) and of the verdict without this field. The schema refuses a blocked verdict that carries one.
 
 ## 7. Not built yet
 
-Universal detectors in the engine (they are in the EVM adapter, D9 → T3.7); Stellar and Casper adapters; signed attestations. Port order: `docs/migration/porting-plan.md`.
+Universal detectors in the engine (they are in the EVM adapter, D9 → T3.7); Stellar and Casper adapters; attestations a contract can read (TB.8). Port order: `docs/migration/porting-plan.md`.
 
 ## 8. What runs today (Phase 1)
 

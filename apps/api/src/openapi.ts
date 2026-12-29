@@ -263,7 +263,7 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
           operationId: "analyze",
           summary: "Check one transaction or message before it is signed",
           description:
-            "`request` is the family's payload (EVM call, NEAR transaction, signed message); examples per family are on /docs. Send `policy` or `policyTemplate`, not both.",
+            "`request` is the family's payload (EVM call, NEAR transaction, signed message); examples per family are on /docs. Send `policy` or `policyTemplate`, not both. `attest: true` asks for a signed verdict (`attestation`; never on `blocked`), else 503 attestation_unavailable; the public key is at /.well-known/baret-keys.json.",
           requestBody: {
             required: true,
             content: { "application/json": { schema: ref("AnalyzeRequest") } },

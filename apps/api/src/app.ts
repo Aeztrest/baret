@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { policyContext } from "@baret/chains";
 import {
+  analyzeRequestSchema,
   type ChainConfig,
   type ChainHealth,
   ChainUnavailableError,
@@ -14,7 +15,7 @@ import {
   paymentContextSchema,
 } from "@baret/core";
 import type { Engine } from "@baret/engine";
-import { ENGINE_VERSION } from "@baret/engine";
+import { appliedPolicy, ENGINE_VERSION } from "@baret/engine";
 import {
   type ApiKeyOwner,
   type LedgerView,
@@ -34,6 +35,7 @@ import {
   approvalTermsHash,
   registerApprovals,
 } from "./approvals.js";
+import type { VerdictSigner } from "./attest.js";
 import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth.js";
 import { type CapAlertDeps, sendCapAlert } from "./cap-alert.js";
 import { clientOf, viaEdge } from "./client.js";
@@ -58,6 +60,8 @@ export interface ApiDeps {
   market?: MarketWebhookDeps | null;
   /** GitHub sign-in and the developer's own keys (ADR-0018); absent: the routes do not exist. */
   auth?: AuthDeps | null;
+  /** Signs verdicts for the requests that ask (TB.7); absent: asking answers 503. */
+  signer?: VerdictSigner | null;
   /** The code catalogue, threat feed and trends (TP.12); absent: the routes do not exist. */
   threats?: ThreatDeps | null;
   /** Owner approval of x402 payments (TB.24g); absent: the routes do not exist. */
@@ -216,6 +220,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
     // Public reference data, like /docs: the API's description and the code catalogue.
     if (req.url === "/v1/openapi.json") return;
+    if (req.url === "/.well-known/baret-keys.json") return;
     if (deps.threats && (req.url === "/v1/codes" || req.url.startsWith("/v1/codes?"))) return;
     // Sign-in and account routes use the session cookie, not an API key (ADR-0018).
     if (deps.auth && (req.url.startsWith(AUTH_PREFIX) || req.url.startsWith(ACCOUNT_PREFIX)))
@@ -282,6 +287,11 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     reply.header("cache-control", "public, max-age=3600");
     return openApiDocument(`${req.protocol}://${req.host}`);
   });
+
+  /** The public key verdicts are signed with (TB.7, ADR-0027); none: this deployment signs nothing. */
+  app.get("/.well-known/baret-keys.json", async () => ({
+    keys: deps.signer ? [{ alg: "Ed25519", publicKey: deps.signer.publicKey }] : [],
+  }));
 
   /** The chains this deployment serves and what each can do (chain-adapters.md §6). */
   app.get("/v1/chains", async () => ({
@@ -551,6 +561,11 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   app.post("/v1/analyze", async (req, reply) => {
+    // TB.7: said before anything is counted. A caller that asks for a signature needs one.
+    const attest = (req.body as { attest?: unknown } | null)?.attest === true;
+    if (attest && !deps.signer) {
+      return sendError(reply, 503, "attestation_unavailable", "this deployment signs no verdicts");
+    }
     // Plan limit (TP.7): a managed key past its monthly quota gets no verdict. A quota that
     // cannot be read is not assumed free: 503 (fail-closed).
     const caller = req.caller;
@@ -706,6 +721,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         }
       }
       if (bound) verdict.sources.push({ name: "key-policy", status: "ok" });
+      // Last, so nothing in the verdict changes after it is signed.
+      const chain = engine.chains.find((c) => c.id === verdict.chain);
+      if (attest && deps.signer && chain && verdict.decision !== "blocked") {
+        const policy = appliedPolicy(analyzeRequestSchema.parse(input), chain);
+        verdict.attestation = deps.signer.attest(req.body, policy, verdict);
+      }
       return verdict;
     };
     try {

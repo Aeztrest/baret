@@ -1,5 +1,6 @@
 export * from "./adapters.js";
 export * from "./analyze.js";
+export * from "./attestation.js";
 export * from "./chain-config.js";
 export * from "./effects.js";
 export * from "./errors.js";

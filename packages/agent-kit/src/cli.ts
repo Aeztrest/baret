@@ -73,6 +73,8 @@ Settings (environment or .env):
   BARET_CHAIN            CAIP-2 chain id (default ${DEFAULT_CHAIN}, Monad testnet)
   BARET_API_URL          Baret's API (default ${DEFAULT_API}, staging)
   BARET_API_KEY          your API key
+  BARET_PUBLIC_KEYS      Baret's public keys (hex, comma-separated): clear only on a verdict
+                         one of them signed
   BARET_POLICY_TEMPLATE  strict, balanced (default) or permissive
   BARET_ALLOW_CAUTION    1 to sign on Caution (off: a Caution is for a person to read)
   BARET_RPC_URL          RPC for preparing and sending (default: the chain's public RPC)
@@ -116,6 +118,9 @@ function setup(env: NodeJS.ProcessEnv) {
   const check = {
     baretUrl: env.BARET_API_URL ?? DEFAULT_API,
     ...(env.BARET_API_KEY ? { baretApiKey: env.BARET_API_KEY } : {}),
+    ...(env.BARET_PUBLIC_KEYS?.trim()
+      ? { baretKeys: env.BARET_PUBLIC_KEYS.split(",").map((k) => k.trim()) }
+      : {}),
     rules: { policyTemplate: template(env) },
     allowCaution: env.BARET_ALLOW_CAUTION === "1",
   };

@@ -1,12 +1,13 @@
 # SDKs: `@baret/guard` and `@baret/agent-kit`
 
 Status: **in progress** — `@baret/guard` 0.2.0 built and packed (not published yet: T2.6, T0.8); `@baret/agent-kit` for EVM (T2.8) and Stellar (T3.5), 2026-12-16; not published
-Last verified: 2026-12-17
+Last verified: 2026-12-29 (signed verdicts only; the rest 2026-12-17)
 
 ## 1. `@baret/guard` — for dApps and wallets
 
 - `new TransactionGuard({ baseUrl, apiKey? }).evaluate({ chain, request, policy | policyTemplate, account? })` → `Verdict` (schema-checked).
 - No answer, non-2xx, or an answer off the schema → `GuardUnreachableError`; the caller treats it as Blocked.
+- Signed verdicts (TB.7, 2026-12-29): with `attestationKeys` (Baret's Ed25519 public keys, hex) `evaluate` asks for a signature and throws `VerdictNotSignedError` (a `GuardUnreachableError`, so already Blocked) for a `safe` or `caution` that none of them signed for exactly this request. `problem`: `missing`, `unknown_key`, `signature`, `request`, `verdict`, or `policy` (a key's policy was applied and the caller sent no key). `attestationProblem(request, answer, keys)` checks a stored answer, `policyHash(policy)` gives what `attestation.policy` should be. The agent kit takes `baretKeys`, its CLI `BARET_PUBLIC_KEYS`.
 - Owner approvals (TB.24g-1, 2026-12-17; managed key): `requestApproval(payment)` opens a request for one x402 payment above the owner's `approveAbove` (`POST /v1/approvals`), `approval(id)` reads where it stands (`GET /v1/approvals/:id`); both return the `ApprovalView` (`approvalViewSchema` in core: id, status, `expiresAt`, terms), never the owner's token.
 - Helpers: `isSafe`, `isSignable` (not Blocked), `verdictRefusal(verdict, { chain, now })` (expired or another chain; `now` in Unix seconds).
 - Re-exported from `@baret/core`: `createPolicy(name, chainContext)`, `migratePolicyV1(v1, ctx)`, every schema and type.
