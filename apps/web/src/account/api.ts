@@ -172,6 +172,133 @@ export async function savePolicy(
   }
 }
 
+const units = z.string().regex(/^\d+$/);
+const budget = z.object({
+  chain: z.string(),
+  asset: z.string(),
+  hour: units,
+  day: units,
+  days30: units,
+  payments30d: count,
+  perTx: units.nullable(),
+  perHour: units.nullable(),
+  perDay: units.nullable(),
+  approveAbove: units.nullable(),
+  alertAtPercent: z.number().nullable(),
+});
+export type Budget = z.infer<typeof budget>;
+
+const agent = z.object({
+  keyId: z.string(),
+  lastCheckAt: z.string().nullable(),
+  lastCheckDay: z.string().nullable(),
+  checksToday: count,
+  checksMonth: count,
+  checks30d: count,
+  cautions30d: count.nullable(),
+  blocked30d: count.nullable(),
+  budgets: z.array(budget),
+  rules: z.array(z.object({ chain: z.string(), readable: z.boolean() })),
+});
+export type Agent = z.infer<typeof agent>;
+
+const ownApproval = approvalViewSchema.extend({ keyId: z.string(), createdAt: z.string() });
+export type OwnApproval = z.infer<typeof ownApproval>;
+
+const overview = z.object({
+  now: z.string(),
+  agents: z.array(agent),
+  approvals: z.array(ownApproval),
+  latestPayment: z.string().nullable(),
+});
+export type Overview = z.infer<typeof overview>;
+
+async function readOwn<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal) {
+  const res = await fetch(`${BASE}/account/${path}`, { ...(signal ? { signal } : {}) });
+  if (res.status === 401) return "signedOut" as const;
+  const parsed = schema.safeParse(await res.json().catch(() => null));
+  return res.ok && parsed.success ? parsed.data : null;
+}
+
+/** What the account's agents did and what waits; null when it could not be read. */
+export async function loadOverview(signal?: AbortSignal): Promise<Overview | "signedOut" | null> {
+  try {
+    return await readOwn("overview", overview, signal);
+  } catch {
+    return null;
+  }
+}
+
+const payment = z.object({
+  id: z.string(),
+  keyId: z.string(),
+  chain: z.string(),
+  asset: z.string(),
+  payTo: z.string(),
+  amount: units,
+  origin: z.string(),
+  decision: z.enum(["safe", "caution"]),
+  at: z.string(),
+});
+export type Payment = z.infer<typeof payment>;
+const paymentsPage = z.object({ payments: z.array(payment), next: z.string().nullable() });
+export type PaymentsPage = z.infer<typeof paymentsPage>;
+
+/** One page of allowed payments, newest first; null when it could not be read. */
+export async function loadPayments(
+  page: { key?: string | null; before?: string | null },
+  signal?: AbortSignal,
+): Promise<PaymentsPage | null> {
+  const query = new URLSearchParams();
+  if (page.key) query.set("key", page.key);
+  if (page.before) query.set("before", page.before);
+  try {
+    const answer = await readOwn(`payments?${query}`, paymentsPage, signal);
+    return answer === "signedOut" ? null : answer;
+  } catch {
+    return null;
+  }
+}
+
+const spendingAnswer = z.object({
+  spending: z.array(
+    z.object({
+      day: z.string(),
+      keyId: z.string(),
+      chain: z.string(),
+      asset: z.string(),
+      amount: units,
+      payments: count,
+    }),
+  ),
+});
+export type DaySpending = z.infer<typeof spendingAnswer>["spending"][number];
+
+export async function loadSpending(
+  days: number,
+  signal?: AbortSignal,
+): Promise<DaySpending[] | null> {
+  try {
+    const answer = await readOwn(`spending?days=${days}`, spendingAnswer, signal);
+    return answer === "signedOut" ? null : (answer?.spending ?? null);
+  } catch {
+    return null;
+  }
+}
+
+/** The signed-in owner's answer (ADR-0032); "closed": decided or expired before this one. */
+export async function decideOwnApproval(
+  id: string,
+  decision: "approve" | "reject",
+): Promise<"done" | "closed" | "failed"> {
+  try {
+    const res = await write("POST", `/account/approvals/${encodeURIComponent(id)}`, { decision });
+    return res.ok ? "done" : res.status === 409 ? "closed" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
 export async function signOut(): Promise<void> {
   await write("POST", "/auth/logout").catch(() => {});
 }

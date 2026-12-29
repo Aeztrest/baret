@@ -147,8 +147,11 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
   → done 2026-12-27 (same branch): ADR-0028; `packages/demo-evm` keeps the scenarios and `verify`, without the wallet connection.
 - [~] **TF.17 The dashboard on app.usebaret.com** (owner, 2026-12-29) — its own address and frame for customers (ADR-0030).
   → 2026-12-29 (branch `feat/web-redesign`): redirects, the frame, `BARET_OWN_ORIGINS`; DNS and TLS answer. Left: the merge, then (owner) `BARET_PUBLIC_URL` on Render, then a sign-in with both providers and the redirects checked live.
-- [~] **TF.18 Brand page** (owner, 2026-12-29) — `/brand`, after a-identity.xyz/brand: logo files, colours, type, pictures, texts and rules, each with its file.
-  → 2026-12-29 (branch `feat/brand-page`): the page, `docs/BRAND.md`, 13 logo files as SVG and PNG, profile picture, X and LinkedIn headers, the board as MP4 and GIF, one zip, all written by `apps/web/scripts/brand.mjs`. Left: the owner's look at it, then the merge.
+- [x] **TF.18 Brand page** (owner, 2026-12-29) — `/brand`, after a-identity.xyz/brand: logo files, colours, type, pictures, texts and rules, each with its file.
+  → 2026-12-29 (branch `feat/brand-page`): the page, `docs/BRAND.md`, 13 logo files as SVG and PNG, profile picture, X and LinkedIn headers, the board as MP4 and GIF, one zip, all written by `apps/web/scripts/brand.mjs`. Merged with the owner's yes on 2026-12-29 (#221).
+- [~] **TF.25 The dashboard around the owner's agents** (owner, 2026-12-29) — every owner sees the agents they connected, follows their spending live, and answers what waits.
+  → 2026-12-29 (branch `feat/dashboard`): overview, agents, payments, approvals; four account routes, migration 18 (how checks ended, per day), approving on the dashboard (ADR-0032, proposed). Left: the owner's look at it, ADR-0032 accepted, then the merge.
+- [ ] **TF.26 A second factor for approving and loosening rules** (from ADR-0032) — a stolen session can do both today.
 - [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.

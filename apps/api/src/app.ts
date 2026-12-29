@@ -107,6 +107,8 @@ declare module "fastify" {
     caller: Caller | null;
     /** The site's live check: no key, let through on its own small budget. */
     siteDemo: boolean;
+    /** How a /v1/analyze call ended, for the daily counts; null: no verdict. */
+    decision: "safe" | "caution" | "blocked" | null;
   }
 }
 
@@ -229,6 +231,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
    */
   app.decorateRequest("caller", null);
   app.decorateRequest("siteDemo", false);
+  app.decorateRequest("decision", null);
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
@@ -356,7 +359,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     const chain = (req.body as { chain?: unknown } | undefined)?.chain;
     if (typeof chain !== "string") return;
     try {
-      await store.countCheck(caller.id, chain);
+      await store.countCheck(caller.id, chain, new Date(), req.decision ?? undefined);
     } catch (err) {
       // Not ready: the gate has already said so once (ADR-0017); no line per request.
       if (err instanceof StoreNotReadyError) return;
@@ -745,6 +748,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         const policy = appliedPolicy(analyzeRequestSchema.parse(input), chain);
         verdict.attestation = deps.signer.attest(req.body, policy, verdict);
       }
+      req.decision = verdict.decision;
       return verdict;
     };
     try {

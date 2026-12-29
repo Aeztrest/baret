@@ -107,8 +107,13 @@ export class StoreGate {
     return Promise.resolve().then(() => this.inner().findApiKey(key));
   }
 
-  countCheck(keyId: string, chain: string): Promise<void> {
-    return Promise.resolve().then(() => this.inner().countCheck(keyId, chain));
+  countCheck(
+    keyId: string,
+    chain: string,
+    at?: Date,
+    decision?: "safe" | "caution" | "blocked",
+  ): Promise<void> {
+    return Promise.resolve().then(() => this.inner().countCheck(keyId, chain, at, decision));
   }
 
   usageOf(keyId: string, days: number): Promise<UsageRow[]> {

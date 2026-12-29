@@ -316,4 +316,17 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 18,
+    name: "usage_outcomes",
+    // How a key's checks ended and when the newest one was (TF.25), for the owner's
+    // dashboard: counts per day, never the checks themselves (ADR-0016 point 5). NULL on the
+    // days before this migration: not counted, which is not the same as none.
+    sql: `
+      ALTER TABLE usage_daily
+        ADD COLUMN cautions integer CHECK (cautions >= 0),
+        ADD COLUMN blocks integer CHECK (blocks >= 0),
+        ADD COLUMN last_at timestamptz;
+    `,
+  },
 ];

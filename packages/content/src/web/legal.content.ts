@@ -43,6 +43,8 @@ export const legal = {
           "Every call to /v1/analyze is kept: the request as sent and the answer, with the time and how long it took.",
           "With it Baret keeps the API key used, your IP address, your user agent and the page the call came from.",
           "A request holds what you send: a transaction, the addresses in it, a policy and optional payment details.",
+          "For your own API keys, Baret also keeps a list of the x402 payments it allowed: site, payee, amount, network and time. It counts your limits with it and shows it on your dashboard.",
+          "Baret counts how many checks each key makes a day and how they ended.",
           "Baret uses this to answer you, to count your usage against your plan, to find and fix wrong answers, and to learn which addresses and contracts are dangerous.",
           "Addresses and contracts that checks flag may be shared or sold as threat data, with the codes that flagged them. Your requests themselves are never sold.",
         ],

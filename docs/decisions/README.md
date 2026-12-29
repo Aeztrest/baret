@@ -39,6 +39,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0028](0028-remove-the-demo-sites.md) | The staged demo sites leave the web app | Accepted |
 | [0029](0029-react-bits-components.md) | React Bits components in the web app, as copied source | Accepted |
 | [0030](0030-dashboard-on-app-subdomain.md) | The dashboard lives on app.usebaret.com | Accepted |
+| [0032](0032-owner-decides-approvals-on-the-dashboard.md) | The signed-in owner decides approvals on the dashboard | Proposed |
 
 ## Template
 

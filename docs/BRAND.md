@@ -1,6 +1,6 @@
 # Brand
 
-Status: **in progress** — written 2026-12-29 with the `/brand` page; on a branch until the owner approves it
+Status: **live** — written 2026-12-29 with the `/brand` page (#221)
 Last verified: 2026-12-29
 
 Owns the logo, the colour roles, the faces, how the name is written and the files other people download. How the site is laid out and moves is `docs/architecture/frontend.md` §3a. The public version of this document is `/brand` (`apps/web/src/pages/BrandPage.tsx`, copy in `packages/content/src/web/brand.content.ts`).
