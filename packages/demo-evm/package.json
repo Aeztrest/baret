@@ -17,7 +17,7 @@
   "dependencies": {
     "@baret/chains": "workspace:*",
     "@baret/core": "workspace:*",
-    "viem": "2.58.13"
+    "viem": "2.58.15"
   },
   "devDependencies": {
     "tsx": "4.23.15"
