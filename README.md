@@ -35,7 +35,7 @@ API reference, quickstart and keys: [usebaret.com/docs](https://usebaret.com/doc
 | [`docs/README.md`](docs/README.md) | Every document, and which code it owns |
 | [`TASKS.md`](TASKS.md) | Where the project is and what comes next |
 | [`CLAUDE.md`](CLAUDE.md) · [`AGENTS.md`](AGENTS.md) | Working rules for contributors and coding agents |
-| [`docs/hackathon/`](docs/hackathon/near-2026.md) | Past hackathon submissions (NEAR HACKATHON 2026, no award) |
+| [`docs/hackathon/`](docs/hackathon/stellar-full-orbit-2026.md) | Hackathon reviewer guides: [Stellar Hacks: Full Orbit](docs/hackathon/stellar-full-orbit-2026.md) (2026-12), [NEAR HACKATHON 2026](docs/hackathon/near-2026.md) (ended, no award) |
 
 ## Repository layout
 
@@ -56,7 +56,7 @@ pnpm docs:check      # documentation consistency
 pnpm secrets:check   # secret scan
 ```
 
-These run in CI on every pull request; the contracts have their own CI jobs. Each chain also has a live check against a running API: `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>` (the demo sites' scenarios) and `pnpm near:verify` (the NEAR demo's claims, no key).
+These run in CI on every pull request; the contracts have their own CI jobs. Each chain also has a live check against a running API: `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>` (the demo sites' scenarios) `pnpm near:verify` (the NEAR demo's claims, no key) and `pnpm stellar:verify` (the Stellar agent wallet and benchmark cases, no key).
 
 ## License
 
