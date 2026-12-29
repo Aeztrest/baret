@@ -40,7 +40,7 @@ const envSchema = z.object({
   BARET_API_KEYS: list,
   BARET_CORS_ORIGINS: list,
   /** Baret's own sites: their calls are demos and never enter the threat feed (TP.12). */
-  BARET_OWN_ORIGINS: list,
+  BARET_OWN_ORIGINS: list.default(["https://usebaret.com", "https://app.usebaret.com"]),
   BARET_RATE_LIMIT_PER_MINUTE: int(120),
   BARET_REQUEST_TIMEOUT_MS: int(8000),
   BARET_VERDICT_TTL_SECONDS: int(30),

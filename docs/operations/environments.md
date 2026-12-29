@@ -36,7 +36,7 @@ Last verified: 2026-11-07
 | `CHAIN_<SLUG>_INDEXER_URL` | no | indexer GraphQL for `/v1/audit/*` |
 | `BARET_API_KEYS` | production | comma-separated owner keys (secret); set: every `/v1` request needs a key, an owner key or a managed key from the store (TP.3) |
 | `BARET_CORS_ORIGINS` | no | comma-separated origins that browsers may call the API from; empty (staging today): every origin |
-| `BARET_OWN_ORIGINS` | no | Baret's own sites, comma-separated (`https://usebaret.com,https://app.usebaret.com`, set in `render.yaml`): their calls never enter the threat feed (ADR-0030) |
+| `BARET_OWN_ORIGINS` | no | Baret's own sites, comma-separated (default `https://usebaret.com,https://app.usebaret.com`): their calls never enter the threat feed (ADR-0030) |
 | `BARET_RATE_LIMIT_PER_MINUTE` | no | per IP, default 120 |
 | `BARET_REQUEST_TIMEOUT_MS` | no | default 8000 |
 | `BARET_VERDICT_TTL_SECONDS` | no | default 30 |

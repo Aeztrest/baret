@@ -73,9 +73,6 @@ services:
       # Staging may stay open (empty); production requires keys.
       - key: BARET_API_KEYS
         sync: false
-      # The public site and the dashboard: their live checks are demos, not threat data.
-      - key: BARET_OWN_ORIGINS
-        value: https://usebaret.com,https://app.usebaret.com
       - key: BARET_CORS_ORIGINS
         sync: false
       # The same value as BARET_EDGE_SECRET on the Vercel project: marks requests
