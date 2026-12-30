@@ -14,12 +14,15 @@
  *   line appended to the robots.txt copied from public/. Both need absolute
  *   URLs, so they are written only when BARET_SITE_URL is set.
  *
+ * - `dist/llms-full.txt`, the guides as plain text (llms-full.mjs).
+ *
  * The registry is read as text: importing routes.ts would pull every lazy
  * page into the config bundle. Nothing in another group is listed.
  */
 import { appendFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { headFor, replaceHead, stripHeadMarks } from "./head.mjs";
+import { llmsFull } from "./llms-full.mjs";
 import { CARDS } from "./og-cards.mjs";
 import { LAST_CHANGED } from "./structured-data.mjs";
 
@@ -155,5 +158,6 @@ export async function writeRouteHeads({ outDir, routesFile, site, description, d
     join(outDir, "sitemap.xml"),
     sitemap(site, [{ key: "home", path: "/" }, ...routes]),
   );
+  await writeFile(join(outDir, "llms-full.txt"), llmsFull(site));
   await appendFile(join(outDir, "robots.txt"), `\nSitemap: ${site}/sitemap.xml\n`);
 }

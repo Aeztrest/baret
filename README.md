@@ -1,6 +1,12 @@
 # Baret
 
-**Give an AI agent money without giving it the keys.**
+**Payment security for AI agents and wallets. Baret checks a payment before it is signed.**
+
+Your AI agent is about to pay. Baret looks first: who gets the money, how much, and what else the signature would allow. It compares that with your rules and answers with one word: Safe, Caution or Blocked.
+
+New to the subject? Read [agentic payment security in plain words](https://usebaret.com/agentic-payment-security), [what Baret is](https://usebaret.com/about) or [how it compares with other tools](https://usebaret.com/compare).
+
+## Why a spending limit is not enough
 
 Your agent is about to sign a transaction. Its spending policy says: small amount, known shop, fine. But the same transaction also hands over control of the account. Or the "payment" raises the agent's own limit. Or the receiver was created an hour ago, or other agents have already reported it. Or the swap quote it was handed pays out to someone else. A spending policy knows *how much and to whom*; it does not know *what the transaction does* or *who is on the other side*.
 
@@ -10,14 +16,14 @@ Baret is a security and policy layer that runs **before** a wallet, a dApp or an
 
 **Why Baret.** Baret is not new to this. Its earlier per-chain builds, with the same safe / caution / blocked model, are public: [Monad](https://github.com/HackerFetch/Baret-Metropolis) (API, passkey wallet, browser extension, agent vaults; `@baret/guard` on [npm](https://www.npmjs.com/package/@baret/guard), wired into an outside developer's signing path in [Venue](https://github.com/brutaldevvin/venue/commit/cf3371607ccccca80e099b9718a6a16f7c730803)), [Stellar](https://github.com/Aeztrest/Baret-Stellar) (on **mainnet**, an agent key [paid a merchant](https://stellar.expert/explorer/public/tx/4d3d6490ff815fd5f942e9960d93d128c396b92e649de998d0122d7554868d60) within an on-chain cap without the wallet owner signing) and [Casper](https://github.com/Aeztrest/CasperBaret), plus Solana, GOAT and Midnight. Those builds won second place at a Stellar hackathon and two Stellar Instawards ($10,000 in total), and received ecosystem support from Monad and Casper; an Arc grant is in progress. This repository unifies them into one engine with one adapter per chain family.
 
-> **Testnet.** Nothing is audited. The staging API serves EVM (Monad testnet) and NEAR (testnet, plus a mainnet demo with tiny limits, ADR-0014). Stellar and Casper are being ported from the earlier builds. Status per chain: [`docs/chains/README.md`](docs/chains/README.md).
+> **Staging, not audited.** The staging API reads nine EVM mainnets and Monad testnet, Stellar (mainnet and testnet) and NEAR (mainnet and testnet). The spending limits on chain run on testnets, plus mainnet demos with tiny limits on Stellar and NEAR (ADR-0014). Casper is being ported from the earlier build. Status per chain: [`docs/chains/README.md`](docs/chains/README.md).
 
 ## Chains
 
 | Family | Status | Spend limit | Demo and evidence |
 |---|---|---|---|
-| EVM (Monad testnet) | on staging (testnet) | PaymentGuard (`contracts/evm`) | [`packages/demo-evm`](packages/demo-evm/README.md); [`docs/chains/evm.md`](docs/chains/evm.md) |
-| NEAR | on staging (testnet); mainnet demo with tiny limits | Baret vault (`contracts/near`) | agent panel at [usebaret.com/near](https://usebaret.com/near); [`docs/chains/near-demo.md`](docs/chains/near-demo.md); [`docs/chains/near.md`](docs/chains/near.md) |
+| EVM (Ethereum, Base, Arbitrum One, OP Mainnet, Polygon PoS, BNB Smart Chain, Avalanche C-Chain, HyperEVM, Monad) | on staging (mainnets and Monad testnet) | PaymentGuard (`contracts/evm`), Monad testnet | [`packages/demo-evm`](packages/demo-evm/README.md); [`docs/chains/evm.md`](docs/chains/evm.md) |
+| NEAR | on staging (testnet and mainnet); mainnet demo with tiny limits | Baret vault (`contracts/near`) | agent panel at [usebaret.com/near](https://usebaret.com/near); [`docs/chains/near-demo.md`](docs/chains/near-demo.md); [`docs/chains/near.md`](docs/chains/near.md) |
 | Stellar | on staging (testnet and mainnet), being ported; mainnet agent wallet with small limits | MerchantSpendPolicy (`contracts/stellar`) | agent panel at [usebaret.com/stellar](https://usebaret.com/stellar); [`packages/demo-stellar`](packages/demo-stellar/README.md); [`docs/chains/stellar.md`](docs/chains/stellar.md) |
 | Casper | being ported (earlier build on testnet) | PaymentGuard | [`docs/chains/casper.md`](docs/chains/casper.md) |
 

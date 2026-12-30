@@ -29,6 +29,7 @@ import { benchmark } from "../../../packages/content/src/web/benchmark.content.t
 import { brand } from "../../../packages/content/src/web/brand.content.ts";
 import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
+import { GUIDE_KEYS, guides } from "../../../packages/content/src/web/guides.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
@@ -36,6 +37,7 @@ import { near } from "../../../packages/content/src/web/near.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
 import { stellar } from "../../../packages/content/src/web/stellar.content.ts";
 import { x402 } from "../../../packages/content/src/web/x402.content.ts";
+import { CARDS } from "./og-cards.mjs";
 import { writeRouteHeads } from "./route-heads.mjs";
 import { structuredData } from "./structured-data.mjs";
 
@@ -151,7 +153,7 @@ export function baretHead() {
     transformIndexHtml: {
       order: "pre",
       handler(html) {
-        const head = headFor({ key: "home", path: "/", ...home.meta, site });
+        const head = headFor({ key: "home", path: "/", ...home.meta, site, card: CARDS.home });
         const out = html.replace(HEAD_MARK, () => head);
         return isBuild ? stripComments(out) : out;
       },
@@ -172,6 +174,7 @@ export function baretHead() {
         ...Object.fromEntries(
           Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
         ),
+        ...Object.fromEntries(GUIDE_KEYS.map((key) => [key, guides[key].meta.description])),
         integrations: integrations.meta.description,
         x402: x402.meta.description,
         near: near.meta.description,

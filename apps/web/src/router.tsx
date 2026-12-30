@@ -1,4 +1,4 @@
-import type { ChainPageKey } from "@baret/content";
+import type { ChainPageKey, GuideKey } from "@baret/content";
 import { matchRoutes, type RouteObject } from "react-router";
 import * as RootLayout from "./layouts/RootLayout.js";
 import * as HomePage from "./pages/HomePage.js";
@@ -17,6 +17,10 @@ type Head = { readonly description: string };
 const chainHead = (key: ChainPageKey) => () =>
   import("../../../packages/content/src/web/chains.content.js").then(({ chainPages }) => ({
     description: chainPages.pages[key].meta.description,
+  }));
+const guideHead = (key: GuideKey) => () =>
+  import("../../../packages/content/src/web/guides.content.js").then(({ guides }) => ({
+    description: guides[key].meta.description,
   }));
 const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
   docs: () =>
@@ -48,6 +52,10 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
   avalanche: chainHead("avalanche"),
   hyperevm: chainHead("hyperevm"),
   monad: chainHead("monad"),
+  security: guideHead("security"),
+  limits: guideHead("limits"),
+  compare: guideHead("compare"),
+  about: guideHead("about"),
   x402: () =>
     import("../../../packages/content/src/web/x402.content.js").then(({ x402 }) => ({
       description: x402.meta.description,

@@ -6,9 +6,11 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { common } from "../../../packages/content/src/shared/common.content.ts";
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
 import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { API_BASE, docs } from "../../../packages/content/src/web/docs.content.ts";
+import { GUIDE_KEYS, guides } from "../../../packages/content/src/web/guides.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
@@ -41,6 +43,7 @@ export const LAST_CHANGED = {
   benchmark: day(summary.at),
   integrations: integrations.updated,
   ...Object.fromEntries(Object.keys(chainPages.pages).map((key) => [key, chainPages.updated])),
+  ...Object.fromEntries(GUIDE_KEYS.map((key) => [key, guides[key].updated])),
   x402: x402.updated,
   privacy: legalDay(legal.privacy),
   terms: legalDay(legal.terms),
@@ -136,6 +139,27 @@ function own(key, { site, url, description }) {
         },
         faq(`${url}#questions`, x402.questions.items),
       ];
+    case "security":
+    case "limits":
+    case "compare":
+    case "about": {
+      const guide = guides[key];
+      return [
+        {
+          "@type": key === "about" ? "Article" : "TechArticle",
+          "@id": `${url}#article`,
+          headline: guide.title,
+          description,
+          image: `${site}/og/${key}.png`,
+          datePublished: guide.published,
+          dateModified: guide.updated,
+          ...(key === "about" ? { about: org } : {}),
+          author: org,
+          publisher: org,
+        },
+        faq(`${url}#questions`, guide.questions.items),
+      ];
+    }
     case "pricing":
       return [faq(`${url}#questions`, pricing.questions.items)];
     case "benchmark":
@@ -173,6 +197,14 @@ export function structuredData({ key, path, title, description, site }) {
       "@id": `${site}/#organization`,
       name: "Baret",
       url: `${site}/`,
+      description: guides.about.meta.description,
+      slogan: common.brand.tagline,
+      knowsAbout: [
+        "Agentic payment security",
+        "AI agent wallets",
+        "x402",
+        "Transaction simulation",
+      ],
       logo: { "@type": "ImageObject", url: `${site}/icon-512.png`, width: 512, height: 512 },
       sameAs: [REPO],
     },
@@ -185,7 +217,7 @@ export function structuredData({ key, path, title, description, site }) {
       publisher: { "@id": `${site}/#organization` },
     },
     {
-      "@type": "WebPage",
+      "@type": key === "about" ? "AboutPage" : "WebPage",
       "@id": `${url}#page`,
       url,
       name: title,

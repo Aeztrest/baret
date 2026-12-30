@@ -22,5 +22,5 @@
       "sizes": "512x512"
     }
   ],
-  "description": "A check before an AI agent or a wallet signs."
+  "description": "Checks a payment before an AI agent or a wallet signs it."
 }
