@@ -1,11 +1,11 @@
 # Listings and texts for other sites
 
-Status: **in progress** (drafts, nothing submitted yet; TASKS.md TF.26)
+Status: **in progress** (drafts, nothing submitted yet; TASKS.md TF.28)
 Last verified: 2026-12-30
 
 Search engines and AI assistants repeat what several sites say about a product. This page holds the texts to give those sites, so every listing says the same true thing. The owner submits them: each needs an account, an agreement to terms or a statement only the owner can make.
 
-When a fact here changes (chains, free checks, staging, audit), change it here and in the listings that are out.
+When a fact here changes (chains, free checks, audit), change it here and in the listings that are out.
 
 ## Short texts
 
@@ -14,7 +14,7 @@ When a fact here changes (chains, free checks, staging, audit), change it here a
 | Name | Baret |
 | Tagline | Check it first. Then sign. |
 | One sentence | Baret checks what an AI agent or a wallet is about to sign, before it signs, and answers safe, caution or blocked with the reasons. |
-| One paragraph | Baret is payment security for AI agents and wallets. Your agent calls one API before it signs. Baret tries the payment without sending it, compares it with what was asked, applies your rules and answers safe, caution or blocked with the reasons. It works on nine EVM mainnets, Stellar and NEAR, and reads x402 payments. It never holds keys or money. The code is open source and 10,000 checks a month are free. The API is on staging and has not had an outside audit. |
+| One paragraph | Baret is payment security for AI agents and wallets. Your agent calls one API before it signs. Baret tries the payment without sending it, compares it with what was asked, applies your rules and answers safe, caution or blocked with the reasons. It works on nine EVM mainnets, Stellar and NEAR, and reads x402 payments. It never holds keys or money. The code is open source and 10,000 checks a month are free. |
 | Categories | Security, developer tools, AI agents, blockchain |
 | Alternatives to | Blockaid, GoPlus Security, Hypernative |
 | Links | <https://usebaret.com>, <https://usebaret.com/docs>, <https://github.com/Aeztrest/baret>, <https://x.com/BuildOnBaret> |
@@ -59,7 +59,7 @@ For dev.to, Hashnode or the X account. Numbers are the run of 2026-12-29 (`apps/
 >
 > **Payments that lie.** Some of the cases are x402 payments, where a website asks an agent for money. In one, the site asks for a payment to one address and the signature pays another. In another, the signature allows 100 times the price. Both were blocked, because the check compares what was asked with what is signed.
 >
-> **What this does not show.** We wrote the cases ourselves, and the set is small. Zero misses in 67 still leaves room for a real miss rate of up to about 5 percent. It says nothing about attacks we have not thought of. The API is on staging and has not had an outside audit.
+> **What this does not show.** We wrote the cases ourselves, and the set is small. Zero misses in 67 still leaves room for a real miss rate of up to about 5 percent. It says nothing about attacks we have not thought of.
 >
 > Every case, with its right answer and ours, is at usebaret.com/benchmark. The code that runs it is open. If you know a transaction that would fool it, open an issue.
 

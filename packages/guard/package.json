@@ -1,7 +1,21 @@
 {
   "name": "@baret/guard",
   "version": "0.2.0",
-  "description": "The pre-sign check client for Baret's /v1/analyze, on any chain Baret serves. No chain library inside.",
+  "description": "Check a payment before your AI agent or wallet signs it. Answers safe, caution or blocked, with the reasons.",
+  "keywords": [
+    "ai-agents",
+    "agentic-payments",
+    "payment-security",
+    "x402",
+    "wallet-security",
+    "transaction-simulation",
+    "web3-security",
+    "ethereum",
+    "stellar",
+    "near"
+  ],
+  "homepage": "https://usebaret.com",
+  "bugs": "https://github.com/Aeztrest/baret/issues",
   "license": "MIT",
   "repository": {
     "type": "git",

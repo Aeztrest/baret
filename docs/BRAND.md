@@ -62,6 +62,8 @@ Archivo 600 (width 110) for headings, Instrument Sans for text, JetBrains Mono f
 
 The board (who the agent pays) and the hex field are the brand's pictures. No stock pictures, no generated pictures, no mascot. The pictures in `apps/web/public/assets/brand` and `apps/web/public/assets/social` are generated, and several show a hat that is not our mark: do not publish them (TASKS.md TF.12).
 
+The README and the npm page of `@baret/guard` use two pictures from `docs/assets`: one payment that Baret blocks, and how the check works. They are drawn in code (`apps/web/scripts/readme.html`, photographed by `readme.mjs`), with the real logo and the colours above. Keep them free of claims that can go out of date.
+
 ## 7. Files
 
 `apps/web/public/assets/kit`: 13 logo files as SVG and as PNG without a background, the profile picture, an X header, a LinkedIn cover, the board as MP4 and GIF, and one zip of it all. The share card is `apps/web/public/og.png` (`apps/web/scripts/og.mjs`).

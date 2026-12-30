@@ -1,0 +1,71 @@
+<!doctype html>
+<!--
+  The two pictures of the repository's README and of the npm page. scripts/readme.mjs
+  photographs each into docs/assets at twice its size. Colours: docs/BRAND.md §3. Letters stay
+  large, because a phone shows these at a quarter of their width.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face { font-family: "Stencil"; font-weight: 900; src: url("../../../packages/web-ui/fonts/big-shoulders-stencil-display-900.woff2"); }
+      @font-face { font-family: "Archivo"; font-weight: 600; src: url("../../../packages/web-ui/fonts/archivo-110.woff2"); }
+      body { margin: 0; background: transparent; }
+      .pic { position: relative; box-sizing: border-box; width: 1200px; border-radius: 28px; overflow: hidden; font-family: "Archivo", sans-serif; font-weight: 600; letter-spacing: -0.02em; }
+      p { margin: 0; }
+      #hero { height: 560px; padding: 64px; background: #0c0d0f; color: #f8f8f5; display: grid; grid-template-columns: 1fr 480px; gap: 56px; align-items: center; }
+      .lockup { display: flex; align-items: flex-end; gap: 14px; }
+      .lockup svg { height: 48px; }
+      .lockup span { font: 900 60px/0.8 "Stencil", sans-serif; letter-spacing: 0.04em; text-box: trim-both cap alphabetic; }
+      #hero h1 { margin: 56px 0 0; font-size: 64px; line-height: 1.04; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; }
+      .slip { background: #e6e6e1; color: #121316; border-radius: 24px; overflow: hidden; }
+      .slip div { padding: 26px 32px; border-bottom: 2px solid #c9c9c2; }
+      .slip small { display: block; font-size: 25px; color: #55575c; letter-spacing: -0.01em; }
+      .slip b { display: block; margin-top: 4px; font-size: 42px; font-weight: 600; }
+      .slip .no { border: 0; background: #d3210a; color: #fff; padding: 30px 32px; }
+      .slip .no small { color: #fff; }
+      #how { height: 470px; padding: 44px; background: #e6e6e1; color: #121316; display: grid; grid-template-columns: 300px 300px 1fr; column-gap: 62px; align-items: stretch; }
+      .card { position: relative; border-radius: 22px; background: #f8f8f5; padding: 32px 28px; display: flex; flex-direction: column; justify-content: space-between; }
+      .card.hat { background: #ff4f00; }
+      .card p { font-size: 38px; line-height: 1.1; white-space: nowrap; }
+      .card svg { height: 62px; align-self: flex-start; }
+      .card::after { content: ""; position: absolute; right: -45px; top: 50%; width: 22px; height: 22px; margin-top: -13px; border: solid #121316; border-width: 6px 6px 0 0; transform: rotate(45deg); }
+      .answers { display: grid; gap: 14px; }
+      .answers div { border-radius: 22px; padding: 0 30px; color: #fff; display: flex; flex-direction: column; justify-content: center; }
+      .answers b { font-size: 38px; font-weight: 600; line-height: 1.1; }
+      .answers span { font-size: 27px; }
+    </style>
+  </head>
+  <body>
+    <div class="pic" id="hero">
+      <div>
+        <div class="lockup">
+          <svg aria-hidden="true" viewBox="3 14 58 35"><path fill="#ff4f00" fill-rule="evenodd" d="M13 38C13 22.5 21 14 32 14s19 8.5 19 24ZM21 27v4h22v-4Z" /><path fill="#ff4f00" d="M6 41h52l3 3.5-3 4.5H6l-3-4.5Z" /></svg>
+          <span>BARET</span>
+        </div>
+        <h1>Can you trust your agent with your money?</h1>
+      </div>
+      <div class="slip">
+        <div><small>The shop asked for</small><b>$0.01 to the shop</b></div>
+        <div><small>Your agent is about to sign</small><b>$0.01 to a thief</b></div>
+        <div class="no"><small>Baret says</small><b>Blocked</b></div>
+      </div>
+    </div>
+    <div style="height: 40px"></div>
+    <div class="pic" id="how">
+      <div class="card">
+        <svg aria-hidden="true" viewBox="0 0 62 62" fill="none" stroke="#121316" stroke-width="5"><rect x="4" y="12" width="54" height="40" rx="8" /><path d="M4 26h54M14 40h14" /></svg>
+        <p>Your agent<br />wants to pay</p>
+      </div>
+      <div class="card hat">
+        <svg aria-hidden="true" viewBox="3 14 58 35"><path fill="#121316" fill-rule="evenodd" d="M13 38C13 22.5 21 14 32 14s19 8.5 19 24ZM21 27v4h22v-4Z" /><path fill="#121316" d="M6 41h52l3 3.5-3 4.5H6l-3-4.5Z" /></svg>
+        <p>Baret looks<br />at it first</p>
+      </div>
+      <div class="answers">
+        <div style="background: #0b6e4c"><b>Safe</b><span>The agent signs</span></div>
+        <div style="background: #8f5500"><b>Caution</b><span>The agent asks you</span></div>
+        <div style="background: #d3210a"><b>Blocked</b><span>Nothing is signed</span></div>
+      </div>
+    </div>
+  </body>
+</html>

@@ -1,5 +1,7 @@
 # @baret/core
 
+The types and rules that [`@baret/guard`](https://www.npmjs.com/package/@baret/guard) and the Baret API share. If you want to check payments, install `@baret/guard`; it brings this package with it. What Baret is: [usebaret.com](https://usebaret.com).
+
 The shared contract of Baret: every type that crosses a package or network boundary. No chain library inside (zod only), so a dApp, a wallet, an agent or the server can all depend on it. Published to npm (MIT) as a dependency of `@baret/guard`.
 
 | Module | What it holds |
@@ -15,7 +17,7 @@ The shared contract of Baret: every type that crosses a package or network bound
 | `chain-config` | Schema of a chain registry entry (data lives in `@baret/chains`) |
 | `adapters` | `EngineAdapter` and `WalletAdapter` interfaces every chain family implements |
 
-Design and rationale: `docs/architecture/engine.md` (repository root) and ADRs 0002, 0003, 0006.
+Design and rationale: [`docs/architecture/engine.md`](https://github.com/Aeztrest/baret/blob/main/docs/architecture/engine.md).
 
 ```ts
 import { createPolicy, analyzeRequestSchema } from "@baret/core";
