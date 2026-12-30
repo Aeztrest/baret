@@ -25,7 +25,9 @@ services:
     # Moved only by .github/workflows/release.yml, to a tagged commit with green checks.
     branch: release
     # No buildFilter: every release deploys, so /health always names the release's commit.
-    autoDeployTrigger: checksPass
+    # Not checksPass: release.yml moves the branch only after CI passed and then waits for this
+    # deploy, and that waiting job is itself a check on the commit, so both would wait forever.
+    autoDeployTrigger: commit
     buildCommand: corepack enable && pnpm install --frozen-lockfile --filter @baret/api... && pnpm --filter @baret/api build
     # The esbuild bundle, not tsx (apps/api/scripts/build.mjs).
     startCommand: node apps/api/dist/main.js
