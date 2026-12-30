@@ -63,7 +63,21 @@ describe("sentryTracker", () => {
     for (const secret of ["secret-token", ACCOUNT, "bk_secret", "HTTP request failed"]) {
       expect(sent[0]).not.toContain(secret);
     }
-    for (const k of ["user", "request", "breadcrumbs", "extra"]) expect(event[k]).toBeUndefined();
+    // The whole event: a field the SDK starts to add must be looked at before it is sent.
+    expect(Object.keys(event).sort()).toEqual([
+      "contexts",
+      "environment",
+      "event_id",
+      "exception",
+      "level",
+      "platform",
+      "release",
+      "sdk",
+      "tags",
+      "timestamp",
+    ]);
+    expect(Object.keys(event.contexts).sort()).toEqual(["runtime", "trace"]);
+    expect(event.sdk.settings.infer_ip).toBe("never");
   });
 
   it("sends one event per kind of error a minute", async () => {

@@ -62,8 +62,6 @@ const tracker = config.sentryDsn
   ? sentryTracker({ dsn: config.sentryDsn, environment: config.env, release: commit })
   : null;
 if (tracker) {
-  // Stacks name the TypeScript files, not the bundle (dist/main.js.map).
-  process.setSourceMapsEnabled(true);
   process.on("uncaughtException", (err) => {
     console.error(err);
     tracker.report({ err, message: "the process crashed", level: "fatal" });

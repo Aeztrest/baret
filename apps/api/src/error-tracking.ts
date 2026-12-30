@@ -73,6 +73,8 @@ export function sentryTracker(o: {
     stackParser: defaultStackParser,
     transport: o.transport ?? makeNodeTransport,
     sendClientReports: false,
+    includeServerName: false,
+    dataCollection: { userInfo: false },
   });
   client.init();
   const sentAt = new Map<string, number>();
@@ -102,6 +104,8 @@ export function sentryTracker(o: {
         {
           level,
           platform: "node",
+          // Without this Sentry adds the sending address and its place to the event.
+          sdk: { settings: { infer_ip: "never" } },
           exception: {
             values: [
               {
