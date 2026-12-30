@@ -128,7 +128,7 @@ export const account = {
     charge: "You pay {amount} now for the rest of this month.",
     credit: "You get {amount} as credit for your next payments.",
     nothing: "You pay nothing now.",
-    later: "After that, {plan} is {price} a month, plus tax where it applies.",
+    later: "After that, {plan} is {price} a month.",
     confirm: "Change my plan",
     cancel: "Go back",
     waiting: "Done. Your new plan shows here in a moment.",
