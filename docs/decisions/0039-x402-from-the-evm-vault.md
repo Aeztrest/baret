@@ -1,6 +1,6 @@
 # 0039 — x402 payments out of the EVM vault, within its limits
 
-Status: Proposed
+Status: Accepted (2026-12-30)
 Date: 2026-12-30
 Deciders: Ezgin (owner)
 
