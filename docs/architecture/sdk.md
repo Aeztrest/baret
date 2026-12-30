@@ -1,6 +1,6 @@
 # SDKs: `@baret/guard` and `@baret/agent-kit`
 
-Status: **in progress** — `@baret/guard` 0.2.0 built and packed (not published yet: T2.6, T0.8); `@baret/agent-kit` for EVM (T2.8) and Stellar (T3.5), 2026-12-16; not published
+Status: **in progress** — `@baret/guard` 0.2.0 on npm since 2026-12-30; `@baret/agent-kit` for EVM (T2.8) and Stellar (T3.5), 2026-12-16; not published
 Last verified: 2026-12-29 (signed verdicts only; the rest 2026-12-17)
 
 ## 1. `@baret/guard` — for dApps and wallets
@@ -44,5 +44,5 @@ Built for EVM (T2.8) and Stellar (T3.5), 2026-12-16; usage in `packages/agent-ki
 - The multichain line starts at **0.2.0** (breaking: `chain` field, policy v2, unified codes). 0.1.x stays documented as Monad-only.
 - Published from CI on a release tag only, with npm provenance. Who owns the `@baret` npm scope: to confirm (`TASKS.md`).
 - Each published package has a README with a quickstart that is run in CI against the staging API (Phase 2).
-- Checked 2026-12-30: the npm README was rewritten in plain words; its example ran from the packed tarballs in an empty project against `https://api.usebaret.com` and came back `blocked`. npm still serves 0.1.4 until a release tag publishes 0.2.0. The page's pictures load from `docs/assets` on `main`.
+- Checked 2026-12-30: the npm README was rewritten in plain words; its example ran from the packed tarballs in an empty project against `https://api.usebaret.com` and came back `blocked`. 0.2.0 is on npm since the same day; installed from there, the example compiles and answers `blocked` against staging. The page's pictures load from `docs/assets` on `main`.
 - Checked 2026-11-07: `pnpm pack` of `@baret/core` and `@baret/guard` gives tarballs with built `dist/` only and `workspace:*` rewritten to `0.2.0`; installed with npm in an empty project, the README call ran against `apps/api` on Monad testnet with the expected answers.
