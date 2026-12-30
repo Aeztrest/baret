@@ -104,7 +104,8 @@ export function sentryTracker(o: {
         {
           level,
           platform: "node",
-          // Without this Sentry adds the sending address and its place to the event.
+          // Asks Sentry not to take a user address from the connection. It still shows the
+          // place the event came from: this server's, never a caller's.
           sdk: { settings: { infer_ip: "never" } },
           exception: {
             values: [
