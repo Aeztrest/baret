@@ -35,6 +35,7 @@ type State =
   | { kind: "edited" }
   | { kind: "running" }
   | { kind: "live"; answer: Answer; seconds: string }
+  | { kind: "limited" }
   | { kind: "unreachable" };
 
 const short = (address: string) =>
@@ -73,6 +74,10 @@ function shownOf(state: State): Shown {
   }
   if (state.kind === "running") {
     return { verdict: "none", word: copy.running, title: copy.asking, body: "", when: "" };
+  }
+  if (state.kind === "limited") {
+    const { label, title, body } = common.rateLimited;
+    return { verdict: "none", word: label, title, body, when: "" };
   }
   if (state.kind === "unreachable") {
     const { title, body } = copy.unreachable;
@@ -132,7 +137,8 @@ export function PaymentCheck(): JSX.Element {
     // A newer choice or edit took over: this answer is for a payment no longer shown.
     if (aborter.signal.aborted) return;
     const seconds = ((performance.now() - from) / 1000).toFixed(1);
-    setState(answer ? { kind: "live", answer, seconds } : { kind: "unreachable" });
+    if (answer === "limited") setState({ kind: "limited" });
+    else setState(answer ? { kind: "live", answer, seconds } : { kind: "unreachable" });
   };
 
   const shown = shownOf(state);

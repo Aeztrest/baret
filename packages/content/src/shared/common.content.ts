@@ -58,6 +58,13 @@ export const common = {
     },
   },
 
+  /** The site's live checks when the visitor's limit is reached: not a verdict on the request. */
+  rateLimited: {
+    label: "Not checked",
+    title: "Too many checks in a minute",
+    body: "Nothing was checked this time. Wait a minute, then press again.",
+  },
+
   /** How complete the simulation behind a verdict was. */
   confidence: {
     title: "Confidence",

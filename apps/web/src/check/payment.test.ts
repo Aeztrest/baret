@@ -50,6 +50,11 @@ describe("the live answer", () => {
     });
   });
 
+  it("is limited, not a verdict, when the visitor asked too often", async () => {
+    answer({ error: { code: "rate_limited" } }, 429);
+    expect(await askBaret(SCENARIOS.match, signal)).toBe("limited");
+  });
+
   it("is null on an error, an unknown shape or a network failure", async () => {
     answer({ decision: "safe", findings: [] }, 503);
     expect(await askBaret(SCENARIOS.match, signal)).toBeNull();
