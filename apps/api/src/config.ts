@@ -116,6 +116,20 @@ const envSchema = z.object({
   BARET_ZEPTOMAIL_URL: z.string().url().default("https://api.zeptomail.eu/v1.1/email"),
   /** The sender, an address on a domain verified in ZeptoMail. */
   BARET_MAIL_FROM: z.email().default("approvals@usebaret.com"),
+  /** Error tracking (ADR-0033): the Sentry project's DSN. Empty: errors stay in the log. */
+  SENTRY_DSN: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^https:\/\/\w+@[\w.-]+\/\d+$/,
+          "must be a Sentry DSN (https://<key>@<host>/<project>)",
+        )
+        .nullable(),
+    ),
   /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
   DATABASE_URL: z
     .string()
@@ -163,6 +177,8 @@ export interface ApiConfig {
     github: OAuthClient | null;
     google: OAuthClient | null;
   };
+  /** Sentry DSN (ADR-0033); null: errors are only logged. */
+  sentryDsn: string | null;
   /** E-mail to owners (TB.24g-2); null: none configured. */
   mail: { token: string; url: string; from: string } | null;
 }
@@ -241,6 +257,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
           }
         : null,
     databaseUrl: e.DATABASE_URL,
+    sentryDsn: e.SENTRY_DSN,
     reportedFeeds: e.BARET_REPORTED_FEEDS,
     signIn: {
       publicUrl: e.BARET_PUBLIC_URL,

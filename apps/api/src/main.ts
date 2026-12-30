@@ -39,6 +39,7 @@ import { verdictSigner } from "./attest.js";
 import type { AccountStore } from "./auth.js";
 import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
+import { sentryTracker } from "./error-tracking.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { offerChecker } from "./offer-check.js";
 import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
@@ -54,6 +55,19 @@ const addr = (a: string) => a as `0x${string}`;
  * → HTTP. The only place that knows which families exist.
  */
 const config = loadConfig();
+const commit = process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null;
+
+// Error tracking (ADR-0033). A crash is reported first, then ends the process as before.
+const tracker = config.sentryDsn
+  ? sentryTracker({ dsn: config.sentryDsn, environment: config.env, release: commit })
+  : null;
+if (tracker) {
+  process.on("uncaughtException", (err) => {
+    console.error(err);
+    tracker.report({ err, message: "the process crashed", level: "fatal" });
+    tracker.close(2000).finally(() => process.exit(1));
+  });
+}
 
 // The store (ADR-0016). The API starts with or without it (ADR-0017): until its migrations
 // have run, managed keys get 503 and usage and the check log are skipped.
@@ -273,7 +287,8 @@ const app = await buildApp({
       ? adapter.health(chain)
       : Promise.resolve({ reachable: false, rightChain: false, simulation: "none" as const });
   },
-  commit: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null,
+  commit,
+  tracker,
   // A hire is analysed in process, by the same engine as /v1/analyze; any error is "no
   // verdict", which the deliverable says plainly (never Safe).
   market: config.market
@@ -285,6 +300,8 @@ const app = await buildApp({
     : null,
 });
 
+if (tracker) app.addHook("onClose", () => tracker.close(2000));
+app.log.info(tracker ? "error tracking on" : "SENTRY_DSN is empty: errors are only logged");
 if (engine.chains.length === 0) {
   app.log.warn("no chain is enabled: set CHAIN_<SLUG>_RPC_URL (docs/operations/environments.md)");
 }
