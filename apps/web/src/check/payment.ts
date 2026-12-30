@@ -46,6 +46,7 @@ const answerSchema = z.object({
   decision: z.enum(["safe", "caution", "blocked"]),
   findings: z.array(finding),
   pinnedAt: z.object({ value: z.string() }).nullish(),
+  meta: z.object({ requestId: z.string() }).nullish(),
 });
 
 export interface Answer {
@@ -56,6 +57,8 @@ export interface Answer {
     readonly blocking: boolean;
   }[];
   readonly block: string | null;
+  /** The live verdict's id, to ask for its explanation; a recorded answer has none. */
+  readonly requestId?: string | null;
 }
 
 /** What the live API answered for each scenario on this day; shown until the visitor asks. */
@@ -175,8 +178,13 @@ export async function askBaret(payment: Payment, signal: AbortSignal): Promise<A
     if (!res.ok) return null;
     const parsed = answerSchema.safeParse(await res.json());
     if (!parsed.success) return null;
-    const { decision, findings, pinnedAt } = parsed.data;
-    return { decision, findings, block: pinnedAt?.value ?? null };
+    const { decision, findings, pinnedAt, meta } = parsed.data;
+    return {
+      decision,
+      findings,
+      block: pinnedAt?.value ?? null,
+      requestId: meta?.requestId ?? null,
+    };
   } catch {
     return null;
   }

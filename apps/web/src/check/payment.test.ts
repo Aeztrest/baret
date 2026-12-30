@@ -46,6 +46,7 @@ describe("the live answer", () => {
       decision: "safe",
       findings: [],
       block: "7",
+      requestId: null,
     });
   });
 

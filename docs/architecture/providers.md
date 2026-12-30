@@ -25,7 +25,7 @@ External data and model services, all **optional** and behind interfaces in `pac
 | Stellar expert / community lists | Reputation | Stellar | Baret-Stellar | research |
 | Cleanverse | Compliance | EVM (Monad) | Metropolis | optional |
 | Envio HyperIndex | Indexer | EVM | Metropolis | yes (Monad first) |
-| KIMI (Moonshot) / Qwen / Claude | LLM | — | Metropolis (KIMI explain, Qwen reviewer) | explain + policy draft in Phase 2; model choice open |
+| Any OpenAI-compatible model (Cloudflare Workers AI for now) | LLM | — | new (`apps/api/src/explain.ts`) | **built** for `/v1/explain` (ADR-0034), off until its key is set; policy draft later |
 | Dynamic (MPC server wallet) | agent signer | EVM | Metropolis | backlog |
 | Mera (passkey smart account) | wallet | Monad | Metropolis | backlog |
 

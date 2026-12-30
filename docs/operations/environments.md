@@ -14,7 +14,7 @@ Last verified: 2026-11-07
 ## 2. Naming
 
 - Chain variables: `CHAIN_<SLUG>_<NAME>`, where `<SLUG>` is the `envSlug` in the chain's registry file: `MONAD_TESTNET`, `MONAD`, `ETHEREUM`, `ARC_TESTNET`, `ARC`, `BASE_SEPOLIA`, `BASE`, `STELLAR_TESTNET`, `STELLAR`, `CASPER_TEST`, `CASPER`, `NEAR_TESTNET`, `NEAR_MAINNET`.
-- Application variables: `BARET_*`. Provider variables: the provider's name (`NANSEN_*`, `KIMI_*`).
+- Application variables: `BARET_*`. Provider variables: the provider's name (`NANSEN_*`).
 - Contract addresses are **not** variables; they come from `packages/chains/deployments/`.
 - Legacy names not used: `MONAD_TESTNET_*`, `DELTAG_*`, generic `RPC_URL` / `CHAIN_ID`.
 
@@ -59,7 +59,8 @@ Last verified: 2026-11-07
 | `BARET_ATTESTATION_KEY` | no | the Ed25519 seed that signs verdicts (TB.7, ADR-0027): 32 bytes, base64 or hex. On staging Render generates it (`generateValue`), and nobody needs to see it; its public key is at `/.well-known/baret-keys.json`. Empty: `attest: true` answers 503 `attestation_unavailable`. Rotation: `docs/operations/security.md` §2 |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
 | `CLEANVERSE_*` | no | compliance |
-| `LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`, `BARET_LLM_DAILY_LIMIT` | no | `/v1/explain`, `/v1/policy/draft` (provider choice open) |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | no | `/v1/explain` (ADR-0034): any OpenAI-compatible endpoint, all three or none; none: 503. Cloudflare Workers AI: `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`, an API token with the Workers AI permission, `@cf/openai/gpt-oss-20b`. The key is a secret |
+| `BARET_LLM_DAILY_LIMIT` | no | Model calls a UTC day (default 200) |
 | `X402_*` | no | seller side, Phase 6 |
 
 ## 4. `apps/web` and `apps/extension` (build-time)

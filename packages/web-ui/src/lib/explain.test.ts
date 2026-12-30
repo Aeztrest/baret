@@ -11,7 +11,7 @@ const goodAnswer = (language = "en") => ({
     advice: "Do not sign it.",
   },
   language,
-  model: { provider: "kimi", name: "kimi-k2" },
+  model: { provider: "llm.example", name: "some-model" },
 });
 
 const json = (status: number, body: unknown) =>
@@ -46,7 +46,7 @@ describe("parseExplainAnswer", () => {
     ["an empty point", (a) => ({ ...a, explanation: { ...a.explanation, points: [""] } })],
     ["a missing advice", (a) => ({ ...a, explanation: { ...a.explanation, advice: undefined } })],
     ["no explanation", (a) => ({ ...a, explanation: null })],
-    ["a model with no name", (a) => ({ ...a, model: { provider: "kimi" } })],
+    ["a model with no name", (a) => ({ ...a, model: { provider: "llm.example" } })],
   ];
   it.each(bad)("refuses %s", (_, make) => {
     expect(parseExplainAnswer(make(goodAnswer()))).toBeNull();
@@ -65,12 +65,12 @@ describe("fetchExplanation", () => {
   });
 
   it.each([
-    [503, { error: "explain_unavailable" }, "explain_unavailable"],
-    [404, { error: "verdict_unknown" }, "verdict_unknown"],
+    [503, { error: { code: "explain_unavailable", message: "" } }, "explain_unavailable"],
+    [404, { error: { code: "verdict_unknown", message: "" } }, "verdict_unknown"],
     [
       429,
-      { statusCode: 429, error: "Too Many Requests", message: "Rate limit exceeded" },
-      "Too Many Requests",
+      { error: { code: "rate_limited", message: "more than 20 requests a minute" } },
+      "rate_limited",
     ],
   ])("reports a %i with the body's error code", async (status, body, code) => {
     const fetchImpl = vi.fn(async () => json(status, body));

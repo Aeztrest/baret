@@ -324,6 +324,13 @@
     .payments label {
       padding-inline: 1.5rem;
     }
+    /* The explanation makes the sheet much taller; the choices keep their size. */
+    .check:has(.sheet-words) {
+      align-items: start;
+    }
+    .check:has(.sheet-words) .payments label {
+      min-height: 7.5rem;
+    }
   }
   .sheet {
     overflow: hidden;
@@ -344,6 +351,9 @@
   }
   .sheet form {
     padding: 1.25rem clamp(1rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+  }
+  .sheet-words {
+    padding: 0 clamp(1rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
   }
   .sheet table {
     width: 100%;

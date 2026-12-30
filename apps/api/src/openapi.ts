@@ -10,6 +10,7 @@ import {
 } from "@baret/core";
 import { ENGINE_VERSION } from "@baret/engine";
 import { z } from "zod";
+import { explainAnswerSchema, explainRequestSchema } from "./explain.js";
 
 /**
  * The public API as OpenAPI 3.1 (`GET /v1/openapi.json`). Request and verdict schemas are
@@ -36,6 +37,7 @@ const countsByCode = z.object({
 });
 
 export const responseSchemas = {
+  Explanation: explainAnswerSchema,
   Error: errorSchema,
   Chains: z.object({
     chains: z.array(
@@ -277,6 +279,25 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
           },
         },
       },
+      "/v1/explain": {
+        post: {
+          tags: ["Checks"],
+          operationId: "explain",
+          summary: "One of your recent verdicts in plain words, written by a language model",
+          description:
+            "`requestId` is the verdict's `meta.requestId`. The decision is copied from the verdict; the model gets the finding codes and Baret's sentences for them, never the request. Show the verdict from `/v1/analyze`, with or without this answer.",
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: ref("ExplainRequest") } },
+          },
+          responses: {
+            "200": { ...ok("Explanation", "The explanation"), headers: rateHeaders },
+            ...common,
+            "404": err("verdict_unknown: not your verdict, or no longer held"),
+            "503": err("explain_unavailable: no model, no answer, or the day's limit is reached"),
+          },
+        },
+      },
       "/v1/reputation": {
         get: {
           tags: ["Data"],
@@ -488,6 +509,7 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
       },
       schemas: {
         AnalyzeRequest: json(analyzeRequestSchema, "input"),
+        ExplainRequest: json(explainRequestSchema, "input"),
         Verdict: {
           ...json(verdictSchema),
           description: `decision is one of ${DECISIONS.join(", ")}: safe means no findings; blocked exactly when a finding blocks.`,

@@ -1,5 +1,6 @@
 import { common, findings as findingCopy, home } from "@baret/content";
 import { bodyOf, hasValues } from "@baret/web-ui/components/CheckBlocks";
+import { PlainWords } from "@baret/web-ui/components/PlainWords";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import { type JSX, useEffect, useId, useRef, useState } from "react";
@@ -256,6 +257,13 @@ export function PaymentCheck(): JSX.Element {
               </p>
             </div>
           </form>
+          {state.kind === "live" ? (
+            <PlainWords
+              requestId={state.answer.requestId ?? null}
+              verdict={state.answer.decision}
+              wrap={(block) => <div className="sheet-words">{block}</div>}
+            />
+          ) : null}
         </div>
       </div>
     </section>

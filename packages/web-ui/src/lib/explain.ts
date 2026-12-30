@@ -3,7 +3,7 @@ import type { Verdict } from "./check-types.js";
 
 /**
  * The client side of /v1/explain: the model's plain-words reading of a verdict
- * (docs/architecture/api.md, TASKS.md T2.7: the route is not ported yet).
+ * (docs/architecture/api.md, ADR-0034).
  *
  * Every failure (no key on the server, a slow model, a bad answer) ends as
  * "unavailable", and the block then renders nothing, so the screen reads
@@ -69,7 +69,7 @@ export function parseExplainAnswer(body: unknown): ExplainAnswer | null {
 
 /**
  * One ask to the server: the answer, or a failure with the HTTP status (0 for
- * a network error, an abort or a timeout) and the body's `error` code when
+ * a network error, an abort or a timeout) and the body's `error.code` when
  * the body parses. A 2xx with a bad body is a failure with that status.
  */
 export type ExplainResult =
@@ -78,7 +78,9 @@ export type ExplainResult =
 async function errorCode(res: Response): Promise<string | null> {
   try {
     const body: unknown = await res.json();
-    return isObject(body) && typeof body.error === "string" ? body.error : null;
+    return isObject(body) && isObject(body.error) && typeof body.error.code === "string"
+      ? body.error.code
+      : null;
   } catch {
     return null;
   }

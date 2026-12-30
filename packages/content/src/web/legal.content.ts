@@ -26,7 +26,7 @@ export const legal = {
         "What Baret collects when you use its API, sign in or visit usebaret.com, why, where it is kept and how to ask for it to be deleted.",
     },
     title: "Privacy policy",
-    updated: "Last updated 29 December 2026",
+    updated: "Last updated 30 December 2026",
     intro:
       "Baret checks blockchain transactions before they are signed. This page says what data that takes, what Baret keeps and what it does with it.",
     sections: [
@@ -46,6 +46,7 @@ export const legal = {
           "For your own API keys, Baret also keeps a list of the x402 payments it allowed: site, payee, amount, network and time. It counts your limits with it and shows it on your dashboard.",
           "Baret counts how many checks each key makes a day and how they ended.",
           "Baret uses this to answer you, to count your usage against your plan, to find and fix wrong answers, and to learn which addresses and contracts are dangerous.",
+          "When you ask for a verdict in plain words, a language model writes it. The model gets the decision and Baret's own sentences about it, never your request or an address.",
           "Addresses and contracts that checks flag may be shared or sold as threat data, with the codes that flagged them. Your requests themselves are never sold.",
         ],
       },
@@ -77,7 +78,7 @@ export const legal = {
       {
         title: "Where it is kept",
         body: [
-          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
+          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. The language model runs on Cloudflare. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
           "These providers process data for Baret and keep their own server logs, under their own policies.",
         ],
       },
