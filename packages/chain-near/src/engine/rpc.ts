@@ -37,6 +37,8 @@ export interface NearRpc {
     publicKey: string,
     blockHash: string,
   ): Promise<NearAccessKey | null>;
+  /** yoctoNEAR one unit of gas costs at that block. */
+  gasPrice(blockHash: string): Promise<bigint>;
   /** The chain id the node serves ("testnet", "mainnet"). */
   chainId(): Promise<string>;
 }
@@ -69,16 +71,26 @@ export const RPC_RETRY_DELAYS_MS = [250, 1000] as const;
 const MAX_RETRY_AFTER_MS = 2000;
 
 export class JsonNearRpc implements NearRpc {
+  /**
+   * `url` may be a list: the first is the chain's own endpoint, the others take a try the one
+   * before could not answer. Every read names its block by hash, so a fallback answers about
+   * the same state or not at all.
+   */
+  private readonly urls: readonly string[];
+
   constructor(
-    private readonly url: string,
+    url: string | readonly string[],
     private readonly timeoutMs: number,
     private readonly fetchImpl: typeof fetch = fetch,
     private readonly retryDelaysMs: readonly number[] = RPC_RETRY_DELAYS_MS,
-  ) {}
+  ) {
+    this.urls = typeof url === "string" ? [url] : url;
+  }
 
   /**
-   * One JSON-RPC call. A network error, a 429 or a 5xx is tried again, up to twice, with a
-   * growing pause (public NEAR RPCs rate limit in bursts): the server's `Retry-After` when
+   * One JSON-RPC call. A network error, a 429 or a 5xx, or a node that has not seen the block
+   * yet, goes to the next endpoint at once; when every endpoint has failed, the round is tried
+   * again, up to twice, with a growing pause (public NEAR RPCs rate limit in bursts): the server's `Retry-After` when
    * it sends one (capped), otherwise the next delay, each with +-20% jitter so concurrent
    * analyses do not retry in step. A last failure is RpcUnavailableError, which the API
    * answers as 503, never as a verdict.
@@ -95,25 +107,32 @@ export class JsonNearRpc implements NearRpc {
         await new Promise((r) => setTimeout(r, base * (0.8 + Math.random() * 0.4)));
       }
       wait = 0;
-      let res: Response;
-      try {
-        res = await this.fetchImpl(this.url, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ jsonrpc: "2.0", id: "baret", method, params }),
-          signal: AbortSignal.timeout(this.timeoutMs),
-        });
-      } catch (e) {
-        last = (e as Error).message;
-        continue;
+      for (const url of this.urls) {
+        let res: Response;
+        try {
+          res = await this.fetchImpl(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: "baret", method, params }),
+            signal: AbortSignal.timeout(this.timeoutMs),
+          });
+        } catch (e) {
+          last = (e as Error).message;
+          continue;
+        }
+        if (res.status === 429 || res.status >= 500) {
+          last = `HTTP ${res.status}`;
+          wait = retryAfterMs(res.headers.get("retry-after"));
+          continue;
+        }
+        if (!res.ok) throw new RpcUnavailableError(`HTTP ${res.status}`);
+        const answer = (await res.json()) as { result?: unknown; error?: unknown };
+        if (this.urls.length > 1 && isUnknownBlock(answer.error)) {
+          last = "unknown block";
+          continue;
+        }
+        return answer;
       }
-      if (res.status === 429 || res.status >= 500) {
-        last = `HTTP ${res.status}`;
-        wait = retryAfterMs(res.headers.get("retry-after"));
-        continue;
-      }
-      if (!res.ok) throw new RpcUnavailableError(`HTTP ${res.status}`);
-      return (await res.json()) as { result?: unknown; error?: unknown };
     }
     throw new RpcUnavailableError(last);
   }
@@ -221,6 +240,13 @@ export class JsonNearRpc implements NearRpc {
     };
   }
 
+  async gasPrice(blockHash: string): Promise<bigint> {
+    const { result, error } = await this.call("gas_price", [blockHash]);
+    const price = (result as { gas_price?: string } | undefined)?.gas_price;
+    if (error || !price || !/^\d+$/.test(price)) throw new RpcUnavailableError("gas_price");
+    return BigInt(price);
+  }
+
   async chainId(): Promise<string> {
     const { result, error } = await this.call("status", []);
     const id = (result as { chain_id?: string } | undefined)?.chain_id;
@@ -234,6 +260,10 @@ export function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
   return btoa(bin);
+}
+
+function isUnknownBlock(error: unknown): boolean {
+  return error !== undefined && JSON.stringify(error).includes("UNKNOWN_BLOCK");
 }
 
 function isUnknownAccount(error: unknown): boolean {

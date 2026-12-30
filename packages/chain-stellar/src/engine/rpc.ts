@@ -59,6 +59,11 @@ export interface StellarAccount {
   id: string;
   /** Stroops. */
   balance: bigint;
+  /**
+   * The last sequence number the account used. A new account starts at its creation ledger
+   * shifted 32 bits left and only ever counts up, so the high bits date it.
+   */
+  sequence: bigint;
   /** Stroops the account must keep: (2 + subentries + sponsoring − sponsored) × base reserve. */
   reserve: bigint;
   /** Stroops promised to open sell offers. */
@@ -97,23 +102,34 @@ export function toAsset(asset: string): Asset {
   return new Asset(code ?? "", issuer);
 }
 
-export class JsonStellarRpc implements StellarRpc {
-  private readonly server: rpc.Server;
+/** Public nodes limit bursts: one more round after this pause, before the read fails. */
+const RETRY_DELAY_MS = 400;
 
+export class JsonStellarRpc implements StellarRpc {
+  private readonly servers: readonly rpc.Server[];
+
+  /**
+   * `url` may be a list: the first is the chain's own endpoint, the others answer when the one
+   * before is rate limited or down. Stellar RPC serves only the latest ledger, so another node
+   * can be a ledger apart, as two calls to one node can.
+   */
   constructor(
-    url: string,
+    url: string | readonly string[],
     private readonly timeoutMs: number,
+    private readonly retryDelayMs: number = RETRY_DELAY_MS,
   ) {
-    this.server = new rpc.Server(url, { allowHttp: url.startsWith("http://"), timeout: timeoutMs });
+    this.servers = (typeof url === "string" ? [url] : url).map(
+      (u) => new rpc.Server(u, { allowHttp: u.startsWith("http://"), timeout: timeoutMs }),
+    );
   }
 
   async passphrase(): Promise<string> {
-    const n = await this.read("getNetwork", () => this.server.getNetwork());
+    const n = await this.read("getNetwork", (s) => s.getNetwork());
     return n.passphrase;
   }
 
   async latestLedger(): Promise<number> {
-    const l = await this.read("getLatestLedger", () => this.server.getLatestLedger());
+    const l = await this.read("getLatestLedger", (s) => s.getLatestLedger());
     return l.sequence;
   }
 
@@ -199,7 +215,7 @@ export class JsonStellarRpc implements StellarRpc {
   }
 
   async simulate(tx: Transaction): Promise<Simulation> {
-    const res = await this.read("simulateTransaction", () => this.server._simulateTransaction(tx));
+    const res = await this.read("simulateTransaction", (s) => s._simulateTransaction(tx));
     const events: ContractEvent[] = [];
     for (const raw of res.events ?? []) {
       const d = xdr.DiagnosticEvent.fromXdr(raw, "base64");
@@ -246,17 +262,30 @@ export class JsonStellarRpc implements StellarRpc {
     const out: rpc.Api.LedgerEntryResult[] = [];
     for (let i = 0; i < keys.length; i += MAX_KEYS) {
       const chunk = keys.slice(i, i + MAX_KEYS).map((k) => xdr.LedgerKey.fromXdr(k, "base64"));
-      const res = await this.read("getLedgerEntries", () => this.server.getLedgerEntries(...chunk));
+      const res = await this.read("getLedgerEntries", (s) => s.getLedgerEntries(...chunk));
       out.push(...res.entries);
     }
     return out;
   }
 
-  private async read<T>(method: string, call: () => Promise<T>): Promise<T> {
+  /** One read, from the first node that answers. All of it stays within one timeout. */
+  private async read<T>(method: string, call: (server: rpc.Server) => Promise<T>): Promise<T> {
     let timer: NodeJS.Timeout | undefined;
+    const attempts = async (): Promise<T> => {
+      let last: unknown;
+      for (const [i, server] of [...this.servers, ...this.servers].entries()) {
+        if (i === this.servers.length) await new Promise((r) => setTimeout(r, this.retryDelayMs));
+        try {
+          return await call(server);
+        } catch (err) {
+          last = err;
+        }
+      }
+      throw last;
+    };
     try {
       return await Promise.race([
-        call(),
+        attempts(),
         new Promise<T>((_, reject) => {
           timer = setTimeout(() => reject(new Error("timed out")), this.timeoutMs);
         }),
@@ -291,6 +320,7 @@ export function parseAccount(id: string, e: xdr.AccountEntry): StellarAccount {
   return {
     id,
     balance: e.balance,
+    sequence: BigInt(e.seqNum),
     reserve: BigInt(2 + subentries + sponsoring - sponsored) * BASE_RESERVE,
     sellingLiabilities: selling,
     subentries,

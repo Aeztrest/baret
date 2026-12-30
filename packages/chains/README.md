@@ -20,6 +20,10 @@ Follow `docs/architecture/chain-adapters.md` §4: add `chains/<slug>.json`, impo
 
 Add the contract to `deployments/<slug>.json` in the same PR as the deploy, with the block, the transaction hash and the date its code was checked on chain. Never type an address into an app.
 
+## Reported addresses
+
+`reported/ofac-sdn.json` (EVM) and `reported/stellar-expert.json` (Stellar) are public lists, rebuilt whole by `node tooling/reported-refresh.mjs`. `reportedAddresses(chain)` merges them with the showcase entries marked `reported`. Import it from `@baret/chains/reported`: the lists are over a megabyte, so the main entry point does not carry them into a page or an SDK.
+
 ## Known x402 facilitators
 
 `facilitators/x402-evm.json` names the accounts x402 facilitators settle from, each with its source. Rebuild it with `node tooling/x402-facilitators.mjs`, then `pnpm exec biome check --write packages/chains`. `x402Facilitator(chain, account)` reads it. It only gives a name: being on it is no reason to trust a payment.

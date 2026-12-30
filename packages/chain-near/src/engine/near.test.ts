@@ -113,6 +113,7 @@ function fakeRpc(over: Partial<{ remaining: string; paused: boolean }> = {}): Ne
       }
       return null;
     },
+    gasPrice: async () => 100_000_000n,
     viewAccessKey: async (account, key) => KEYS[`${account}/${key}`] ?? null,
     chainId: async () => "testnet",
   };

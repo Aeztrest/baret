@@ -451,7 +451,7 @@ export const FINDING_SPECS = {
   COUNTERPARTY_HISTORY_UNAVAILABLE: {
     severity: "medium",
     rule: warning,
-    families: ["near", "evm"],
+    families: ["near", "evm", "stellar"],
   },
   // Reported on the shared NEAR blocklist, below its threshold and not confirmed.
   COUNTERPARTY_REPORTED: { severity: "medium", rule: warning, families: ["near"] },
