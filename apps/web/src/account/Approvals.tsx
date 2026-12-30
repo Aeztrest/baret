@@ -4,6 +4,7 @@ import { fill } from "@baret/web-ui/lib/util";
 import { type JSX, useState } from "react";
 import { Hold } from "../site/Hold.js";
 import { type AccountKey, decideOwnApproval, type OwnApproval } from "./api.js";
+import { Card, Empty } from "./Card.js";
 import { amountText, siteOf } from "./Payments.js";
 import { Terms } from "./Terms.js";
 import { when } from "./when.js";
@@ -35,7 +36,7 @@ function Waiting({
   };
   return (
     <li className="grid gap-4">
-      <h4 className={T.h3}>{fill(copy.from, { agent })}</h4>
+      <h3 className={T.h3}>{fill(copy.from, { agent })}</h3>
       <Terms approval={approval} />
       <p className={T.small}>{approve.note}</p>
       <div className="flex flex-wrap gap-3">
@@ -76,33 +77,28 @@ export function Approvals({
   const c = copy.columns;
   return (
     <>
-      <section className="grid gap-5" aria-labelledby="waiting-title">
-        <h3 id="waiting-title" className={T.h3}>
-          {copy.waiting}
-        </h3>
+      <Card id="waiting-title" title={copy.waiting}>
         {waiting.length === 0 ? (
-          <p className={T.body}>{copy.none}</p>
+          <p>{copy.none}</p>
         ) : (
-          <ul className="grid gap-10">
+          <ul className="grid gap-8">
             {waiting.map((a) => (
               <Waiting key={a.id} approval={a} agent={name(a.keyId)} onDone={onDone} />
             ))}
           </ul>
         )}
-      </section>
-      <section className="grid gap-5" aria-labelledby="earlier-title">
-        <h3 id="earlier-title" className={T.h3}>
-          {copy.history}
-        </h3>
+      </Card>
+      <Card id="earlier-title" title={copy.history} flush>
         {earlier.length === 0 ? (
-          <p className={T.body}>{copy.noHistory}</p>
+          <Empty>{copy.noHistory}</Empty>
         ) : (
-          <table className="ruled activity !mb-0">
-            <caption className="sr-only">{copy.history}</caption>
+          <table className="data">
             <thead>
               <tr>
                 <th scope="col">{c.site}</th>
-                <th scope="col">{c.amount}</th>
+                <th scope="col" className="num">
+                  {c.amount}
+                </th>
                 <th scope="col">{c.agent}</th>
                 <th scope="col">{c.status}</th>
                 <th scope="col">{c.when}</th>
@@ -112,7 +108,7 @@ export function Approvals({
               {earlier.map((a) => (
                 <tr key={a.id}>
                   <th scope="row">{siteOf(a.terms.origin)}</th>
-                  <td data-label={c.amount} className="tabular-nums">
+                  <td data-label={c.amount} className="num strong">
                     {amountText(a.terms.chain, a.terms.asset, a.terms.amount)}
                   </td>
                   <td data-label={c.agent}>{name(a.keyId)}</td>
@@ -125,7 +121,7 @@ export function Approvals({
             </tbody>
           </table>
         )}
-      </section>
+      </Card>
     </>
   );
 }

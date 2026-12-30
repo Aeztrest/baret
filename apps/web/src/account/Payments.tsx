@@ -1,5 +1,4 @@
 import { account } from "@baret/content";
-import { T } from "@baret/web-ui/lib/type";
 import { type JSX, useEffect, useRef, useState } from "react";
 import { assetAmount, chainName } from "./amount.js";
 import { type AccountKey, loadPayments, type Payment } from "./api.js";
@@ -93,30 +92,32 @@ export function Payments({
 
   if (!list) {
     return failed ? (
-      <p className={T.body} role="alert">
+      <p className="con-empty" role="alert">
         {copy.failed}
       </p>
     ) : (
       <div className="min-h-32" aria-busy="true" />
     );
   }
-  if (list.payments.length === 0) return <p className={T.body}>{copy.none}</p>;
+  if (list.payments.length === 0) return <p className="con-empty">{copy.none}</p>;
   const c = copy.columns;
   const rows = brief ? list.payments.slice(0, 5) : list.payments;
   const name = (id: string) => keys.find((k) => k.id === id)?.label ?? id;
   return (
-    <div className="grid gap-4">
+    <div>
       {failed ? (
-        <p className={T.small} role="alert">
+        <p className="con-empty" role="alert">
           {copy.stale}
         </p>
       ) : null}
-      <table className="ruled activity !mb-0">
+      <table className="data">
         <caption className="sr-only">{brief ? copy.latest : copy.title}</caption>
         <thead>
           <tr>
             <th scope="col">{c.site}</th>
-            <th scope="col">{c.amount}</th>
+            <th scope="col" className="num">
+              {c.amount}
+            </th>
             {keyId ? null : <th scope="col">{c.agent}</th>}
             <th scope="col">{c.network}</th>
             {brief ? null : <th scope="col">{c.payTo}</th>}
@@ -128,14 +129,14 @@ export function Payments({
           {rows.map((p) => (
             <tr key={p.id}>
               <th scope="row">{siteOf(p.origin)}</th>
-              <td data-label={c.amount} className="tabular-nums !text-[color:var(--fg)]">
+              <td data-label={c.amount} className="num strong">
                 {amountText(p.chain, p.asset, p.amount)}
               </td>
               {keyId ? null : <td data-label={c.agent}>{name(p.keyId)}</td>}
               <td data-label={c.network}>{chainName(p.chain)}</td>
               {brief ? null : (
                 <td data-label={c.payTo}>
-                  <code>{p.payTo}</code>
+                  <code title={p.payTo}>{p.payTo}</code>
                 </td>
               )}
               <td data-label={c.verdict}>
@@ -151,7 +152,7 @@ export function Payments({
         </tbody>
       </table>
       {!brief && list.next ? (
-        <div>
+        <div className="data-foot">
           <button type="button" className="btn" disabled={busy} onClick={() => void older()}>
             {busy ? copy.loading : copy.older}
           </button>

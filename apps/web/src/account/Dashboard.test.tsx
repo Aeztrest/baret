@@ -1,6 +1,6 @@
 import { getChain } from "@baret/chains";
 import { approve, account as copy } from "@baret/content";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Component as AccountPage } from "../pages/AccountPage.js";
@@ -124,6 +124,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The first tile: what was allowed in 24 hours. */
+const shown = (amount: string) =>
+  waitFor(() => {
+    const tile = screen.getByRole("link", { name: copy.tiles.spent }).closest("li");
+    expect(tile?.querySelector(".tile-value")?.textContent).toContain(amount);
+    return tile;
+  });
+
 const open = (path = "/account") =>
   render(
     <MemoryRouter initialEntries={[path]}>
@@ -134,38 +142,43 @@ const open = (path = "/account") =>
 describe("the dashboard", () => {
   it("shows what was allowed today, the agent beside its limit, and the newest payment", async () => {
     open();
-    expect(await screen.findByText("1.5")).toBeTruthy();
-    expect(screen.getByText(copy.top.spent)).toBeTruthy();
-    const card = screen.getAllByRole("button", { name: "Open Research agent" })[0]?.closest("li");
-    const inCard = within(card as HTMLElement);
-    expect(inCard.getByText(/^1\.5 of 20 /)).toBeTruthy();
-    expect(inCard.getByText("Last check 3 minutes ago")).toBeTruthy();
-    expect(inCard.getByText("40 checks in 30 days, 2 blocked")).toBeTruthy();
+    expect(await shown("1.5")).toBeTruthy();
+    const link = screen.getAllByRole("link", { name: "Research agent" });
+    const row = link.map((l) => l.closest("tr")).find((tr) => tr);
+    const inRow = within(row as HTMLElement);
+    expect(inRow.getByText(/^1\.5 of 20 /)).toBeTruthy();
+    expect(inRow.getByText("3 minutes ago")).toBeTruthy();
+    expect(inRow.getByRole("cell", { name: "40" })).toBeTruthy();
     expect((await screen.findAllByText("data.example")).length).toBeGreaterThan(0);
-    expect(screen.getByText(copy.attention.none)).toBeTruthy();
+    // Nothing waits, so nothing asks for attention.
+    expect(screen.queryByText(copy.attention.title)).toBeNull();
   });
 
   it("opens an agent from the address, with its rules", async () => {
     answers[`account/keys/${KEY}/policies`] = () => ({ body: { policies: [] } });
     open(`/account?view=agents&agent=${KEY}`);
-    expect(await screen.findByRole("heading", { name: "Research agent", level: 2 })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Research agent", level: 1 })).toBeTruthy();
     expect(await screen.findByText(copy.rules.none)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: copy.agents.back }));
-    expect(screen.queryByRole("heading", { name: "Research agent", level: 2 })).toBeNull();
+    const tabs = within(screen.getByRole("navigation", { name: "Research agent" }));
+    fireEvent.click(tabs.getByRole("link", { name: copy.agents.tabs.checks }));
+    expect(await screen.findByText(copy.usage.failed)).toBeTruthy();
+    const side = within(screen.getByRole("navigation", { name: copy.title }));
+    fireEvent.click(side.getByRole("link", { name: copy.views.payments }));
+    expect(screen.getByRole("heading", { name: copy.views.payments, level: 1 })).toBeTruthy();
   });
 
   it("asks again on its own, stops when paused, and says when it could not", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open();
-    await screen.findByText("1.5");
+    await shown("1.5");
     answers["account/overview"] = () => ({ body: overview({}, "3250000") });
     await act(() => vi.advanceTimersByTimeAsync(LIVE_MS));
-    expect(await screen.findByText("3.25")).toBeTruthy();
+    expect(await shown("3.25")).toBeTruthy();
 
     answers["account/overview"] = () => ({ status: 503, body: {} });
     await act(() => vi.advanceTimersByTimeAsync(LIVE_MS));
     // The last numbers stay, and are said to be old.
-    expect(screen.getByText("3.25")).toBeTruthy();
+    expect(await shown("3.25")).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toMatch(/^Not updated since/);
 
     fireEvent.click(screen.getByRole("button", { name: copy.live.pause }));
@@ -193,7 +206,7 @@ describe("the dashboard", () => {
       body: { ...approval, status: "approved" },
     });
     open();
-    fireEvent.click(await screen.findByRole("button", { name: copy.attention.approvalAction }));
+    fireEvent.click(await screen.findByRole("link", { name: copy.attention.approvalAction }));
     fireEvent.click(screen.getByRole("button", { name: new RegExp(approve.approve) }));
     expect(calls.some((c) => c.method === "POST")).toBe(false);
     answers["account/overview"] = () => ({
@@ -228,7 +241,7 @@ describe("the dashboard", () => {
     };
     vi.useFakeTimers({ shouldAdvanceTime: true });
     open();
-    await screen.findByText(copy.start.title);
+    await screen.findByText(copy.create.form);
     fireEvent.change(screen.getByLabelText(copy.create.label), {
       target: { value: "Research agent" },
     });
@@ -238,5 +251,19 @@ describe("the dashboard", () => {
     answers["account/overview"] = () => ({ body: overview() });
     await act(() => vi.advanceTimersByTimeAsync(LIVE_MS));
     expect(await screen.findByText(copy.created.connected)).toBeTruthy();
+  });
+
+  it("signs out from the profile, and closes the menu on Escape", async () => {
+    answers["auth/signout"] = () => ({ body: {} });
+    open();
+    const profile = await screen.findByRole("button", { name: /octo/ });
+    fireEvent.click(profile);
+    expect(screen.getByRole("button", { name: copy.signOut })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("button", { name: copy.signOut })).toBeNull();
+    expect(document.activeElement).toBe(profile);
+    fireEvent.click(profile);
+    fireEvent.click(screen.getByRole("button", { name: copy.signOut }));
+    await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
   });
 });

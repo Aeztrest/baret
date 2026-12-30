@@ -44,11 +44,54 @@ export const account = {
     store: "Baret could not open your session. Try again in a minute.",
   },
 
-  signedIn: "Signed in as {name}",
   signOut: "Sign out",
 
+  /** The page titles, and the names in the side menu. */
+  views: {
+    overview: "Overview",
+    agents: "Agents",
+    approvals: "Approvals",
+    payments: "Payments",
+    checks: "Checks",
+    settings: "Settings",
+    connect: "Connect an agent",
+  },
+  nav: {
+    control: "Control",
+    activity: "Activity",
+    settings: "Settings",
+    profile: "Your account:",
+    staging: "Staging",
+    waiting: "waiting",
+    free: "Free plan",
+    month: "{count} checks this month",
+  },
+
+  tiles: {
+    spent: "Allowed, 24 hours",
+    spentNote: "Payments your agents could sign",
+    also: "And {rest}",
+    checks: "Checks today",
+    checksNote: "{count} this month",
+    blocked: "Blocked, 30 days",
+    blockedNote: "Of {count} checks",
+    agents: "Agents",
+    agentsNote: "Up to {max} on your plan",
+  },
+
+  chart: { table: "Show as a table", chart: "Show as a chart", day: "Day, UTC" },
+
+  settings: {
+    profile: "Profile",
+    name: "Signed in as",
+    since: "Member since",
+    plan: "Plan",
+    free: "Free: 10,000 checks a month for each agent",
+  },
+
   create: {
-    title: "Connect an agent",
+    title: "Connect agent",
+    form: "Name your agent",
     body: "Each agent gets its own API key, so its spending and its limits stay its own.",
     label: "Name of the agent",
     placeholder: "Research agent",
@@ -70,10 +113,7 @@ export const account = {
     dismiss: "Close, I copied the key",
   },
 
-  /** The top of the dashboard, on every view. */
   top: {
-    spent: "allowed in the last 24 hours",
-    nothing: "Nothing spent in the last 24 hours",
     unread: "Spending could not be read",
     onTestnets: "{symbol} on testnets",
     other: "Payments in assets Baret has no decimals for are listed under Payments.",
@@ -81,7 +121,8 @@ export const account = {
   },
 
   live: {
-    updated: "Updated at {time}",
+    first: "Reading",
+    updated: "Live, {time}",
     failed: "Not updated since {time}. Baret could not be reached, and tries again.",
     never: "Baret could not read your agents. It tries again every 10 seconds.",
     paused: "Paused at {time}",
@@ -94,7 +135,6 @@ export const account = {
 
   attention: {
     title: "Needs you",
-    none: "Nothing waits for you.",
     approval: "{agent} asks to pay {amount} {asset} to {site}.",
     approvalAction: "Decide",
     near: {
@@ -113,22 +153,30 @@ export const account = {
   agents: {
     title: "Agents",
     all: "All agents",
+    live: "Connected agents, {count} of {max}",
     empty: "No agents yet.",
-    back: "All agents",
-    open: "Open {agent}",
     seen: "Last check {when}",
-    seenDay: "Last check on {date}",
     never: "No checks yet",
     noLimits: "No limits set by you",
     noSpending: "Nothing spent yet",
-    checks: "{checks} checks in 30 days",
-    checksBlocked: "{checks} checks in 30 days, {blocked} blocked",
-    waiting: "{count} waiting for you",
-    waitingOne: "1 waiting for you",
+    more: " and {count} more",
+    limits: "Spending and limits",
+    columns: {
+      agent: "Agent",
+      day: "Last 24 hours",
+      checks: "Checks, 30 days",
+      blocked: "Blocked, 30 days",
+      seen: "Last check",
+    },
+    tabs: {
+      spending: "Spending",
+      rules: "Rules",
+      payments: "Payments",
+      checks: "Checks",
+      settings: "Settings",
+    },
     revoked: "Revoked agents",
-    unread: "What this agent did could not be read. Its rules are below.",
-    spending: "Spending",
-    checksTitle: "Checks",
+    unread: "What this agent did could not be read. Its rules are under Rules.",
     revokeTitle: "Stop this agent",
     revokeBody:
       "Revoking its key stops Baret from answering it, for good. Its payments stay listed here.",
@@ -142,20 +190,25 @@ export const account = {
     days30: "Last 30 days",
     of: "{spent} of {limit} {asset}",
     noLimit: "{spent} {asset}, no limit",
-    perTx: "At most {amount} {asset} a payment.",
-    approveAbove: "Above {amount} {asset} it asks you.",
+    unset: "Not set",
+    nearest: "Limits in use",
+    none: "No limits yet. Open an agent and set them under Rules.",
+    columns: { network: "Network", perTx: "One payment", approveAbove: "Asks you above" },
   },
 
   spending: {
     title: "Spending by day",
     asset: "Asset",
-    ribbon: "Allowed by day, last 30 days, UTC",
-    none: "No payments in the last 30 days.",
+    range: "Days shown",
+    days: "{days} days",
+    total: "{amount} {asset} in all",
+    none: "No payments in these days.",
     failed: "Spending by day could not be read. Try again in a minute.",
   },
 
   payments: {
     title: "Payments",
+    list: "Allowed payments",
     latest: "Latest payments",
     all: "All payments",
     body: "Every x402 payment Baret allowed your agents to sign. A blocked payment is not in this list.",
@@ -179,7 +232,6 @@ export const account = {
   },
 
   approvals: {
-    title: "Approvals",
     waiting: "Waiting for you",
     none: "No payment waits for you.",
     from: "{agent} asks",
@@ -199,8 +251,6 @@ export const account = {
   },
 
   start: {
-    title: "Connect your first agent",
-    body: "Baret checks each payment before your agent signs it, and shows it here.",
     steps: [
       { title: "Create its key", body: "One key for each agent." },
       { title: "Set its limits", body: "By payment, hour and day. The agent cannot change them." },
@@ -209,7 +259,6 @@ export const account = {
   },
 
   keys: {
-    plan: "Plan: {plan}",
     created: "Created {date}",
     revoked: "Revoked {date}",
     revoke: "Hold to revoke",
@@ -246,26 +295,25 @@ export const account = {
     action: { label: "Go to your account page", href: "/account" },
   },
 
-  tabs: {
-    label: "Dashboard",
-    overview: "Overview",
-    agents: "Agents",
-    payments: "Payments",
-    approvals: "Approvals",
-    approvalsWaiting: "Approvals ({count})",
-  },
-
   usage: {
-    title: "Checks in the last 30 days",
-    month: "Checks this month",
-    left: "{left} of {limit} left on the Free plan",
-    resets: "Resets on {date}, UTC",
+    title: "Checks by day",
+    total: "{count} checks in 30 days",
+    month: "This month, by agent",
+    of: "{used} of {limit}",
+    resets: "Starts again on {date}, UTC. Outcomes cover 30 days.",
     unit: "checks",
-    gauge: "Share of this month's checks that is used, in percent",
-    byChain: "By chain",
-    columns: { chain: "Chain", checks: "Checks" },
-    none: "No checks in the last 30 days.",
-    failed: "Usage could not be read. Try again in a minute.",
+    uncounted: "Not counted yet",
+    byChain: "By network, 30 days",
+    columns: {
+      agent: "Agent",
+      used: "Checks",
+      cautions: "Caution",
+      blocked: "Blocked",
+      chain: "Network",
+      checks: "Checks",
+    },
+    none: "No checks yet.",
+    failed: "Checks could not be read. Try again in a minute.",
   },
 
   rules: {

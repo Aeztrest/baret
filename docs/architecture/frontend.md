@@ -118,7 +118,6 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 | ScrollStack | The four large attack cards |
 | SloshGauge | The day under a limit; a key's monthly checks; what is left of the demo vault's and wallet's daily limit (`LeftGauge`) |
 | HoldButton | `Hold`: approving a payment, revoking a key. A plain press asks a question with two buttons instead, for whoever cannot hold |
-| ActivityRibbon | A key's checks over 30 days |
 | RubberSegment | `Segments`: the dashboard's views, the benchmark's filter |
 
 Tokens: `packages/ui/src/tokens.css`. Type scale: `packages/web-ui/src/lib/type.ts`. The site's own blocks: `apps/web/src/site/site.css`. Checked on the built site (2026-12-27): every route at 360 px has no sideways scroll and the main pages in both themes pass axe (WCAG 2.2 AA rules).

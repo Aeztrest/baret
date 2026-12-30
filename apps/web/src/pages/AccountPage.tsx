@@ -135,6 +135,18 @@ export function Component(): JSX.Element {
       />
     );
   }
+  // Still asking who this is: a plain page, so an owner who comes back sees no door flash by.
+  if (state === null) {
+    return (
+      <div className="console-wait">
+        <h1 className="sr-only">{copy.title}</h1>
+        <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
+          <Spinner />
+          {copy.loading}
+        </p>
+      </div>
+    );
+  }
   // Everything but the dashboard itself: signing in, or why that is not possible.
   return (
     <section className="night page-top account-top" data-door="" aria-labelledby="account-title">
@@ -145,12 +157,7 @@ export function Component(): JSX.Element {
         </h1>
         <div className="mt-6">
           <SignInNotice />
-          {state === null ? (
-            <p className={`${T.body} flex items-center gap-2`} aria-live="polite">
-              <Spinner />
-              {copy.loading}
-            </p>
-          ) : state.kind === "signedOut" ? (
+          {state.kind === "signedOut" ? (
             <div className="grid max-w-[60ch] gap-6">
               <p className={T.lead}>{copy.signedOut.body}</p>
               <ProviderButtons providers={state.providers} />

@@ -1,204 +1,217 @@
 import { account } from "@baret/content";
-import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
-import { ArrowLeft } from "lucide-react";
-import { type JSX, useEffect, useRef, useState } from "react";
+import { type JSX, useState } from "react";
+import { Link } from "react-router";
 import { Hold } from "../site/Hold.js";
+import { chainName } from "./amount.js";
 import { type AccountKey, type Agent, type DaySpending, type Overview, revokeKey } from "./api.js";
-import { BudgetMeters } from "./BudgetMeters.js";
-import { pretty } from "./money.js";
+import { Card } from "./Card.js";
+import { Checks } from "./Checks.js";
+import { to } from "./Console.js";
+import { BudgetTable, Limit } from "./Limits.js";
+import { pretty, used } from "./money.js";
 import { Payments } from "./Payments.js";
 import { RulesPanel } from "./RulesPanel.js";
 import { SpendingChart } from "./Spending.js";
-import { UsagePanel } from "./UsagePanel.js";
 import { ago } from "./when.js";
 
-/** The owner's agents: a card each, and one agent's page. An agent is a managed key. */
+/** The owner's agents: a row each, and one agent's page. An agent is a managed key. */
 const copy = account.agents;
 const day = (iso: string) => iso.slice(0, 10);
+const count = (n: number) => pretty(String(n));
 
 function seen(agent: Agent, now: string): string {
-  if (agent.lastCheckAt) return fill(copy.seen, { when: ago(agent.lastCheckAt, now) });
-  return agent.lastCheckDay ? fill(copy.seenDay, { date: agent.lastCheckDay }) : copy.never;
+  if (agent.lastCheckAt) return ago(agent.lastCheckAt, now);
+  return agent.lastCheckDay ?? copy.never;
 }
 
-function checks(agent: Agent): string {
-  const values = { checks: pretty(String(agent.checks30d)), blocked: String(agent.blocked30d) };
-  // Null: the outcomes were not counted then, which is not "none blocked".
-  return fill(agent.blocked30d === null ? copy.checks : copy.checksBlocked, values);
+/** The budget to show in one line: the fullest daily limit, else the one most spent. */
+function lead(agent: Agent) {
+  return [...agent.budgets].sort(
+    (a, b) =>
+      (used(b.day, b.perDay) ?? -1) - (used(a.day, a.perDay) ?? -1) ||
+      b.payments30d - a.payments30d,
+  )[0];
 }
 
-export function AgentCards({
+export function AgentTable({
   keys,
   overview,
-  onOpen,
 }: {
   keys: readonly AccountKey[];
   overview: Overview | null;
-  onOpen: (id: string) => void;
 }): JSX.Element {
+  const c = copy.columns;
   return (
-    <ul className="agent-grid">
-      {keys.map((k) => {
-        const agent = overview?.agents.find((a) => a.keyId === k.id);
-        const waiting =
-          overview?.approvals.filter((a) => a.keyId === k.id && a.status === "pending").length ?? 0;
-        return (
-          <li key={k.id} className="panel agent-card">
-            <div className="grid gap-1">
-              <h3 className={T.h3}>
-                {/* The whole card opens the agent; its name is the button. */}
-                <button
-                  type="button"
-                  className="agent-open"
-                  aria-label={fill(copy.open, { agent: k.label })}
-                  onClick={() => onOpen(k.id)}
-                >
-                  {k.label}
-                </button>
-              </h3>
-              {agent && overview ? <p className={T.small}>{seen(agent, overview.now)}</p> : null}
-              {waiting > 0 ? (
-                <p className="text-sm font-semibold">
-                  {waiting === 1 ? copy.waitingOne : fill(copy.waiting, { count: String(waiting) })}
-                </p>
-              ) : null}
-            </div>
-            {agent ? (
-              <>
-                {agent.budgets.length === 0 ? (
-                  <p className={T.body}>
-                    {agent.rules.length === 0 ? copy.noLimits : copy.noSpending}
-                  </p>
+    <table className="data">
+      <thead>
+        <tr>
+          <th scope="col">{c.agent}</th>
+          <th scope="col">{c.day}</th>
+          <th scope="col" className="num">
+            {c.checks}
+          </th>
+          <th scope="col" className="num">
+            {c.blocked}
+          </th>
+          <th scope="col">{c.seen}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {keys.map((k) => {
+          const agent = overview?.agents.find((a) => a.keyId === k.id);
+          const waiting =
+            overview?.approvals.filter((a) => a.keyId === k.id && a.status === "pending").length ??
+            0;
+          const main = agent ? lead(agent) : undefined;
+          return (
+            <tr key={k.id} className="opens">
+              <th scope="row">
+                <Link to={to("agents", { agent: k.id })}>{k.label}</Link>
+                {waiting > 0 ? (
+                  <span className="badge">
+                    {waiting} {account.nav.waiting}
+                  </span>
+                ) : null}
+              </th>
+              <td data-label={c.day}>
+                {!agent ? null : main ? (
+                  <span className="grid gap-1">
+                    <Limit budget={main} window="day" />
+                    <small>
+                      {chainName(main.chain)}
+                      {agent.budgets.length > 1
+                        ? fill(copy.more, { count: String(agent.budgets.length - 1) })
+                        : ""}
+                    </small>
+                  </span>
+                ) : agent.rules.length === 0 ? (
+                  copy.noLimits
                 ) : (
-                  agent.budgets.map((b) => (
-                    <BudgetMeters key={`${b.chain} ${b.asset}`} budget={b} />
-                  ))
+                  copy.noSpending
                 )}
-                <p className={`${T.small} mt-auto`}>{checks(agent)}</p>
-              </>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
+              </td>
+              <td data-label={c.checks} className="num">
+                {agent ? count(agent.checks30d) : ""}
+              </td>
+              <td data-label={c.blocked} className="num">
+                {!agent
+                  ? ""
+                  : agent.blocked30d === null
+                    ? account.usage.uncounted
+                    : count(agent.blocked30d)}
+              </td>
+              <td data-label={c.seen}>{agent && overview ? seen(agent, overview.now) : ""}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }
 
+export const TABS = ["spending", "rules", "payments", "checks", "settings"] as const;
+export type Tab = (typeof TABS)[number];
+
 export function AgentPage({
   k,
+  tab,
   keys,
   overview,
   spending,
-  onBack,
   onRevoked,
 }: {
   k: AccountKey;
+  tab: Tab;
   keys: readonly AccountKey[];
   overview: Overview | null;
   spending: DaySpending[] | "failed" | null;
-  onBack: () => void;
   onRevoked: () => void;
 }): JSX.Element {
   const agent = overview?.agents.find((a) => a.keyId === k.id);
   const [busy, setBusy] = useState(false);
-  const title = useRef<HTMLHeadingElement>(null);
-  // The list it replaces held the focus; the agent's name takes it.
-  useEffect(() => title.current?.focus(), []);
   const revoke = async () => {
     setBusy(true);
     if (await revokeKey(k.id)) onRevoked();
     setBusy(false);
   };
+  const tabs = k.revokedAt ? TABS.filter((t) => t !== "rules") : TABS;
   return (
-    <div className="grid gap-12">
-      <header className="grid gap-2">
-        <div>
-          <button type="button" className="text-link" onClick={onBack}>
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            {copy.back}
-          </button>
-        </div>
-        <h2 ref={title} tabIndex={-1} className={`${T.h2} !mb-0 [overflow-wrap:anywhere]`}>
-          {k.label}
-        </h2>
-        <p className={T.small}>
-          <code>{k.prefix}…</code> · {fill(account.keys.plan, { plan: k.plan })} ·{" "}
+    <div className="stack">
+      <p className="facts">
+        <code>{k.prefix}</code>
+        <span>
           {k.revokedAt
             ? fill(account.keys.revoked, { date: day(k.revokedAt) })
             : fill(account.keys.created, { date: day(k.createdAt) })}
-          {agent && overview ? ` · ${seen(agent, overview.now)}` : ""}
-        </p>
-      </header>
-
-      <section className="grid gap-5" aria-labelledby="agent-spending">
-        <h3 id="agent-spending" className={T.h3Large}>
-          {copy.spending}
-        </h3>
-        {!agent ? (
-          overview ? (
-            <p className={T.body}>{copy.unread}</p>
-          ) : null
-        ) : agent.budgets.length === 0 ? (
-          <p className={T.body}>{agent.rules.length === 0 ? copy.noLimits : copy.noSpending}</p>
-        ) : (
-          <div className="agent-grid">
-            {agent.budgets.map((b) => (
-              <div key={`${b.chain} ${b.asset}`} className="panel">
-                <BudgetMeters budget={b} detailed />
-              </div>
-            ))}
-          </div>
-        )}
-        <SpendingChart spending={spending} keyId={k.id} />
-      </section>
-
+        </span>
+        {agent && overview ? (
+          <span>
+            {agent.lastCheckDay ? fill(copy.seen, { when: seen(agent, overview.now) }) : copy.never}
+          </span>
+        ) : null}
+      </p>
+      <nav className="tabs" aria-label={k.label}>
+        {tabs.map((t) => (
+          <Link
+            key={t}
+            to={to("agents", { agent: k.id, ...(t === "spending" ? {} : { tab: t }) })}
+            aria-current={t === tab ? "page" : undefined}
+            preventScrollReset
+          >
+            {copy.tabs[t]}
+          </Link>
+        ))}
+      </nav>
+      <div hidden={tab !== "spending"} className="stack">
+        <Card id="agent-limits" title={copy.limits} flush>
+          {agent ? (
+            <BudgetTable agent={agent} />
+          ) : overview ? (
+            <p className="con-empty">{copy.unread}</p>
+          ) : null}
+        </Card>
+        <Card id="agent-days" title={account.spending.title}>
+          <SpendingChart spending={spending} keyId={k.id} />
+        </Card>
+      </div>
       {k.revokedAt ? null : (
-        <section className="grid gap-5" aria-labelledby="agent-rules">
-          <h3 id="agent-rules" className={T.h3Large}>
-            {account.rules.title}
-          </h3>
-          <p className={`${T.body} max-w-[68ch]`}>{account.rules.body}</p>
+        // Stays mounted, so rules typed but not saved survive a look at another tab.
+        <div hidden={tab !== "rules"} className="stack">
+          <p className="intro">{account.rules.body}</p>
           <RulesPanel keyId={k.id} />
-        </section>
+        </div>
       )}
-
-      <section className="grid gap-5" aria-labelledby="agent-payments">
-        <h3 id="agent-payments" className={T.h3Large}>
-          {account.payments.title}
-        </h3>
-        <Payments keyId={k.id} keys={keys} latest={overview?.latestPayment ?? null} />
-      </section>
-
-      <section className="grid gap-5" aria-labelledby="agent-checks">
-        <h3 id="agent-checks" className={T.h3Large}>
-          {copy.checksTitle}
-        </h3>
-        {agent ? <p className={T.body}>{checks(agent)}</p> : null}
-        <UsagePanel k={k} />
-      </section>
-
-      {k.revokedAt ? null : (
-        <section className="grid gap-4" aria-labelledby="agent-revoke">
-          <h3 id="agent-revoke" className={T.h3Large}>
-            {copy.revokeTitle}
-          </h3>
-          <p className={`${T.body} max-w-[68ch]`}>
-            {copy.revokeBody} {copy.revokeWarning}
-          </p>
-          <div>
-            <Hold
-              tone="danger"
-              label={account.keys.revoke}
-              done={account.keys.revoking}
-              yes={account.keys.confirm}
-              no={account.keys.cancel}
-              busy={busy}
-              onConfirm={() => void revoke()}
-            />
-          </div>
-        </section>
-      )}
+      <div hidden={tab !== "payments"}>
+        <Card id="agent-payments" title={account.payments.title} flush>
+          <Payments keyId={k.id} keys={keys} latest={overview?.latestPayment ?? null} />
+        </Card>
+      </div>
+      {tab === "checks" ? <Checks keys={[k]} overview={overview} /> : null}
+      <div hidden={tab !== "settings"}>
+        <Card id="agent-revoke" title={copy.revokeTitle}>
+          {k.revokedAt ? (
+            <p>{fill(account.keys.revoked, { date: day(k.revokedAt) })}</p>
+          ) : (
+            <div className="grid gap-4">
+              <p className="intro">
+                {copy.revokeBody} {copy.revokeWarning}
+              </p>
+              <div>
+                <Hold
+                  tone="danger"
+                  label={account.keys.revoke}
+                  done={account.keys.revoking}
+                  yes={account.keys.confirm}
+                  no={account.keys.cancel}
+                  busy={busy}
+                  onConfirm={() => void revoke()}
+                />
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

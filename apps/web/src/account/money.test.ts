@@ -2,6 +2,7 @@ import { getChain } from "@baret/chains";
 import { describe, expect, it } from "vitest";
 import type { AccountKey, Agent, Budget, OwnApproval, Payment } from "./api.js";
 import { attentionOf } from "./attention.js";
+import { ceiling } from "./Bars.js";
 import { byDay, nearLimit, pretty, totals, used } from "./money.js";
 import { merge } from "./Payments.js";
 import { ago } from "./when.js";
@@ -154,5 +155,11 @@ describe("how long ago", () => {
     expect(ago("2026-12-29T12:00:05Z", now)).toBe("just now");
     expect(ago("2026-12-29T11:57:00Z", now)).toBe("3 minutes ago");
     expect(ago("2026-12-27T12:00:00Z", now)).toBe("2 days ago");
+  });
+});
+
+describe("ceiling", () => {
+  it("is a round number that no bar passes", () => {
+    expect([0, 0.03, 3.65, 9.6, 41, 797].map(ceiling)).toEqual([1, 0.04, 4, 10, 50, 1000]);
   });
 });

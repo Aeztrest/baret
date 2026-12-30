@@ -6,6 +6,7 @@
 @import "@baret/ui/tokens.css";
 @import "./site/site.css";
 @import "./layouts/bar.css";
+@import "./account/console.css";
 
 /* Sources outside this app's own tree have to be declared for Tailwind to
    scan them for class names. */

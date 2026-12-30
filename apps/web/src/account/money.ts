@@ -79,17 +79,17 @@ export function totals(agents: readonly Agent[], window: "hour" | "day" | "days3
 export const hasUnknownAsset = (agents: readonly Agent[]): boolean =>
   agents.some((a) => a.budgets.some((b) => b.day !== "0" && !coinOf(b.chain, b.asset)));
 
-export const SPENDING_DAYS = 30;
-
-/** One coin's spending over the last 30 UTC days, a day without a payment as zero. */
+/** One coin's spending over the last `count` UTC days, a day without a payment as zero. */
 export function byDay(
   spending: readonly DaySpending[],
   now: number,
+  count = 30,
 ): { coin: Coin; days: { label: string; value: number }[] }[] {
   const coins = new Map<string, { coin: Coin; days: Map<string, bigint> }>();
+  const first = new Date(now - (count - 1) * 86_400_000).toISOString().slice(0, 10);
   for (const s of spending) {
     const coin = coinOf(s.chain, s.asset);
-    if (!coin) continue;
+    if (!coin || s.day < first) continue;
     const entry = coins.get(coin.key) ?? { coin, days: new Map<string, bigint>() };
     entry.days.set(s.day, (entry.days.get(s.day) ?? 0n) + scaled(s.amount, coin.decimals));
     coins.set(coin.key, entry);
@@ -102,10 +102,8 @@ export function byDay(
     )
     .map(({ coin, days }) => ({
       coin,
-      days: Array.from({ length: SPENDING_DAYS }, (_, i) => {
-        const label = new Date(now - (SPENDING_DAYS - 1 - i) * 86_400_000)
-          .toISOString()
-          .slice(0, 10);
+      days: Array.from({ length: count }, (_, i) => {
+        const label = new Date(now - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10);
         return { label, value: Number(fromBaseUnits((days.get(label) ?? 0n).toString(), SCALE)) };
       }),
     }));

@@ -41,7 +41,7 @@ export function ConnectForm({
   };
   return (
     <form className="panel grid gap-4" onSubmit={submit}>
-      <h3 className={T.h3}>{copy.title}</h3>
+      <h2 className={T.h3}>{copy.form}</h2>
       {live >= max ? (
         <p className={T.body}>{fill(copy.limit, { max: String(max) })}</p>
       ) : (
@@ -83,14 +83,15 @@ export function NewKey({
   fresh,
   agent,
   paused,
-  onRules,
+  rules,
   onClose,
 }: {
   fresh: FreshKey;
   /** What the overview says of it: a check means it is connected. */
   agent: Agent | undefined;
   paused: boolean;
-  onRules: () => void;
+  /** Where its limits are set. */
+  rules: { search: string };
   onClose: () => void;
 }): JSX.Element {
   const copy = account.created;
@@ -101,9 +102,9 @@ export function NewKey({
       className="panel grid gap-4 !border-2 !border-[color:var(--accent)]"
       aria-labelledby="new-key-title"
     >
-      <h3 id="new-key-title" className={T.h3}>
+      <h2 id="new-key-title" className={T.h3}>
         {fill(copy.title, { agent: fresh.row.label })}
-      </h3>
+      </h2>
       <p className={T.body}>{copy.body}</p>
       <p className="break-all font-mono text-sm" data-testid="new-key">
         {fresh.secret}
@@ -126,9 +127,9 @@ export function NewKey({
         {connected ? copy.connected : paused ? copy.waitingPaused : copy.waiting}
       </p>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className="btn btn-ink" onClick={onRules}>
+        <Link to={rules} className="btn btn-ink">
           {copy.rules}
-        </button>
+        </Link>
         <button type="button" className="btn" onClick={onClose}>
           {copy.dismiss}
         </button>

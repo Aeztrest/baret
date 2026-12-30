@@ -40,10 +40,10 @@ export function ApprovalEmail({
   };
 
   return (
-    <section className={`panel grid gap-4`} aria-labelledby="approval-email-title">
-      <h3 id="approval-email-title" className={`${T.h3} text-[color:var(--fg)]`}>
+    <section className="panel grid gap-4" aria-labelledby="approval-email-title">
+      <h2 id="approval-email-title" className={`${T.h3} text-[color:var(--fg)]`}>
         {c.title}
-      </h3>
+      </h2>
       <p className={T.body}>{c.body}</p>
       <p className={`${T.body} text-[color:var(--fg)]`} data-testid="approval-email">
         {current ? fill(c.current, { email: current }) : c.none}
