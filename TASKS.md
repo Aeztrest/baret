@@ -204,7 +204,7 @@ Left out on purpose, because they need the owner, money, a lawyer or a decision 
 
 - (frontend → API) `GET /v1/account/keys/:id/checks`: a key's recent checks (time, chain, decision, codes), for TF.11, after TP.13.
 - (API → frontend) error tracking for `apps/web` (ADR-0033, T6.2): a Sentry project of its own, errors only, no Session Replay, no addresses. `/privacy` says there are no tracking scripts, so its text changes in the same PR.
-- (owner, 2026-12-30) visitor analytics for `apps/web`: built with PostHog EU (ADR-0038, `src/analytics`), off until `VITE_POSTHOG_KEY` is set in Vercel. Open: (owner) the PostHog account and the key; then the dashboards (sources, funnel, live) and a check on the live site; `/kvkk` (#242) must say the same as `/privacy`; a `subscribed` event when Paddle is connected; the lawyer reads the new text (TP.13).
+- (owner, 2026-12-30) visitor analytics for `apps/web`: built with PostHog EU (ADR-0038, `src/analytics`), PostHog project 425544. Open: the dashboards (sources, funnel, live) and a check on the live site; `/kvkk` (#242) must say the same as `/privacy`; a `subscribed` event when Paddle is connected; the lawyer reads the new text (TP.13).
 - (frontend → API) latency p95 per chain, for TF.8 (TB.16).
 
 ## Phase B — Best in class (`docs/STRATEGY.md`, from 2026-12-08)

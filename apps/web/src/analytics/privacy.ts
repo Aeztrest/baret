@@ -1,6 +1,6 @@
 import type { PostHogConfig } from "posthog-js/dist/module.slim";
 import { routes } from "../routes.js";
-import { isAppPath } from "../site/hosts.js";
+import { APP_HOST, isAppPath, SITE_HOST } from "../site/hosts.js";
 
 /**
  * What may leave the browser for the analytics tool (ADR-0038). Pure, so it is tested
@@ -41,6 +41,16 @@ export function maskAttribute(name: string, value: string, path: string): string
   if (isAppPath(path)) return LAYOUT.test(name) ? value : "*";
   return name === "href" || name === "src" ? bareUrl(value) : value;
 }
+
+/**
+ * Baret's PostHog project (EU, 425544). Not a secret: PostHog calls it safe in public apps, it
+ * is in every page that loads the tool, and it can only send events.
+ */
+const PROJECT = "phc_yRVmuf9xAzkMSmuMeYaoVgfE385K5Uok9SAhTDwb2in6";
+
+/** The project to send to: only from the two live addresses, unless the build names one. */
+export const projectKey = (named: string | undefined, host: string): string =>
+  named ?? (host === SITE_HOST || host === APP_HOST ? PROJECT : "");
 
 const here = () => window.location.pathname;
 

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { bareUrl, clean, isTokenPath, maskAttribute, maskText, posthogConfig } from "./privacy.js";
+import {
+  bareUrl,
+  clean,
+  isTokenPath,
+  maskAttribute,
+  maskText,
+  posthogConfig,
+  projectKey,
+} from "./privacy.js";
 
 const SECRET = "bk_secret";
 
@@ -18,6 +26,14 @@ describe("what may leave the browser", () => {
     expect(sent).not.toContain(SECRET);
     expect(sent).toContain('"https://usebaret.com/docs":[{"x":1}]');
     expect(bareUrl(`https://a.com/p?x=1\n${SECRET}#y`)).toBe("https://a.com/p");
+  });
+
+  it("sends from the two live addresses only", () => {
+    for (const host of ["usebaret.com", "app.usebaret.com"])
+      expect(projectKey(undefined, host)).toMatch(/^phc_/);
+    for (const host of ["localhost", "baret-git-x.vercel.app", "usebaret.com.evil.io"])
+      expect(projectKey(undefined, host)).toBe("");
+    expect(projectKey("", "usebaret.com")).toBe("");
   });
 
   // Each of these is a setting PostHog's project page could otherwise turn on.

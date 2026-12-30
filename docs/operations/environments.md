@@ -69,7 +69,7 @@ Last verified: 2026-11-07
 | Variable | Description |
 |---|---|
 | `VITE_BARET_API_URL` (web) | API base; in Vercel normally `/api` (rewrite). Not read yet: the landing calls no API |
-| `VITE_POSTHOG_KEY` (web) | PostHog's project key (ADR-0038). Public: it is in the page and can only send events. Set it for Vercel's Production environment only, so previews and local runs send nothing. Empty: no analytics, whatever the visitor answers |
+| `VITE_POSTHOG_KEY` (web) | not needed: the live addresses send to Baret's PostHog project, whose public token is in `apps/web/src/analytics/privacy.ts`; previews and local runs send nothing. Set it to try another project, or empty to switch analytics off |
 | `VITE_POSTHOG_HOST` (web) | where events go; default `https://eu.i.posthog.com` |
 | `BARET_EDGE_SECRET` (web, Vercel runtime) | read by `apps/web/middleware.ts`; must equal the API's |
 | `BARET_SITE_URL` (web) | absolute site URL for canonical, og:url, sitemap; on Vercel defaults to the production domain |

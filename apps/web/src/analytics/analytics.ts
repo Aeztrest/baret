@@ -1,14 +1,13 @@
 import { useEffect } from "react";
 import { analyticsAllowed, useAnalyticsAllowed } from "../consent/consent.js";
 import { SITE_HOST } from "../site/hosts.js";
-import { isTokenPath } from "./privacy.js";
+import { isTokenPath, projectKey } from "./privacy.js";
 
 /**
  * Visitor analytics (ADR-0038). Nothing is loaded without the visitor's "Accept all", without
- * a project key in the build, or on a page that carries a token. The rest of the site calls
+ * a project to send to (privacy.ts, `projectKey`), or on a page that carries a token. The rest of the site calls
  * `track` and `customer` without asking: they do nothing until all three hold.
  */
-const KEY: string = import.meta.env.VITE_POSTHOG_KEY ?? "";
 const HOST: string = import.meta.env.VITE_POSTHOG_HOST ?? "https://eu.i.posthog.com";
 
 type Client = ReturnType<typeof import("./client.js").connect>;
@@ -18,14 +17,15 @@ let client: Promise<Client> | null = null;
 /** Who is signed in, kept so that a yes given later still knows. */
 let who: string | null = null;
 
-const wanted = () => KEY !== "" && analyticsAllowed() && !isTokenPath(window.location.pathname);
+const key = () => projectKey(import.meta.env.VITE_POSTHOG_KEY, window.location.hostname);
+const wanted = () => key() !== "" && analyticsAllowed() && !isTokenPath(window.location.pathname);
 
 /** Runs `use` with the tool, if it may run now and still may once it has loaded. */
 function withClient(use: (client: Client) => void): void {
   if (!wanted()) return;
   client ??= import("./client.js").then(({ connect }) => {
     if (!wanted()) throw new Error("no longer wanted");
-    const made = connect(KEY, HOST);
+    const made = connect(key(), HOST);
     if (who !== null) made.identify(who);
     return made;
   });
