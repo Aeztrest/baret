@@ -1063,8 +1063,13 @@
   .legal > * {
     max-width: 68ch;
   }
-  .legal > section {
+  .legal > section,
+  .legal > p[lang] {
     margin-bottom: 2.5rem;
+  }
+  /* The heading face has no Turkish letters (ı, ş, ğ); the text face has. */
+  [lang="tr"] {
+    --font-display: var(--font-sans);
   }
   .docs-body .code,
   .docs-body .ruled,

@@ -251,6 +251,7 @@ export const common = {
     ],
     legal: [
       { label: "Privacy", href: "/privacy" },
+      { label: "KVKK", href: "/kvkk" },
       { label: "Terms", href: "/terms" },
     ],
   },
@@ -316,6 +317,7 @@ export const common = {
             { label: "Compare", href: "/compare" },
             { label: "Brand", href: "/brand" },
             { label: "Privacy", href: "/privacy" },
+            { label: "KVKK", href: "/kvkk" },
             { label: "Terms", href: "/terms" },
           ],
         },
@@ -380,6 +382,7 @@ export const common = {
           { label: "X", href: "https://x.com/BuildOnBaret" },
           { label: "Brand", href: "/brand" },
           { label: "Privacy", href: "/privacy" },
+          { label: "KVKK", href: "/kvkk" },
           { label: "Terms", href: "/terms" },
         ],
       },

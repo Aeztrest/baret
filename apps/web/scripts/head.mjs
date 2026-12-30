@@ -32,6 +32,7 @@ import { docs } from "../../../packages/content/src/web/docs.content.ts";
 import { GUIDE_KEYS, guides } from "../../../packages/content/src/web/guides.content.ts";
 import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
+import { kvkk } from "../../../packages/content/src/web/kvkk.content.ts";
 import { legal } from "../../../packages/content/src/web/legal.content.ts";
 import { near } from "../../../packages/content/src/web/near.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
@@ -171,6 +172,7 @@ export function baretHead() {
         account: account.meta.description,
         approve: approve.meta.description,
         privacy: legal.privacy.meta.description,
+        kvkk: kvkk.meta.description,
         terms: legal.terms.meta.description,
         ...Object.fromEntries(
           Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),

@@ -1,16 +1,83 @@
-import { account } from "@baret/content";
+import { account, common } from "@baret/content";
 import { CopyButton } from "@baret/web-ui/components/CopyButton";
 import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import { type FormEvent, type JSX, useState } from "react";
 import { Link } from "react-router";
 import { sampleRequest } from "../docs/samples.js";
-import { type AccountKey, type Agent, createKey } from "./api.js";
+import { type AccountKey, type Agent, acceptTerms, createKey } from "./api.js";
 
 /** Connecting an agent: one key, shown once, then the page waits for its first check. */
 export interface FreshKey {
   readonly secret: string;
   readonly row: AccountKey;
+}
+
+/** The notice read and the terms accepted, neither ticked in advance; then the form for a key. */
+export function AcceptTerms({
+  version,
+  again,
+  onDone,
+}: {
+  version: string;
+  /** The account has keys, so it accepted or predates an earlier text. */
+  again: boolean;
+  onDone: () => void;
+}): JSX.Element {
+  const copy = account.accept;
+  const [read, setRead] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setFailed(false);
+    const answer = await acceptTerms(version);
+    setBusy(false);
+    if (answer === "failed") return setFailed(true);
+    // New texts: what was ticked was for the old ones.
+    if (answer === "changed") {
+      setRead(false);
+      setAgreed(false);
+    }
+    onDone();
+  };
+  const box = (text: typeof copy.notice | typeof copy.terms, on: boolean, set: typeof setRead) => (
+    <label className="flex items-start gap-3">
+      <input
+        type="checkbox"
+        className="mt-1 size-4 shrink-0 accent-[color:var(--accent)]"
+        checked={on}
+        onChange={(e) => set(e.target.checked)}
+      />
+      <span className={T.body}>
+        {text.before}{" "}
+        <a href={text.href} target="_blank" rel="noopener" className="font-semibold underline">
+          {text.label}
+          <span className="sr-only"> {common.nav.newTab}</span>
+        </a>
+      </span>
+    </label>
+  );
+  return (
+    <form className="panel grid gap-4" onSubmit={submit}>
+      <h2 className={T.h3}>{copy.title}</h2>
+      {again ? <p className={T.body}>{copy.changed}</p> : null}
+      {box(copy.notice, read, setRead)}
+      {box(copy.terms, agreed, setAgreed)}
+      <div>
+        <button type="submit" className="btn btn-ink" disabled={busy || !read || !agreed}>
+          {copy.action}
+        </button>
+      </div>
+      {failed ? (
+        <p className={T.small} role="alert">
+          {copy.failed}
+        </p>
+      ) : null}
+    </form>
+  );
 }
 
 export function ConnectForm({

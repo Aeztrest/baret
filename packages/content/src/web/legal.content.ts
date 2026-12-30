@@ -7,7 +7,9 @@
  * this page changes in the same PR.
  */
 
-const CONTACT = "https://github.com/Aeztrest/baret/issues";
+import { CONTROLLER } from "./kvkk.content.js";
+
+const CONTACT = `mailto:${CONTROLLER.email}`;
 
 export interface LegalSection {
   title: string;
@@ -15,7 +17,7 @@ export interface LegalSection {
 }
 
 export const legal = {
-  contact: { label: "Open an issue on GitHub", href: CONTACT },
+  contact: { label: CONTROLLER.email, href: CONTACT },
 
   privacy: {
     meta: {
@@ -31,7 +33,7 @@ export const legal = {
         title: "Who runs Baret",
         body: [
           "Baret is run by its founder (GitHub: Aeztrest). A company is being formed, and this page will name it when it exists.",
-          "For any question about your data, open an issue on GitHub. Do not post private details there; ask for a private channel instead.",
+          `For any question about your data, write to ${CONTROLLER.email}.`,
         ],
       },
       {

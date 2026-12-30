@@ -3,6 +3,7 @@ import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import { LoaderCircle } from "lucide-react";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import {
   type AccountState,
   lastProvider,
@@ -161,6 +162,14 @@ export function Component(): JSX.Element {
             <div className="grid max-w-[60ch] gap-6">
               <p className={T.lead}>{copy.signedOut.body}</p>
               <ProviderButtons providers={state.providers} />
+              <p className={T.small}>
+                {copy.notices.before}{" "}
+                {[copy.notices.privacy, copy.notices.kvkk].map((l) => (
+                  <Link key={l.href} to={l.href} className="mr-4 underline">
+                    {l.label}
+                  </Link>
+                ))}
+              </p>
             </div>
           ) : state.kind === "unavailable" ? (
             <div className="grid gap-6">

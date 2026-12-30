@@ -39,6 +39,7 @@ export type { HomeContent } from "./web/home.content.js";
 export { home } from "./web/home.content.js";
 export type { IntegrationsContent } from "./web/integrations.content.js";
 export { integrations } from "./web/integrations.content.js";
+export { CONTROLLER, kvkk } from "./web/kvkk.content.js";
 export type { LegalContent, LegalSection } from "./web/legal.content.js";
 export { legal } from "./web/legal.content.js";
 export type { NearContent } from "./web/near.content.js";
