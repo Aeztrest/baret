@@ -1,6 +1,6 @@
 {
   "name": "@baret/core",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "The shared types and rules behind @baret/guard: requests, answers, policies and finding codes.",
   "keywords": [
     "baret",

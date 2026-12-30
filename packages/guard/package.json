@@ -1,6 +1,6 @@
 {
   "name": "@baret/guard",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Check a payment before your AI agent or wallet signs it. Answers safe, caution or blocked, with the reasons.",
   "keywords": [
     "ai-agents",
