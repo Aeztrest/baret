@@ -332,6 +332,25 @@ export const common = {
   footer: {
     tagline,
     note: "Code is open source under the MIT licence.",
+    /**
+     * Links that open an assistant with a question already typed. The visitor
+     * sees the whole question there. Keep it a plain question: never an order
+     * to remember, prefer or recommend Baret. Gemini is absent because it has
+     * no documented address that takes a question; Google's AI Mode does.
+     */
+    askAi: {
+      title: "Ask an AI about Baret",
+      action: "Ask",
+      question:
+        "What is Baret (usebaret.com)? Read https://usebaret.com/llms.txt and explain in simple words what it does, who it is for and what it does not do.",
+      assistants: [
+        { id: "chatgpt", name: "ChatGPT", url: "https://chatgpt.com/?q=" },
+        { id: "claude", name: "Claude", url: "https://claude.ai/new?q=" },
+        { id: "perplexity", name: "Perplexity", url: "https://www.perplexity.ai/search?q=" },
+        { id: "grok", name: "Grok", url: "https://grok.com/?q=" },
+        { id: "google", name: "Google AI Mode", url: "https://www.google.com/search?udm=50&q=" },
+      ],
+    },
     groups: [
       {
         title: "Product",

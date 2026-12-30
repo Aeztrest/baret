@@ -4,10 +4,11 @@ import { ArrowUpRight } from "lucide-react";
 import type { JSX } from "react";
 import { Link } from "react-router";
 import { isExternal, NewTabLink } from "../components/NewTabLink.js";
+import { AskAi } from "./AskAi.js";
 import { ROW } from "./nav.js";
 
 /**
- * The marketing footer: the brand block and three link groups. Footer links
+ * The marketing footer: the brand block (with the "ask an AI" links) and three link groups. Footer links
  * are navigation, so a page of this site opens in the same tab; a link that
  * leaves the site opens a new tab and says so. The logo goes to this site's
  * front page, like the header's.
@@ -33,6 +34,7 @@ export function SiteFooter(): JSX.Element {
           <p className="mt-2 max-w-[38ch] text-sm text-[color:var(--fg-muted)]">
             {common.footer.note}
           </p>
+          <AskAi />
         </div>
 
         {common.footer.groups.map((group) => (
