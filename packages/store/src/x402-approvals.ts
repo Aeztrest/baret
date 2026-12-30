@@ -187,7 +187,7 @@ export async function accountApprovals(
 }
 
 /**
- * The signed-in owner's decision (ADR-0032). "closed": decided, used or expired before this
+ * The signed-in owner's decision (ADR-0035). "closed": decided, used or expired before this
  * one; null: no request of this account's live keys has the id.
  */
 export async function decideAccountApproval(

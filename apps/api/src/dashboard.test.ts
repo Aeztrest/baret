@@ -212,7 +212,7 @@ describe("payments and spending", () => {
   });
 });
 
-describe("approvals from the dashboard (ADR-0032)", () => {
+describe("approvals from the dashboard (ADR-0035)", () => {
   it("lets the agent pay once after the owner's yes", async () => {
     const id = await ask(ann, "2000000");
     expect((await read(ann, "overview")).json().approvals).toMatchObject([

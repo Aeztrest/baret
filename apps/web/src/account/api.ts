@@ -286,7 +286,7 @@ export async function loadSpending(
   }
 }
 
-/** The signed-in owner's answer (ADR-0032); "closed": decided or expired before this one. */
+/** The signed-in owner's answer (ADR-0035); "closed": decided or expired before this one. */
 export async function decideOwnApproval(
   id: string,
   decision: "approve" | "reject",

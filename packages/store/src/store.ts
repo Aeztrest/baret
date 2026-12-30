@@ -430,7 +430,7 @@ export class Store {
     return accountApprovals(this.sql, accountId, limit, now);
   }
 
-  /** The signed-in owner's decision on a request of their own key (ADR-0032). */
+  /** The signed-in owner's decision on a request of their own key (ADR-0035). */
   decideAccountApproval(
     accountId: string,
     id: string,

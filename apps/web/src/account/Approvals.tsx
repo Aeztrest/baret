@@ -10,7 +10,7 @@ import { Terms } from "./Terms.js";
 import { when } from "./when.js";
 
 /**
- * Payments above the owner's amount (TB.24g), decided here by the signed-in owner (ADR-0032).
+ * Payments above the owner's amount (TB.24g), decided here by the signed-in owner (ADR-0035).
  * Approving needs a hold, or a second press after a question, as on the e-mail's page.
  */
 const copy = account.approvals;

@@ -1,4 +1,4 @@
-# 0032 — The signed-in owner decides approvals on the dashboard
+# 0035 — The signed-in owner decides approvals on the dashboard
 
 Status: Accepted (owner, 2026-12-30; built with TF.25)
 Date: 2026-12-29
