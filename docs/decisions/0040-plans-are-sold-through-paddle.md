@@ -1,4 +1,4 @@
-# 0039 — How plans are sold through Paddle
+# 0040 — How plans are sold through Paddle
 
 Status: Accepted (built by the owner's order to set Paddle up, 2026-12-30)
 Date: 2026-12-30
@@ -16,6 +16,7 @@ ADR-0036 chose Paddle as the seller of the monthly plans. What was open is who d
 4. **A change of plan is settled at once**, for the rest of the month, after the owner has seen the amount. A declined card changes nothing. A failed renewal keeps the plan while Paddle retries.
 5. **Paddle's script is loaded from Paddle**, because it handles card details and may not be bundled; only on the dashboard and only when an owner goes to pay.
 6. **The sandbox and the live account never mix.** Production refuses a sandbox key, since anyone can pay there with a published test card; every other environment refuses a live one.
+7. **Prices are before tax** (owner, 2026-12-30; `tax_mode: external` on every Paddle price). Paddle adds the buyer's tax at the checkout. The amount shown before a change of plan is Paddle's own and includes the tax.
 
 ## Consequences
 
