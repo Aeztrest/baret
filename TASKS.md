@@ -169,6 +169,14 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
   → done 2026-12-30 (branch `feat/guides`): `/agentic-payment-security`, `/ai-agent-spending-limits`, `/compare` (Blockaid, GoPlus, Hypernative, Coinbase, Crossmint, from their own pages), `/about`; `llms.txt` rewritten, `llms-full.txt` built from the copy; new titles and descriptions; the front page's share card is its headline; README says what the API reads today. A ranking is not a result this can promise: check the positions in Search Console from the end of January 2027.
 - [ ] **TF.26 Be named by others** (owner) — search engines and AI assistants trust what other sites say, and on 2026-12-30 none of the pages found for "agentic payment security" or "Blockaid alternatives" names Baret. List Baret where those answers come from: the Alchemy dapp store ("Blockaid alternatives"), SourceForge and Slashdot, the x402 ecosystem page, the partner pages of the chains; publish the benchmark as an article.
   → 2026-12-30: the X account (@BuildOnBaret) is in the footer, the share cards and `sameAs`; there is no LinkedIn page yet. The texts, the routes and the article draft are in `docs/operations/listings.md`; submitting them is the owner's.
+  Owner's steps, most useful first (noted 2026-12-30):
+  - [ ] Post the benchmark article (dev.to or Hashnode) and the X post, with the numbers of that day's run.
+  - [ ] SourceForge form: name, e-mail, company, consent to terms and messages.
+  - [ ] x402 developer tools form: first decide whether "does its job without calling a service operated by its vendor" is true for `@baret/agent-kit`.
+  - [ ] Write to Alchemy about the dapp store's "Blockaid alternatives" page; no form was found.
+  - [ ] Ask Google to index the four new pages (Search Console, URL inspection).
+  - [ ] Open a LinkedIn page, then add it to `sameAs` and the footer.
+  - [ ] End of January 2027: read positions and queries in Search Console and Bing.
 - [~] **TF.19 Search, outside the repository** (owner) — Google Search Console and Bing Webmaster Tools for `usebaret.com` (DNS record, then submit `/sitemap.xml`); `www` answers 307, set it to 308 in Vercel's domain settings; topics on the GitHub repository (it has none). Done when: the sitemap is read without errors and `site:usebaret.com` lists the pages. Depends: TF.21 live.
   → 2026-12-30: `usebaret.com` verified in Google Search Console (TXT record) and Bing Webmaster Tools (CNAME to `verify.bing.com`); both DNS records are on Cloudflare and must stay. Sitemap sent to both: Google read 20 pages, Bing was still processing. `www` answers 308. The repository has 10 topics. Open: check that `site:usebaret.com` lists the pages.
 - [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).
