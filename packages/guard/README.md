@@ -78,7 +78,7 @@ const guard = new TransactionGuard({ baseUrl, attestationKeys: ["<Baret's public
 
 `evaluate` then asks Baret to sign, and throws `VerdictNotSignedError` (a `GuardUnreachableError`, so treat it as Blocked) unless a key you listed signed this verdict for exactly the request you sent. `problem` says why. A `blocked` verdict is never signed and is returned as it is.
 
-- Baret's public keys: staging (`https://baret-api-staging.onrender.com`, `https://api.usebaret.com`), since 2026-12-29: `0342ec57af7cee41607e086582ebdffe2aff54770672e785ca2d7e600ac0a66e`. Production (`https://baret-api-production.onrender.com`), since 2026-12-30: `dd1e7382eab360e4f2b284ceb84293bbeb9ce1158970afc9a9610cc8c6ae975b`; no customer address points to it yet.
+- Baret's public keys: staging (`https://baret-api-staging.onrender.com`), since 2026-12-29: `0342ec57af7cee41607e086582ebdffe2aff54770672e785ca2d7e600ac0a66e`. Production (`https://api.usebaret.com`, `https://baret-api-production.onrender.com`), since 2026-12-30: `dd1e7382eab360e4f2b284ceb84293bbeb9ce1158970afc9a9610cc8c6ae975b`.
 - Take the key from here, not from the same `baseUrl`: whoever can change a verdict can change the key list there too. List two during a key rotation.
 - If your API key has a policy bound to it, compare `verdict.attestation.policy` with `policyHash(yourPolicy)` to see that yours was applied.
 - A signature says that Baret gave this verdict. It does not make the verdict more certain, and it stops nobody who skips the check.

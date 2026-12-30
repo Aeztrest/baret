@@ -6,7 +6,7 @@
  *  - The first sentence answers the question of the page. A reader, a search engine and an
  *    assistant may take nothing else from it.
  *  - Plain words. A term is explained where it first stands.
- *  - What Baret does not do, and what is staging, demo or not audited, is on the page.
+ *  - What Baret does not do, and what is a demo or not audited, is on the page.
  *  - Another company is described only by what its own pages say, with the link and the day they
  *    were read (`compare.read`). "Not stated" is not "no". Read them again before changing the day.
  */
@@ -146,7 +146,7 @@ export const guides = {
           },
           {
             name: "Where it stands",
-            body: "The API is on staging and has not had an outside audit. The first 10,000 checks a month are free.",
+            body: "The API has not had an outside audit. The first 10,000 checks a month are free.",
           },
         ],
         link: { label: "Watch a bad payment get blocked", href: "/#check" },
@@ -398,7 +398,7 @@ export const guides = {
           },
           {
             name: "You run a large wallet or an exchange",
-            body: "Look at Blockaid and Hypernative first. Their pages name more chains than Baret reads. Baret is younger and still on staging.",
+            body: "Look at Blockaid and Hypernative first. Their pages name more chains than Baret reads. Baret is younger and has not had an outside audit.",
           },
           {
             name: "You need token risk scores",
@@ -510,7 +510,7 @@ export const guides = {
           { name: "Code", body: "Open source under the MIT licence, on GitHub." },
           {
             name: "Stage",
-            body: "The API is on staging and has not had an outside audit. The spending limits on chain are demos.",
+            body: "The API has not had an outside audit. The spending limits on chain are demos.",
           },
           {
             name: "The name",

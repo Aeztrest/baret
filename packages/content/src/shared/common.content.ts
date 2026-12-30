@@ -254,7 +254,7 @@ export const common = {
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
     ],
-    status: "The API is on staging and has not had an outside audit.",
+    status: "Neither the API nor the contracts have had an outside audit.",
   },
 
   /** The site's navigation and footer. */
@@ -322,7 +322,7 @@ export const common = {
           ],
         },
       ],
-      status: "The API is on staging. The contracts are not audited.",
+      status: "Neither the API nor the contracts have had an outside audit.",
     },
     /** Read after a link that opens a new tab, for screen readers. */
     newTab: "(opens in a new tab)",
@@ -334,7 +334,7 @@ export const common = {
    */
   footer: {
     tagline,
-    note: "Code is open source under the MIT licence. The API is on staging, and the contracts are not audited.",
+    note: "Code is open source under the MIT licence. Neither the API nor the contracts have had an outside audit.",
     groups: [
       {
         title: "Product",

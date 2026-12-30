@@ -90,7 +90,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://baret-api-staging.onrender.com/:path*"
+      "destination": "https://baret-api-production.onrender.com/:path*"
     }
   ],
   "headers": [

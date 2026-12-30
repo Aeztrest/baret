@@ -115,7 +115,7 @@ export const legal = {
   terms: {
     meta: {
       description:
-        "The terms for using Baret's API, keys and website while Baret runs as a staging service on testnets.",
+        "The terms for using Baret's API, keys and website: accounts, limits and what a verdict does not promise.",
     },
     title: "Terms of service",
     updated: "Last updated 2 December 2026",
@@ -125,7 +125,7 @@ export const legal = {
       {
         title: "What Baret is today",
         body: [
-          "Baret is a staging service. It serves testnets and one NEAR mainnet demo, and it has not been audited.",
+          "Baret is an early service. It checks transactions on mainnets and testnets, and it has not been audited.",
           "It can change, slow down or stop at any time, and its data can be reset.",
         ],
       },

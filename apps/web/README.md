@@ -12,6 +12,6 @@ pnpm --filter @baret/web build    # tsc, vite build, then scripts/prerender.mjs
 - Words: `@baret/content` (`web/home.content.ts`, `shared/*`). Paths: the registry in `src/routes.ts`; nothing else writes a path.
 - `scripts/head.mjs` and `scripts/route-heads.mjs` write each route's static head, `404.html`, the sitemap and the robots line; `scripts/structured-data.mjs` writes its JSON-LD and `scripts/og.mjs` (by hand) its share card. What search needs: `docs/architecture/frontend.md` §3 "Search". Set `BARET_SITE_URL` for a deploy (Vercel uses its production domain when it is unset).
 - `middleware.ts` (Vercel Routing Middleware) marks `/api/*` requests with `BARET_EDGE_SECRET` and the visitor's address, so the API can rate-limit per visitor (`apps/api/src/client.ts`).
-- `vercel.json`: install and build from the monorepo root, `/api/*` rewrite to the staging API, security headers, cache rules.
+- `vercel.json`: install and build from the monorepo root, `/api/*` rewrite to the production API, security headers, cache rules.
 
 Docs: `docs/architecture/frontend.md`, `docs/operations/deployment.md`.

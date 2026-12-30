@@ -187,7 +187,7 @@ export function Console({
               {common.brand.wordmark}
             </span>
           </Link>
-          <span className="tag">{copy.nav.staging}</span>
+          <span className="tag">{copy.nav.early}</span>
           <button
             type="button"
             className="icon-btn side-menu"

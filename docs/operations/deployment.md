@@ -41,16 +41,16 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 | Install / build / output | from `vercel.json`: `cd ../.. && pnpm install --frozen-lockfile`, `cd ../.. && pnpm --filter @baret/web build`, `dist` |
 | Node.js version | 22.x |
 | Production branch | `main` while staging is the only environment; `release` once T2.6 ships the release workflow and a production API exists |
-| Env `BARET_EDGE_SECRET` | a long random value; the same value on Render `baret-api-staging` |
+| Env `BARET_EDGE_SECRET` | a long random value; the same value on Render `baret-api-production` (and `baret-api-staging`) |
 | Env `BARET_SITE_URL` | optional; without it the build uses the project's production domain (`VERCEL_PROJECT_PRODUCTION_URL`) |
 
-`vercel.json` deploys only `main` and `release` (no per-PR previews: CI is the PR gate) and skips a build when nothing under `apps/web`, `packages/` or the lockfile changed. `/api/*` rewrites to `https://baret-api-staging.onrender.com`; a production rewrite comes with the production API (the rewrite is static, so per-environment targets need middleware or a second project, decided with T2.6). `middleware.ts` marks each `/api` request with `x-baret-edge` (the secret) and `x-baret-client` (the visitor's address), which `apps/api` trusts only with the matching secret.
+`vercel.json` deploys only `main` and `release` (no per-PR previews: CI is the PR gate) and skips a build when nothing under `apps/web`, `packages/` or the lockfile changed. `/api/*` rewrites to `https://baret-api-production.onrender.com` (2026-12-30; the rewrite is static, so the site has one API: a site change on `main` is live at once and must work with the released API). `middleware.ts` marks each `/api` request with `x-baret-edge` (the secret) and `x-baret-client` (the visitor's address), which `apps/api` trusts only with the matching secret.
 
 
 - One Vercel project, root `apps/web`, `vercel.json` with install/build from the monorepo root (pattern from `Baret-Metropolis/apps/showcase/vercel.json`), security headers, long cache for hashed assets.
 - Target: production branch `release`, `main` → staging domain.
 - `/api/*` rewrites to the API of the same environment, so the browser talks to one origin.
-- Domains (D4, 2026-12-14): the site is `usebaret.com`; the dashboard is `app.usebaret.com` (ADR-0030; the same Vercel project, Cloudflare CNAME, resolving since 2026-12-29); the API is `api.usebaret.com`, today a custom domain of `baret-api-staging` (Cloudflare CNAME to `baret-api-staging.onrender.com`, DNS only so Render issues the certificate; live 2026-12-16, `/health` 200, same `forwardedHops` of 3). When the production API exists, the name moves to it and staging gets its own name. The keyless demos, reviewer guides and scheduled checks use staging's `onrender.com` address since 2026-12-30, because production refuses a call without a key. The web rewrite keeps the `onrender.com` address on purpose: it must stay on staging when `api.usebaret.com` moves.
+- Domains (D4, 2026-12-14): the site is `usebaret.com`; the dashboard is `app.usebaret.com` (ADR-0030; the same Vercel project, Cloudflare CNAME, resolving since 2026-12-29); the API is `api.usebaret.com`, a custom domain of `baret-api-production` (Cloudflare CNAME to `baret-api-production.onrender.com`, DNS only so Render issues the certificate); until 2026-12-30 it named staging. The keyless demos, reviewer guides and scheduled checks use staging's `onrender.com` address since 2026-12-30, because production refuses a call without a key. The web rewrite uses the `onrender.com` address, so the site does not depend on that DNS record.
 
 ## 3. Extension
 
