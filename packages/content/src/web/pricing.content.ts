@@ -1,8 +1,8 @@
 /**
  * /pricing (TASKS.md TF.4). Rules this page keeps:
  *  - Only the Free plan can be taken today; its numbers are the API's own limits.
- *  - A planned plan shows its price and says it is not on sale. Its quota is not decided, so
- *    none is written here.
+ *  - A planned plan shows its price and says it is not on sale. Its numbers are the rows of the
+ *    API's `plans` table (D13); change both together (docs/PRODUCT.md §4).
  *  - No comparison with another company's prices.
  */
 export const pricing = {
@@ -29,30 +29,39 @@ export const pricing = {
       action: { label: "Get an API key", href: "/account" },
     },
     {
+      id: "starter",
+      name: "Starter",
+      price: "$19",
+      open: false,
+      body: "For one person with a few working agents.",
+      items: ["20,000 checks a month", "60 requests a minute"],
+      action: null,
+    },
+    {
       id: "builder",
       name: "Builder",
-      price: "$99",
+      price: "$49",
       open: false,
-      body: "For one agent or app with real users.",
-      items: ["A higher monthly limit", "A higher request rate"],
+      body: "For an app or a bot with real users.",
+      items: ["60,000 checks a month", "120 requests a minute"],
       action: null,
     },
     {
       id: "growth",
       name: "Growth",
-      price: "$499",
+      price: "$199",
       open: false,
       body: "For agent platforms with many payers.",
-      items: ["Everything in Builder", "Limits for many agents"],
+      items: ["250,000 checks a month", "300 requests a minute"],
       action: null,
     },
     {
       id: "scale",
       name: "Scale",
-      price: "$1,500+",
+      price: "$799",
       open: false,
-      body: "For wallets, exchanges and payment companies.",
-      items: ["Everything in Growth", "Limits set with you"],
+      body: "For wallets and payment companies.",
+      items: ["1,000,000 checks a month", "600 requests a minute"],
       action: null,
     },
   ],

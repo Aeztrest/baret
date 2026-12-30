@@ -21,11 +21,25 @@ export async function countCheck(
   keyId: string,
   chain: string,
   at: Date,
+  /** Left out: the check is counted and its outcome is not. */
+  decision?: "safe" | "caution" | "blocked",
 ): Promise<void> {
   await q.query(
-    `INSERT INTO usage_daily (key_id, chain, day, checks) VALUES ($1, $2, $3, 1)
-     ON CONFLICT (key_id, day, chain) DO UPDATE SET checks = usage_daily.checks + 1`,
-    [keyId, chain, utcDay(at)],
+    `INSERT INTO usage_daily (key_id, chain, day, checks, cautions, blocks, last_at)
+     VALUES ($1, $2, $3, 1, $4, $5, $6)
+     ON CONFLICT (key_id, day, chain) DO UPDATE SET
+       checks = usage_daily.checks + 1,
+       cautions = coalesce(usage_daily.cautions + EXCLUDED.cautions, usage_daily.cautions, EXCLUDED.cautions),
+       blocks = coalesce(usage_daily.blocks + EXCLUDED.blocks, usage_daily.blocks, EXCLUDED.blocks),
+       last_at = greatest(usage_daily.last_at, EXCLUDED.last_at)`,
+    [
+      keyId,
+      chain,
+      utcDay(at),
+      decision ? Number(decision === "caution") : null,
+      decision ? Number(decision === "blocked") : null,
+      at.toISOString(),
+    ],
   );
 }
 

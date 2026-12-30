@@ -43,8 +43,7 @@ Revised 2026-11-07. Numbers are base-case targets from the investor model, not f
 | Line | Buyer | Price | Role |
 |---|---|---|---|
 | Wallet & platform licence | Wallets, exchanges, custodians, agent platforms, stablecoin issuers, PSPs | $25k–150k/year flat (fair-use checks, SLA, custom rules/detectors, identity checks, reporting) | **Main revenue.** A wallet runs millions of checks; per-check pricing does not fit it |
-| Developer plans | Small wallets, dApps, agent developers | Free 10k checks/month · Builder $99 · Growth $499 · Scale $1,500+ | Funnel toward licences |
-| Pay per check | AI agents | $0.005 per verdict over x402, no account | Growth line; scales with agent transactions |
+| API subscription | Small wallets, dApps, agent developers | Free · Starter $19 · Builder $49 · Growth $199 · Scale $799 a month; the numbers are below | Steady income and the funnel toward licences |
 | Ecosystem grants | Chain foundations (Stellar, Casper, Monad, Arc) | per programme | **Not revenue**: non-dilutive cash that funds each chain integration |
 
 Lines added 2026-11-29 (ADR-0015). Prices are guesses, not checked against the market, and are not in the investor model:
@@ -53,9 +52,29 @@ Lines added 2026-11-29 (ADR-0015). Prices are guesses, not checked against the m
 |---|---|---|---|
 | Managed spend limits | Agent platforms | per managed agent per month, or inside the licence | vault / PaymentGuard audit (T6.1), managed setup |
 | Reputation lookup | PSPs, marketplaces, agents | per lookup, x402 possible | TP.8 |
-| Threat feed | Exchanges, wallets, compliance teams, analytics platforms | yearly subscription | built (TP.12: `/v1/threats`, `/v1/threats/stats`, JSON/NDJSON/CSV); needs enough traffic and the privacy review (TP.13) |
+| Threat feed (a main line since 2026-12-30: attack types seen, and the addresses behind them) | Exchanges, wallets, compliance teams, analytics platforms | yearly subscription, price not set | built (TP.12: `/v1/threats`, `/v1/threats/stats`, JSON/NDJSON/CSV); needs enough traffic and the privacy review (TP.13) |
 | Threat reports | Foundations, investors, press | paid deep report, free summary | the threat feed's data |
 | Custom detectors, integration help, incident analysis | Licence customers | per project / per case | the owner's time |
+
+**Decided 2026-12-30 (owner):** income is the API subscription and the threat feed. Pay per check over x402 is dropped (it was $0.005 a verdict; TP.11, D7). Billing is Paddle (D12). The investor model still has the agent-check line and the old plan prices ($99, $499, $1,500+); its totals below are out of date until the model is changed.
+
+### What a check costs, and the plans (D13)
+
+Counted on 2026-12-30: the benchmark's cases through a local API, a proxy counting its JSON-RPC calls to public nodes. Base 20 calls a check (26 cases), Ethereum 18 (14), Monad 31 (12). The public nodes refused some calls (every `debug_traceCall` on Base and Ethereum, 60 `eth_getLogs` on Monad), so the true counts differ somewhat. Stellar and NEAR were not counted.
+
+- QuickNode takes 20 credits an EVM call and twice that for a trace (its credits page, 2026-12-30): about 400 credits a check on Base, 650 on Monad. Beyond the plan's credits a million costs $0.62 on Build (its pricing page as quoted by a search, not opened). So **$0.00025 to $0.0004 a check; the plans use $0.0004**.
+- Paddle takes 5% and $0.50 a payment (its pricing page, 2026-12-30).
+- Fixed: QuickNode Build $49 (its 80M credits cover about 120,000 checks) and production on Render $13.30, about $62 a month.
+
+| Plan | Price a month | Checks a month | A minute | Cost if all are used | Paddle | Left |
+|---|---|---|---|---|---|---|
+| Free | $0 | 10,000 | 60 | $4 | none | -$4 |
+| Starter | $19 | 20,000 | 60 | $8 | $1.45 | $9.55 (50%) |
+| Builder | $49 | 60,000 | 120 | $24 | $2.95 | $22.05 (45%) |
+| Growth | $199 | 250,000 | 300 | $100 | $10.45 | $88.55 (44%) |
+| Scale | $799 | 1,000,000 | 600 | $400 | $40.45 | $358.55 (45%) |
+
+Three Builder customers who use everything pay the fixed cost. Past the limit the API answers 429; there is no overage bill, so nobody gets a surprise. Two things to do before a plan is sold: the limit has to count per account, not per key as today (five keys make Free 50,000 checks, about $20; TP.7b), and QuickNode's own rate has to follow the customers: Build allows 50 calls a second, about 2 checks a second for everyone together, so the first Growth customer needs Accelerate ($249, 125 a second).
 
 **Data rule:** what is sold is derived from checks (flagged addresses and contracts, codes, evidence). A customer's raw requests are never sold.
 
@@ -66,7 +85,6 @@ Base case (24 months from the round, M1 = Jan 2027): free pilots M7–9 with one
 **What this asks of the product:**
 - Usage metering and API keys early (before the first pilot, not at mainnet), so a pilot shows who used what. → `TASKS.md` T2.10.
 - Licence features: per-customer rules and detectors, SLA-grade monitoring, usage reports. → Phase 6.
-- x402 pay-per-check on `/v1/analyze`. → Phase 6.
 
 Investor-facing milestones: Q1 2027 one repo / one core; Q2 2027 audited EVM mainnet (Monad, Arc, Base) + Stellar in the core + paid checks; H2 2027 pilots and first paid licence; H1 2028 four licences and the seed round.
 

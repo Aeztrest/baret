@@ -21,6 +21,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { cookie, readCookie, SESSION_COOKIE, STATE_COOKIE } from "./cookies.js";
+import { type DashboardStore, registerDashboard } from "./dashboard.js";
 import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
 import { confirmMail, type Mailer, welcomeMail } from "./owner-mail.js";
 
@@ -50,7 +51,8 @@ export type AccountStore = Pick<
   | "confirmEmail"
   | "approvalEmail"
   | "clearApprovalEmail"
->;
+> &
+  DashboardStore;
 
 export interface AuthDeps {
   store: AccountStore | null;
@@ -390,4 +392,6 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
     await store.setKeyPolicy(req.params.id, chain.id, policy);
     return { chain: chain.id, policy };
   });
+
+  if (store) registerDashboard(app, { store, signedIn, fromSite }, sendError);
 }

@@ -40,6 +40,7 @@ import type { AccountStore } from "./auth.js";
 import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { sentryTracker } from "./error-tracking.js";
+import { Explainer } from "./explain.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { offerChecker } from "./offer-check.js";
 import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
@@ -279,6 +280,15 @@ const app = await buildApp({
           }),
         }
       : null,
+  // ADR-0034: the reason of a failure is logged, never the prompt or the answer.
+  explainer: config.llm
+    ? new Explainer(
+        config.llm,
+        fetch,
+        () => new Date(),
+        (reason) => console.warn(`explain: ${reason}`),
+      )
+    : null,
   // ADR-0016 §5: no check log in production until the privacy review (TP.13).
   checkLog: store !== null && config.env !== "production",
   health: (chain) => {

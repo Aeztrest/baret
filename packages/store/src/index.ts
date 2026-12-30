@@ -1,4 +1,11 @@
 export {
+  type AccountPayment,
+  type DaySpending,
+  type KeyActivity,
+  type KeySpending,
+  MAX_PAYMENTS_PAGE,
+} from "./account-activity.js";
+export {
   type AccountRow,
   accountRow,
   KeyLimitError,

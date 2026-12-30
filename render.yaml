@@ -107,5 +107,12 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Verdicts in plain words (ADR-0034); without them /v1/explain answers 503.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false
       - key: BARET_PUBLIC_URL
         value: https://app.usebaret.com

@@ -316,4 +316,31 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 18,
+    name: "usage_outcomes",
+    // How a key's checks ended and when the newest one was (TF.25), for the owner's
+    // dashboard: counts per day, never the checks themselves (ADR-0016 point 5). NULL on the
+    // days before this migration: not counted, which is not the same as none.
+    sql: `
+      ALTER TABLE usage_daily
+        ADD COLUMN cautions integer CHECK (cautions >= 0),
+        ADD COLUMN blocks integer CHECK (blocks >= 0),
+        ADD COLUMN last_at timestamptz;
+    `,
+  },
+  {
+    id: 19,
+    name: "paid_plans",
+    // The paid plans' monthly checks (D13; the sums are in docs/PRODUCT.md §4). Nobody is put
+    // on one until billing exists (TP.10); the owner can with `keys plan`. The threat feed is
+    // sold on its own, so no plan of checks opens it.
+    sql: `
+      INSERT INTO plans (name, monthly_checks, per_minute) VALUES
+        ('starter', 20000, 60),
+        ('builder', 60000, 120),
+        ('growth', 250000, 300),
+        ('scale', 1000000, 600);
+    `,
+  },
 ];

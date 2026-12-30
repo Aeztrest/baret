@@ -123,3 +123,10 @@ services:
       # Owner approvals and cap alerts by e-mail (TB.24g-2, TB.24g-4).
       - key: BARET_ZEPTOMAIL_TOKEN
         sync: false
+      # Verdicts in plain words (ADR-0034); without them /v1/explain answers 503.
+      - key: LLM_BASE_URL
+        sync: false
+      - key: LLM_API_KEY
+        sync: false
+      - key: LLM_MODEL
+        sync: false

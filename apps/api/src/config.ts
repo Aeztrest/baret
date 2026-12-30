@@ -2,6 +2,7 @@ import { chainEnvName, enabledChains } from "@baret/chains";
 import type { ChainConfig } from "@baret/core";
 import { z } from "zod";
 import { parseSeed } from "./attest.js";
+import type { LlmConfig } from "./explain.js";
 import { FEED_SOURCES } from "./reported-feed.js";
 
 /**
@@ -130,6 +131,25 @@ const envSchema = z.object({
         )
         .nullable(),
     ),
+  /**
+   * The language model behind /v1/explain (ADR-0034): any OpenAI-compatible endpoint. All three
+   * or none; without them the route answers 503.
+   */
+  LLM_BASE_URL: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim().replace(/\/+$/, "") : null))
+    .pipe(z.url({ protocol: /^https$/, error: "must be an https:// URL" }).nullable()),
+  LLM_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  LLM_MODEL: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
+  /** Model calls a UTC day; the default stays inside the free allowance of ADR-0034. */
+  BARET_LLM_DAILY_LIMIT: int(200),
   /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
   DATABASE_URL: z
     .string()
@@ -181,6 +201,8 @@ export interface ApiConfig {
   sentryDsn: string | null;
   /** E-mail to owners (TB.24g-2); null: none configured. */
   mail: { token: string; url: string; from: string } | null;
+  /** The model behind /v1/explain (ADR-0034); null: none. */
+  llm: LlmConfig | null;
 }
 
 export interface OAuthClient {
@@ -204,6 +226,10 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new Error(
       "NEAR_MARKET_TOKEN and NEAR_MARKET_WEBHOOK_SECRET are set together or not at all",
     );
+  }
+  const llm = [e.LLM_BASE_URL, e.LLM_API_KEY, e.LLM_MODEL];
+  if (llm.some((v) => v !== null) && llm.some((v) => v === null)) {
+    throw new Error("LLM_BASE_URL, LLM_API_KEY and LLM_MODEL are set together or not at all");
   }
   for (const p of ["GITHUB", "GOOGLE"] as const) {
     if ((e[`${p}_CLIENT_ID`] === null) !== (e[`${p}_CLIENT_SECRET`] === null)) {
@@ -267,5 +293,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     mail: e.BARET_ZEPTOMAIL_TOKEN
       ? { token: e.BARET_ZEPTOMAIL_TOKEN, url: e.BARET_ZEPTOMAIL_URL, from: e.BARET_MAIL_FROM }
       : null,
+    llm:
+      e.LLM_BASE_URL && e.LLM_API_KEY && e.LLM_MODEL
+        ? {
+            baseUrl: e.LLM_BASE_URL,
+            apiKey: e.LLM_API_KEY,
+            model: e.LLM_MODEL,
+            dailyLimit: e.BARET_LLM_DAILY_LIMIT,
+          }
+        : null,
   };
 }

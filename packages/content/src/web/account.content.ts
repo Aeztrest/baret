@@ -1,25 +1,27 @@
 /**
- * /account on apps/web: a developer signs in with GitHub and takes their own API keys
- * (TASKS.md TP.9, ADR-0018, ADR-0019: GitHub or Google). The API routes are /v1/auth/* and
- * /v1/account*.
+ * /account on apps/web, the dashboard (TASKS.md TF.25): an owner signs in with GitHub or
+ * Google (ADR-0018, ADR-0019), connects agents, watches what they spend, sets their limits
+ * and answers the payments that wait. An agent is one API key. The API routes are
+ * /v1/auth/* and /v1/account*.
  *
  * Rules this page keeps:
  *  - A new key is shown once, with a plain warning that it will not be shown again.
  *  - Only what the API returns is shown; no usage is invented.
+ *  - Spending is what Baret allowed, never called settled or paid on chain.
  *  - Staging and testnets are said plainly.
  */
 export const account = {
   meta: {
     // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
     description:
-      "Create Baret API keys, see what they use and set the spending rules your agents cannot change.",
+      "See your AI agents, what they spend and what waits for your approval, and set limits they cannot change.",
   },
 
   title: "Dashboard",
   loading: "Checking your session",
 
   signedOut: {
-    body: "Sign in to create keys, see what they use and set spending rules. Baret reads your GitHub name and verified e-mail, or your Google e-mail, nothing else.",
+    body: "Sign in to connect your agents, follow what they spend and approve what they ask for. Baret reads your GitHub name and verified e-mail, or your Google e-mail, nothing else.",
     actions: { github: "Sign in with GitHub", google: "Sign in with Google" },
     /** Beside the provider this browser last signed in with. */
     lastUsed: "Last used",
@@ -42,30 +44,221 @@ export const account = {
     store: "Baret could not open your session. Try again in a minute.",
   },
 
-  signedIn: "Signed in as {name}",
   signOut: "Sign out",
 
+  /** The page titles, and the names in the side menu. */
+  views: {
+    overview: "Overview",
+    agents: "Agents",
+    approvals: "Approvals",
+    payments: "Payments",
+    checks: "Checks",
+    settings: "Settings",
+    connect: "Connect an agent",
+  },
+  nav: {
+    control: "Control",
+    activity: "Activity",
+    settings: "Settings",
+    profile: "Your account:",
+    staging: "Staging",
+    waiting: "waiting",
+    free: "Free plan",
+    month: "{count} checks this month",
+  },
+
+  tiles: {
+    spent: "Allowed, 24 hours",
+    spentNote: "Payments your agents could sign",
+    also: "And {rest}",
+    checks: "Checks today",
+    checksNote: "{count} this month",
+    blocked: "Blocked, 30 days",
+    blockedNote: "Of {count} checks",
+    agents: "Agents",
+    agentsNote: "Up to {max} on your plan",
+  },
+
+  chart: { table: "Show as a table", chart: "Show as a chart", day: "Day, UTC" },
+
+  settings: {
+    profile: "Profile",
+    name: "Signed in as",
+    since: "Member since",
+    plan: "Plan",
+    free: "Free: 10,000 checks a month for each agent",
+  },
+
   create: {
-    title: "New key",
-    label: "What is it for",
-    placeholder: "My wallet, staging",
-    action: "Create key",
-    limit: "You hold {max} live keys, the most an account can. Revoke one to make another.",
+    title: "Connect agent",
+    form: "Name your agent",
+    body: "Each agent gets its own API key, so its spending and its limits stay its own.",
+    label: "Name of the agent",
+    placeholder: "Research agent",
+    action: "Create its key",
+    limit: "You have {max} live agents, the most an account can. Revoke one to connect another.",
     failed: "The key was not created. Try again.",
   },
 
   created: {
-    title: "Your new key",
+    title: "The key of {agent}",
     body: "Copy it now. It is shown once and Baret keeps only its fingerprint.",
     copy: { label: "Copy the key", done: "Copied" },
-    dismiss: "I copied it",
+    next: "Give the key to your agent and have it ask Baret before it signs. This request shows whether the key works:",
+    sample: { label: "Copy the request", done: "Copied" },
+    waiting: "Waiting for its first check.",
+    waitingPaused: "Live updates are paused, so the first check will not show here.",
+    connected: "Connected. Baret answered its first check.",
+    rules: "Set its limits",
+    dismiss: "Close, I copied the key",
+  },
+
+  top: {
+    unread: "Spending could not be read",
+    onTestnets: "{symbol} on testnets",
+    other: "Payments in assets Baret has no decimals for are listed under Payments.",
+    note: "These are payments Baret allowed. Baret does not see here whether each one settled.",
+  },
+
+  live: {
+    first: "Reading",
+    updated: "Live, {time}",
+    failed: "Not updated since {time}. Baret could not be reached, and tries again.",
+    never: "Baret could not read your agents. It tries again every 10 seconds.",
+    paused: "Paused at {time}",
+    pause: "Pause live updates",
+    resume: "Resume live updates",
+  },
+
+  /** How long ago, for a check less than a minute old. */
+  now: "just now",
+
+  attention: {
+    title: "Needs you",
+    approval: "{agent} asks to pay {amount} {asset} to {site}.",
+    approvalAction: "Decide",
+    near: {
+      hour: "{agent} has used {percent}% of its hourly limit on {chain}.",
+      day: "{agent} has used {percent}% of its daily limit on {chain}.",
+    },
+    noLimits: "{agent} spends on {chain} with no limit set by you.",
+    unreadable:
+      "The rules of {agent} on {chain} cannot be read, so its checks there get no answer.",
+    noEmail:
+      "You set an amount to approve yourself, but no e-mail address. Your agents cannot ask you.",
+    rulesAction: "Open its rules",
+    emailAction: "Set an address",
+  },
+
+  agents: {
+    title: "Agents",
+    all: "All agents",
+    live: "Connected agents, {count} of {max}",
+    empty: "No agents yet.",
+    seen: "Last check {when}",
+    never: "No checks yet",
+    noLimits: "No limits set by you",
+    noSpending: "Nothing spent yet",
+    more: " and {count} more",
+    limits: "Spending and limits",
+    columns: {
+      agent: "Agent",
+      day: "Last 24 hours",
+      checks: "Checks, 30 days",
+      blocked: "Blocked, 30 days",
+      seen: "Last check",
+    },
+    tabs: {
+      spending: "Spending",
+      rules: "Rules",
+      payments: "Payments",
+      checks: "Checks",
+      settings: "Settings",
+    },
+    revoked: "Revoked agents",
+    unread: "What this agent did could not be read. Its rules are under Rules.",
+    revokeTitle: "Stop this agent",
+    revokeBody:
+      "Revoking its key stops Baret from answering it, for good. Its payments stay listed here.",
+    revokeWarning: "This does not take back money or keys the agent already holds.",
+  },
+
+  /** An agent's spending in one asset beside its limits. */
+  budget: {
+    hour: "Last hour",
+    day: "Last 24 hours",
+    days30: "Last 30 days",
+    of: "{spent} of {limit} {asset}",
+    noLimit: "{spent} {asset}, no limit",
+    unset: "Not set",
+    nearest: "Limits in use",
+    none: "No limits yet. Open an agent and set them under Rules.",
+    columns: { network: "Network", perTx: "One payment", approveAbove: "Asks you above" },
+  },
+
+  spending: {
+    title: "Spending by day",
+    asset: "Asset",
+    range: "Days shown",
+    days: "{days} days",
+    total: "{amount} {asset} in all",
+    none: "No payments in these days.",
+    failed: "Spending by day could not be read. Try again in a minute.",
+  },
+
+  payments: {
+    title: "Payments",
+    list: "Allowed payments",
+    latest: "Latest payments",
+    all: "All payments",
+    body: "Every x402 payment Baret allowed your agents to sign. A blocked payment is not in this list.",
+    none: "No payments yet.",
+    failed: "Payments could not be read. Try again in a minute.",
+    stale: "The newest payments could not be read. This list may be behind.",
+    older: "Show older payments",
+    loading: "Loading",
+    agent: "Agent",
+    everyAgent: "Every agent",
+    columns: {
+      when: "When",
+      agent: "Agent",
+      site: "Site",
+      amount: "Amount",
+      network: "Network",
+      payTo: "Paid to",
+      verdict: "Verdict",
+    },
+    verdict: { safe: "Safe", caution: "Caution" },
+  },
+
+  approvals: {
+    waiting: "Waiting for you",
+    none: "No payment waits for you.",
+    from: "{agent} asks",
+    history: "Earlier requests",
+    noHistory: "No earlier requests.",
+    failed: "The decision was not saved. Try again.",
+    closed: "This request was already decided or has expired.",
+    unread: "Approval requests could not be read.",
+    status: {
+      pending: "Waiting",
+      approved: "Approved",
+      rejected: "Rejected",
+      expired: "Expired",
+      used: "Approved and used",
+    },
+    columns: { when: "Asked", agent: "Agent", site: "Site", amount: "Amount", status: "Answer" },
+  },
+
+  start: {
+    steps: [
+      { title: "Create its key", body: "One key for each agent." },
+      { title: "Set its limits", body: "By payment, hour and day. The agent cannot change them." },
+      { title: "Watch it work", body: "Its checks and payments show up here within seconds." },
+    ],
   },
 
   keys: {
-    title: "Keys",
-    empty: "No keys yet.",
-    plan: "Plan: {plan}",
-    month: "{used} checks this month",
     created: "Created {date}",
     revoked: "Revoked {date}",
     revoke: "Hold to revoke",
@@ -102,30 +295,29 @@ export const account = {
     action: { label: "Go to your account page", href: "/account" },
   },
 
-  tabs: {
-    label: "Dashboard",
-    keys: "Keys",
-    usage: "Usage",
-    rules: "Rules",
-    approvals: "Approvals",
-  },
-  pickKey: "Key",
-  needKey: "Create a key first.",
-
   usage: {
-    title: "Checks in the last 30 days",
-    month: "Checks this month",
-    left: "{left} of {limit} left on the Free plan",
-    resets: "Resets on {date}, UTC",
+    title: "Checks by day",
+    total: "{count} checks in 30 days",
+    month: "This month, by agent",
+    of: "{used} of {limit}",
+    resets: "Starts again on {date}, UTC. Outcomes cover 30 days.",
     unit: "checks",
-    gauge: "Share of this month's checks that is used, in percent",
-    byChain: "By chain",
-    columns: { chain: "Chain", checks: "Checks" },
-    none: "No checks in the last 30 days.",
-    failed: "Usage could not be read. Try again in a minute.",
+    uncounted: "Not counted yet",
+    byChain: "By network, 30 days",
+    columns: {
+      agent: "Agent",
+      used: "Checks",
+      cautions: "Caution",
+      blocked: "Blocked",
+      chain: "Network",
+      checks: "Checks",
+    },
+    none: "No checks yet.",
+    failed: "Checks could not be read. Try again in a minute.",
   },
 
   rules: {
+    title: "Rules",
     body: "These rules belong to the key. Baret applies them to every check the key makes on this chain, and the agent that holds the key cannot change them.",
     chain: "Chain",
     none: "No rules on this chain yet. The agent chooses its own policy in each request.",

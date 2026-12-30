@@ -4,8 +4,9 @@ import { LinkButton } from "@baret/web-ui/components/LinkButton";
 import { T } from "@baret/web-ui/lib/type";
 import { LoaderCircle } from "lucide-react";
 import { type JSX, useEffect, useRef, useState } from "react";
-import { assetAmount, chainName } from "../account/amount.js";
+import { assetAmount } from "../account/amount.js";
 import { decideApproval, takeLinkToken, viewApproval } from "../account/api.js";
+import { Terms } from "../account/Terms.js";
 import { PageHero } from "../shared/PageHero.js";
 import { Hold } from "../site/Hold.js";
 
@@ -27,32 +28,11 @@ type State =
 
 const outcomeOf = (a: ApprovalView): Outcome | null => (a.status === "pending" ? null : a.status);
 
-function Terms({ approval }: { approval: ApprovalView }): JSX.Element {
-  const t = approval.terms;
-  const { amount, asset } = assetAmount(t.chain, t.asset, t.amount);
-  const site = new URL(t.origin).host;
-  const rows: [string, string][] = [
-    [copy.terms.site, site],
-    [copy.terms.amount, `${amount} ${asset}`],
-    [copy.terms.payTo, t.payTo],
-    [copy.terms.network, chainName(t.chain)],
-    [copy.terms.expires, new Date(approval.expiresAt).toLocaleString()],
-  ];
-  return (
-    <div className="grid gap-4">
-      <p className={`${T.lead} text-[color:var(--fg)]`}>
-        {fill(copy.ask, { amount, asset, site })}
-      </p>
-      <dl className="panel grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)]">
-        {rows.map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className={T.label}>{label}</dt>
-            <dd className="break-all font-mono text-sm text-[color:var(--fg)]">{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
+function question({ terms: t }: ApprovalView): string {
+  return fill(copy.ask, {
+    ...assetAmount(t.chain, t.asset, t.amount),
+    site: new URL(t.origin).host,
+  });
 }
 
 export function Component(): JSX.Element {
@@ -103,6 +83,7 @@ export function Component(): JSX.Element {
             </p>
           ) : state.kind === "pending" ? (
             <>
+              <p className={`${T.lead} text-[color:var(--fg)]`}>{question(state.approval)}</p>
               <Terms approval={state.approval} />
               <p className={T.body}>{copy.note}</p>
               <div className="flex flex-wrap gap-3">

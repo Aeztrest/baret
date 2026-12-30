@@ -43,7 +43,10 @@ export const legal = {
           "Every call to /v1/analyze is kept: the request as sent and the answer, with the time and how long it took.",
           "With it Baret keeps the API key used, your IP address, your user agent and the page the call came from.",
           "A request holds what you send: a transaction, the addresses in it, a policy and optional payment details.",
+          "For your own API keys, Baret also keeps a list of the x402 payments it allowed: site, payee, amount, network and time. It counts your limits with it and shows it on your dashboard.",
+          "Baret counts how many checks each key makes a day and how they ended.",
           "Baret uses this to answer you, to count your usage against your plan, to find and fix wrong answers, and to learn which addresses and contracts are dangerous.",
+          "When you ask for a verdict in plain words, a language model writes it. The model gets the decision and Baret's own sentences about it, never your request or an address.",
           "Addresses and contracts that checks flag may be shared or sold as threat data, with the codes that flagged them. Your requests themselves are never sold.",
         ],
       },
@@ -75,7 +78,7 @@ export const legal = {
       {
         title: "Where it is kept",
         body: [
-          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
+          "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. The language model runs on Cloudflare. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
           "When the API fails, a short report goes to Sentry: the kind of error, where in the code it happened, the chain and the request's id. It never holds your request, your addresses, your IP address or your key.",
           "These providers process data for Baret and keep their own server logs, under their own policies.",
         ],

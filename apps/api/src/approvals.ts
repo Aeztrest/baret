@@ -41,7 +41,7 @@ export interface ApprovalNotifier {
 
 export type ApprovalStore = Pick<
   Store,
-  "createApproval" | "findApproval" | "approvalByToken" | "decideApproval"
+  "createApproval" | "findApproval" | "approvalByToken" | "decideApproval" | "dropApproval"
 >;
 
 export interface ApprovalDeps {
@@ -133,8 +133,10 @@ export async function registerApprovals(
     try {
       await deps.notifier.notify({ approval, keyLabel: caller.label, token });
     } catch (err) {
-      // Unsent, the request only lapses: nobody holds its token.
       req.log.error({ err, approval: approval.id }, "approval notice not sent");
+      // The agent is told no, so the request must not wait on the owner's dashboard. Left
+      // behind, it only lapses: the agent does not know its id.
+      await deps.store.dropApproval(hashToken(token)).catch(() => {});
       return sendError(reply, 503, "approval_unavailable", "the owner could not be reached");
     }
     return reply.code(201).send(view(approval));

@@ -324,6 +324,13 @@
     .payments label {
       padding-inline: 1.5rem;
     }
+    /* The explanation makes the sheet much taller; the choices keep their size. */
+    .check:has(.sheet-words) {
+      align-items: start;
+    }
+    .check:has(.sheet-words) .payments label {
+      min-height: 7.5rem;
+    }
   }
   .sheet {
     overflow: hidden;
@@ -344,6 +351,9 @@
   }
   .sheet form {
     padding: 1.25rem clamp(1rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
+  }
+  .sheet-words {
+    padding: 0 clamp(1rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
   }
   .sheet table {
     width: 100%;
@@ -969,7 +979,12 @@
   }
   @media (min-width: 1024px) {
     .plans {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1240px) {
+    .plans {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
     }
   }
 
@@ -1542,15 +1557,6 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .views,
-  .views > *,
-  .views .grid > * {
-    min-width: 0;
-  }
-  .views h2 {
-    margin-bottom: 1.25rem;
-  }
-  .usage-top,
   .live {
     display: flex;
     flex-wrap: wrap;
@@ -1559,10 +1565,6 @@
   }
   .live {
     align-items: start;
-  }
-  .usage-top > div:last-child {
-    flex: 1 1 10rem;
-    min-width: 0;
   }
   .live > dl {
     flex: 1 1 22rem;
@@ -1605,10 +1607,6 @@ main:has(> .page-top:last-child) {
 .hero .board-label,
 .hero-in > p:not(:last-child) {
   font-size: clamp(1.125rem, min(1.4vw, 2.2svh), 1.75rem);
-}
-.views .activity-ribbon {
-  --ac-base: var(--surface);
-  box-shadow: 0 0 0 1px var(--rule);
 }
 .attacks-top .scroll-stack__inner {
   padding-inline: 0;

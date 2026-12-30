@@ -170,6 +170,52 @@ export async function decideApproval(
   return res.rows[0] ? approvalOf(res.rows[0], now) : null;
 }
 
+/** The account's newest approval requests, waiting ones first. */
+export async function accountApprovals(
+  q: Queryable,
+  accountId: string,
+  limit: number,
+  now: Date,
+): Promise<Approval[]> {
+  const res = await q.query(
+    `SELECT ${COLUMNS} FROM x402_approvals
+     WHERE key_id IN (SELECT k.id FROM api_keys k WHERE k.account_id = $1)
+     ORDER BY (status = 'pending' AND expires_at > $2) DESC, created_at DESC LIMIT $3`,
+    [accountId, now.toISOString(), limit],
+  );
+  return res.rows.map((r) => approvalOf(r, now));
+}
+
+/**
+ * The signed-in owner's decision (ADR-0035). "closed": decided, used or expired before this
+ * one; null: no request of this account's live keys has the id.
+ */
+export async function decideAccountApproval(
+  q: Queryable,
+  accountId: string,
+  id: string,
+  decision: "approved" | "rejected",
+  now: Date,
+): Promise<Approval | "closed" | null> {
+  const OWN = `id = $1 AND key_id IN
+    (SELECT k.id FROM api_keys k WHERE k.account_id = $2 AND k.revoked_at IS NULL)`;
+  const res = await q.query(
+    `UPDATE x402_approvals SET status = $3, decided_at = $4
+     WHERE ${OWN} AND status = 'pending' AND expires_at > $4 RETURNING ${COLUMNS}`,
+    [id, accountId, decision, now.toISOString()],
+  );
+  if (res.rows[0]) return approvalOf(res.rows[0], now);
+  const known = await q.query(`SELECT 1 FROM x402_approvals WHERE ${OWN}`, [id, accountId]);
+  return known.rows.length > 0 ? "closed" : null;
+}
+
+/** Takes back a request whose notice was not sent: the agent was told no, so none waits. */
+export async function dropApproval(q: Queryable, tokenHash: string): Promise<void> {
+  await q.query("DELETE FROM x402_approvals WHERE token_hash = $1 AND status = 'pending'", [
+    tokenHash,
+  ]);
+}
+
 const USABLE = `id = $1 AND key_id = $2 AND terms_hash = $3 AND status = 'approved'
   AND used_at IS NULL AND decided_at > $4`;
 

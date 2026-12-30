@@ -47,7 +47,7 @@ Six pillars. Each lists what it adds, why it matters, and its tasks.
 - **The owner decides the price, not the 402.** Expected payees and prices per merchant, a first-payment caution, budgets per agent, x402 `upto` and Permit2 schemes. Today a hostile server that names its own `payTo` and price passes within the caps. → TB.3.
 - **Intent versus effect.** The agent states what it means to do (pay 0.10 USDC to shop.example; swap 1 ETH for at least 2,900 USDC); Baret compares the stated intent, the owner's mandate (AP2, Verifiable Intent), the dApp's ERC-7730 descriptor and the 402 with the simulated effect, and blocks a mismatch. This is the defence against prompt injection that changes the transaction, not the words. → TB.9, TB.10.
 - **Sign-in and message checks:** a SIWE / SIWx message for another domain than the one the agent talks to is blocked (a critical x402 SDK flaw of 2026-10). → TB.4.
-- **Where agents are:** an MCP server, plugins for agent frameworks, `@baret/agent-kit`, and pay-per-check over x402 so an agent needs no account. → T2.7, T2.8, TP.11, TB.11.
+- **Where agents are:** an MCP server, plugins for agent frameworks, `@baret/agent-kit`. → T2.7, T2.8, TB.11. (Pay per check over x402 was dropped on 2026-12-30, ADR-0036.)
 
 ### Pillar 3 — Detection that beats the incumbents where it counts
 

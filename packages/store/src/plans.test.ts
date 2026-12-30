@@ -11,9 +11,13 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 describe("plans", () => {
-  it("ships Free at 10k a month and an unlimited plan, and nothing guessed", async () => {
+  it("ships Free, the paid plans (D13) and an unlimited one; only that one reads the feed", async () => {
     expect(await store.listPlans()).toEqual([
       { name: "free", monthly_checks: 10_000, per_minute: 60, threat_feed: false },
+      { name: "starter", monthly_checks: 20_000, per_minute: 60, threat_feed: false },
+      { name: "builder", monthly_checks: 60_000, per_minute: 120, threat_feed: false },
+      { name: "growth", monthly_checks: 250_000, per_minute: 300, threat_feed: false },
+      { name: "scale", monthly_checks: 1_000_000, per_minute: 600, threat_feed: false },
       { name: "unlimited", monthly_checks: null, per_minute: 600, threat_feed: true },
     ]);
   });
@@ -37,7 +41,7 @@ describe("plans", () => {
 
   it("refuses a plan that does not exist", async () => {
     await expect(store.createApiKey("a", "gold")).rejects.toThrow(
-      "unknown plan gold (plans: free, unlimited)",
+      "unknown plan gold (plans: builder, free, growth, scale, starter, unlimited)",
     );
     const { row } = await store.createApiKey("b");
     await expect(store.setKeyPlan(row.id, "gold")).rejects.toThrow(/unknown plan gold/);

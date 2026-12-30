@@ -172,6 +172,18 @@ describe("owner approval of x402 payments (TB.24g)", () => {
     expect((await ask("owner")).statusCode).toBe(403);
   });
 
+  it("leaves nothing waiting when the owner could not be told", async () => {
+    let token = "";
+    approvals.notifier = {
+      notify: async (n) => {
+        token = n.token;
+        throw new Error("mail is down");
+      },
+    };
+    expect((await ask()).json().error.code).toBe("approval_unavailable");
+    expect((await owner("view", { token })).statusCode).toBe(404);
+  });
+
   it("shows a key only its own approvals, and the owner routes only to a valid token", async () => {
     approvals.notifier = { notify: async (n) => void notices.push(n) };
     const { id } = (await ask()).json();

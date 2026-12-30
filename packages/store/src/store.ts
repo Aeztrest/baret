@@ -1,4 +1,16 @@
 import {
+  type AccountPayment,
+  accountActivity,
+  accountPayments,
+  accountPolicies,
+  accountSpending,
+  accountSpendingByDay,
+  type DaySpending,
+  type KeyActivity,
+  type KeySpending,
+  latestPaymentId,
+} from "./account-activity.js";
+import {
   type AccountRow,
   createAccountKey,
   createSession,
@@ -75,11 +87,14 @@ import {
 import {
   type Approval,
   type ApprovalTerms,
+  accountApprovals,
   approvalByToken,
   approvalUsable,
   consumeApproval,
   createApproval,
+  decideAccountApproval,
   decideApproval,
+  dropApproval,
   findApproval,
 } from "./x402-approvals.js";
 import {
@@ -146,8 +161,13 @@ export class Store {
   }
 
   /** One check answered with a verdict, for a managed key. */
-  countCheck(keyId: string, chain: string, at: Date = new Date()): Promise<void> {
-    return countCheck(this.sql, keyId, chain, at);
+  countCheck(
+    keyId: string,
+    chain: string,
+    at: Date = new Date(),
+    decision?: "safe" | "caution" | "blocked",
+  ): Promise<void> {
+    return countCheck(this.sql, keyId, chain, at, decision);
   }
 
   usageOf(keyId: string, days: number, now: Date = new Date()): Promise<UsageRow[]> {
@@ -372,6 +392,56 @@ export class Store {
 
   ownsKey(accountId: string, keyId: string): Promise<boolean> {
     return ownsKey(this.sql, accountId, keyId);
+  }
+
+  /** The dashboard's reads (TF.25): what the account's own keys did. */
+  accountActivity(accountId: string, now: Date = new Date()): Promise<KeyActivity[]> {
+    return accountActivity(this.sql, accountId, now);
+  }
+
+  accountSpending(accountId: string, now: Date = new Date()): Promise<KeySpending[]> {
+    return accountSpending(this.sql, accountId, now);
+  }
+
+  accountSpendingByDay(
+    accountId: string,
+    days: number,
+    now: Date = new Date(),
+  ): Promise<DaySpending[]> {
+    return accountSpendingByDay(this.sql, accountId, days, now);
+  }
+
+  accountPayments(
+    accountId: string,
+    page: { keyId?: string | undefined; before?: string | undefined; limit: number },
+  ): Promise<{ payments: AccountPayment[]; next: string | null }> {
+    return accountPayments(this.sql, accountId, page);
+  }
+
+  latestPaymentId(accountId: string): Promise<string | null> {
+    return latestPaymentId(this.sql, accountId);
+  }
+
+  accountPolicies(accountId: string): Promise<{ keyId: string; chain: string; policy: unknown }[]> {
+    return accountPolicies(this.sql, accountId);
+  }
+
+  accountApprovals(accountId: string, limit: number, now: Date = new Date()): Promise<Approval[]> {
+    return accountApprovals(this.sql, accountId, limit, now);
+  }
+
+  /** The signed-in owner's decision on a request of their own key (ADR-0035). */
+  decideAccountApproval(
+    accountId: string,
+    id: string,
+    decision: "approved" | "rejected",
+    now: Date = new Date(),
+  ): Promise<Approval | "closed" | null> {
+    return decideAccountApproval(this.sql, accountId, id, decision, now);
+  }
+
+  dropApproval(tokenHash: string): Promise<void> {
+    return dropApproval(this.sql, tokenHash);
   }
 
   close(): Promise<void> {

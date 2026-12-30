@@ -15,7 +15,7 @@ const answer = (language: string) => ({
     advice: "Lower the amount.",
   },
   language,
-  model: { provider: "kimi", name: "kimi-k2" },
+  model: { provider: "llm.example", name: "some-model" },
 });
 
 const respond = (status: number, body: unknown) =>
@@ -68,7 +68,9 @@ describe("PlainWords", () => {
   });
 
   it("renders nothing when the server answers 503", async () => {
-    const fetchMock = vi.fn(async () => respond(503, { error: "unavailable" }));
+    const fetchMock = vi.fn(async () =>
+      respond(503, { error: { code: "unavailable", message: "" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const { container } = render(<PlainWords requestId="req-2" />);
     await waitFor(() => expect(container.innerHTML).toBe(""));
@@ -106,7 +108,7 @@ describe("PlainWords", () => {
       const { language } = JSON.parse(init.body as string) as { language: string };
       return language === "en"
         ? respond(200, answer("en"))
-        : respond(503, { error: "unavailable" });
+        : respond(503, { error: { code: "unavailable", message: "" } });
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<PlainWords requestId="req-4" />);
@@ -140,12 +142,14 @@ describe("PlainWords", () => {
     );
     expect(screen.queryByTestId("wrap")).toBeNull();
     await screen.findByTestId("wrap", {}, { timeout: LOADING_DELAY_MS + 1000 });
-    release(respond(503, { error: "unavailable" }));
+    release(respond(503, { error: { code: "unavailable", message: "" } }));
     await waitFor(() => expect(container.innerHTML).toBe(""));
   });
 
   it("never flashes in when the server says no at once (no key)", async () => {
-    const fetchMock = vi.fn(async () => respond(503, { error: "explain_unavailable" }));
+    const fetchMock = vi.fn(async () =>
+      respond(503, { error: { code: "explain_unavailable", message: "" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const wrap = vi.fn((block: ReactNode) => <div>{block}</div>);
     const { container } = render(<PlainWords requestId="req-7" wrap={wrap} />);
@@ -172,7 +176,9 @@ describe("PlainWords after a failure", () => {
     });
 
   it("asks nothing within the minute, once after it, and again on a later mount", async () => {
-    const fetchMock = vi.fn(async () => respond(503, { error: "explain_unavailable" }));
+    const fetchMock = vi.fn(async () =>
+      respond(503, { error: { code: "explain_unavailable", message: "" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const first = render(<PlainWords requestId="req-8" />);
     await pass();
@@ -198,7 +204,7 @@ describe("PlainWords after a failure", () => {
   it("shows the answer when the retry after the minute succeeds", async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(respond(503, { error: "explain_unavailable" }))
+      .mockResolvedValueOnce(respond(503, { error: { code: "explain_unavailable", message: "" } }))
       .mockResolvedValueOnce(respond(200, answer("en")));
     vi.stubGlobal("fetch", fetchMock);
     const { container } = render(<PlainWords requestId="req-9" />);
@@ -210,7 +216,9 @@ describe("PlainWords after a failure", () => {
   });
 
   it("never asks again after a 404 verdict_unknown", async () => {
-    const fetchMock = vi.fn(async () => respond(404, { error: "verdict_unknown" }));
+    const fetchMock = vi.fn(async () =>
+      respond(404, { error: { code: "verdict_unknown", message: "" } }),
+    );
     vi.stubGlobal("fetch", fetchMock);
     const first = render(<PlainWords requestId="req-10" />);
     await pass(EXPLAIN_RETRY_MS * 2);
@@ -227,7 +235,7 @@ describe("PlainWords after a failure", () => {
       const { language } = JSON.parse(init.body as string) as { language: string };
       return language === "en" || trWorks
         ? respond(200, answer(language))
-        : respond(503, { error: "explain_unavailable" });
+        : respond(503, { error: { code: "explain_unavailable", message: "" } });
     });
     vi.stubGlobal("fetch", fetchMock);
     render(<PlainWords requestId="req-11" />);

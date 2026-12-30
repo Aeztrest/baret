@@ -41,6 +41,7 @@ import { type CapAlertDeps, sendCapAlert } from "./cap-alert.js";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
 import { type ErrorTracker, trackLogged } from "./error-tracking.js";
+import { EXPLAIN_PATH, type Explainer, registerExplain } from "./explain.js";
 import { KeyTurns } from "./key-turns.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
 import { openApiDocument } from "./openapi.js";
@@ -74,6 +75,8 @@ export interface ApiDeps {
   approvals?: ApprovalDeps | null;
   /** E-mails a key's owner when spending nears a daily cap (TB.24g-4); absent: no alerts. */
   capAlerts?: CapAlertDeps | null;
+  /** Puts verdicts into plain words (ADR-0034); absent: /v1/explain answers 503. */
+  explainer?: Explainer | null;
   /** The Postgres store (ADR-0016); absent: the API keeps no state. */
   store?: Pick<
     Store,
@@ -108,10 +111,22 @@ export type Caller = { kind: "owner" } | ({ kind: "managed" } & ApiKeyOwner);
 declare module "fastify" {
   interface FastifyRequest {
     caller: Caller | null;
-    /** The site's live check: no key, let through on its own small budget. */
+    /** The site's live check and its explanation: no key, each on its own small budget. */
     siteDemo: boolean;
+    /** How a /v1/analyze call ended, for the daily counts; null: no verdict. */
+    decision: "safe" | "caution" | "blocked" | null;
   }
 }
+
+/** Whose verdict this is, so only its caller can have it explained. */
+const verdictOwner = (req: { caller: Caller | null; siteDemo: boolean }): string =>
+  req.caller?.kind === "managed"
+    ? `key:${req.caller.id}`
+    : req.caller
+      ? "owner"
+      : req.siteDemo
+        ? "site"
+        : "open";
 
 /** The API's one error envelope (docs/architecture/api.md §3). */
 export function sendError(
@@ -178,7 +193,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       const key = keyBudget(req);
       if (key) return `key:${key.id}`;
       const client = clientOf(req, config.proxyTrust);
-      return req.siteDemo ? `site:${client}` : client;
+      return req.siteDemo ? `site:${req.url}:${client}` : client;
     },
     errorResponseBuilder: (req, ctx) => {
       const key = keyBudget(req);
@@ -229,12 +244,13 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
    * that is sent is always checked, required or not, so a caller is never counted under a key
    * it does not hold: an owner key from BARET_API_KEYS, else a managed key from the store.
    * A store that cannot be read answers 503 (fail-closed): never "unknown", never let through.
-   * One keyless call is let through: a check the site's edge marked with the shared secret, so
-   * the live check on the site works where keys are required.
+   * Two keyless calls are let through: a check the site's edge marked with the shared secret,
+   * and its explanation, so the live check on the site works where keys are required.
    * Health stays open for uptime checks; the market's webhook is checked by its signature.
    */
   app.decorateRequest("caller", null);
   app.decorateRequest("siteDemo", false);
+  app.decorateRequest("decision", null);
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
@@ -250,7 +266,11 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     const key = req.headers["x-api-key"];
     if (key === undefined) {
       if (config.apiKeys.length === 0) return;
-      if (req.method === "POST" && req.url === "/v1/analyze" && viaEdge(req, config.proxyTrust)) {
+      if (
+        req.method === "POST" &&
+        (req.url === "/v1/analyze" || req.url === EXPLAIN_PATH) &&
+        viaEdge(req, config.proxyTrust)
+      ) {
         req.siteDemo = true;
         return;
       }
@@ -362,7 +382,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     const chain = (req.body as { chain?: unknown } | undefined)?.chain;
     if (typeof chain !== "string") return;
     try {
-      await store.countCheck(caller.id, chain);
+      await store.countCheck(caller.id, chain, new Date(), req.decision ?? undefined);
     } catch (err) {
       // Not ready: the gate has already said so once (ADR-0017); no line per request.
       if (err instanceof StoreNotReadyError) return;
@@ -584,6 +604,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     }
   });
 
+  registerExplain(app, deps.explainer ?? null, verdictOwner, sendError);
+
   app.post("/v1/analyze", async (req, reply) => {
     // TB.7: said before anything is counted. A caller that asks for a signature needs one.
     const attest = (req.body as { attest?: unknown } | null)?.attest === true;
@@ -751,6 +773,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
         const policy = appliedPolicy(analyzeRequestSchema.parse(input), chain);
         verdict.attestation = deps.signer.attest(req.body, policy, verdict);
       }
+      req.decision = verdict.decision;
+      deps.explainer?.remember(req.id, verdictOwner(req), verdict);
       return verdict;
     };
     try {
