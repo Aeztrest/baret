@@ -45,6 +45,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0034](0034-explanations-by-a-free-model.md) | Verdicts in plain words, by a free model that sees no request | Accepted |
 | [0035](0035-owner-decides-approvals-on-the-dashboard.md) | The signed-in owner decides approvals on the dashboard | Accepted |
 | [0036](0036-subscription-and-threat-feed.md) | Income is the API subscription and the threat feed | Accepted |
+| [0037](0037-terms-acceptance-and-check-log-limits.md) | Accounts accept the terms, and production keeps the check log with limits | Accepted (supersedes ADR-0016 point 5) |
 
 ## Template
 

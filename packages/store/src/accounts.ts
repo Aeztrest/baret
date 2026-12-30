@@ -156,3 +156,33 @@ export async function ownsKey(q: Queryable, accountId: string, keyId: string): P
   ]);
   return rows.length > 0;
 }
+
+/** When the account accepted this version of the terms (ADR-0037); null: not yet. */
+export async function termsAcceptedAt(
+  q: Queryable,
+  accountId: string,
+  version: string,
+): Promise<Date | null> {
+  const { rows } = await q.query(
+    "SELECT accepted_at FROM terms_acceptances WHERE account_id = $1 AND version = $2",
+    [accountId, version],
+  );
+  return rows[0] ? z.object({ accepted_at: z.coerce.date() }).parse(rows[0]).accepted_at : null;
+}
+
+/** Records the acceptance; accepting again keeps the first time. */
+export async function acceptTerms(
+  q: Queryable,
+  accountId: string,
+  version: string,
+  now: Date,
+): Promise<Date> {
+  await q.query(
+    `INSERT INTO terms_acceptances (account_id, version, accepted_at) VALUES ($1, $2, $3)
+     ON CONFLICT DO NOTHING`,
+    [accountId, version, now.toISOString()],
+  );
+  const at = await termsAcceptedAt(q, accountId, version);
+  if (!at) throw new Error("the acceptance was not stored");
+  return at;
+}

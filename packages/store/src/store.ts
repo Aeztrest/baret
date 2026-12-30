@@ -12,6 +12,7 @@ import {
 } from "./account-activity.js";
 import {
   type AccountRow,
+  acceptTerms,
   createAccountKey,
   createSession,
   deleteSession,
@@ -21,6 +22,7 @@ import {
   type Provider,
   revokeAccountKey,
   signIn,
+  termsAcceptedAt,
 } from "./accounts.js";
 import {
   type ApiKeyOwner,
@@ -31,7 +33,7 @@ import {
   revokeApiKey,
   setKeyPlan,
 } from "./api-keys.js";
-import { type CheckLogEntry, logCheck } from "./check-log.js";
+import { type CheckLogEntry, logCheck, pruneCheckLog } from "./check-log.js";
 import { type DataReport, dataReport } from "./data-report.js";
 import { type KeyPolicyRow, keyPolicies, keyPolicy, setKeyPolicy } from "./key-policy.js";
 import { type Migration, migrate } from "./migrate.js";
@@ -318,6 +320,11 @@ export class Store {
     return logCheck(this.sql, entry);
   }
 
+  /** Erases old IPs and deletes old records of the check log (ADR-0037). */
+  pruneCheckLog(now: Date = new Date()): Promise<{ deleted: number; ipsErased: number }> {
+    return pruneCheckLog(this.sql, now);
+  }
+
   /** What the check log holds over the last `days` days (TP.6). */
   dataReport(days: number, now: Date = new Date()): Promise<DataReport> {
     return dataReport(this.sql, days, now);
@@ -376,6 +383,14 @@ export class Store {
 
   deleteSession(token: string): Promise<void> {
     return deleteSession(this.sql, token);
+  }
+
+  termsAcceptedAt(accountId: string, version: string): Promise<Date | null> {
+    return termsAcceptedAt(this.sql, accountId, version);
+  }
+
+  acceptTerms(accountId: string, version: string, now: Date = new Date()): Promise<Date> {
+    return acceptTerms(this.sql, accountId, version, now);
   }
 
   listAccountKeys(accountId: string): Promise<ApiKeyRow[]> {

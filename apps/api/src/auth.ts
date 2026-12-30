@@ -1,5 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getChain, policyContext } from "@baret/chains";
+import { TERMS_VERSION } from "@baret/content";
 import {
   type ChainConfig,
   createPolicy,
@@ -40,6 +41,8 @@ export type AccountStore = Pick<
   | "deleteSession"
   | "listAccountKeys"
   | "createAccountKey"
+  | "termsAcceptedAt"
+  | "acceptTerms"
   | "revokeAccountKey"
   | "ownsKey"
   | "usageOf"
@@ -75,6 +78,7 @@ const emailBody = z
   .strict();
 const tokenBody = z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }).strict();
 const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+const termsBody = z.object({ version: z.string() }).strict();
 /** A policy to bind to a key on a chain (TB.3c): a template, a full policy, or null to unbind. */
 const policyBody = z
   .object({
@@ -213,9 +217,10 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
   app.get(ACCOUNT_PREFIX, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account || !store) return;
-    const [keys, approvalEmail] = await Promise.all([
+    const [keys, approvalEmail, acceptedAt] = await Promise.all([
       store.listAccountKeys(account.id),
       store.approvalEmail(account.id),
+      store.termsAcceptedAt(account.id, TERMS_VERSION),
     ]);
     return {
       account: {
@@ -223,9 +228,25 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
         createdAt: account.created_at.toISOString(),
         approvalEmail,
       },
+      terms: { version: TERMS_VERSION, acceptedAt: acceptedAt?.toISOString() ?? null },
       keys: keys.map(publicKey),
       maxKeys: MAX_ACCOUNT_KEYS,
     };
+  });
+
+  // The terms and the privacy notice (ADR-0037). The page names the version it showed, so
+  // nobody accepts a text they did not see.
+  app.post(`${ACCOUNT_PREFIX}/terms`, async (req, reply) => {
+    if (!fromSite(req, reply)) return;
+    const account = await signedIn(req, reply);
+    if (!account || !store) return;
+    const body = termsBody.safeParse(req.body);
+    if (!body.success) return sendError(reply, 400, "invalid_request", "`version` is required");
+    if (body.data.version !== TERMS_VERSION) {
+      return sendError(reply, 409, "terms_changed", "this is not the current version");
+    }
+    const acceptedAt = await store.acceptTerms(account.id, TERMS_VERSION);
+    return { version: TERMS_VERSION, acceptedAt: acceptedAt.toISOString() };
   });
 
   // The address approval requests go to (TB.24g-2): set only through a link sent to it.
@@ -297,6 +318,9 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
     const body = keyBody.safeParse(req.body);
     if (!body.success) {
       return sendError(reply, 400, "invalid_request", "`label` must be 1 to 60 characters");
+    }
+    if (!(await store.termsAcceptedAt(account.id, TERMS_VERSION))) {
+      return sendError(reply, 403, "terms_not_accepted", "accept the terms first");
     }
     try {
       const { key, row } = await store.createAccountKey(account.id, body.data.label);

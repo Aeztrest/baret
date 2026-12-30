@@ -16,7 +16,7 @@ Baret is a security product; its own weaknesses are product defects.
 | API | abuse, cost drain (paid providers, LLM) | per-IP and per-key limits, daily budgets, keys in production |
 | API keys and the store | a leaked database gives usable keys; a store outage lets requests through | managed keys stored as SHA-256 only, shown once at creation (TP.3); a key that cannot be checked → 503, never let through (ADR-0016) |
 | Developer sessions | a stolen or forged session cookie; a cross-site request using it | random 32-byte token, only its SHA-256 stored, 30-day expiry, `HttpOnly` + `Secure` + `SameSite=Lax`; account writes need the site's `Origin`; OAuth `state` checked in constant time and bound to its provider; redirects only to `BARET_PUBLIC_URL`; accounts never joined across providers by e-mail (ADR-0018, ADR-0019) |
-| The check log | it holds raw requests and client IPs (owner, 2026-11-29) | staging only until the privacy review (TP.13); the database is reachable only with `DATABASE_URL`, a Render secret |
+| The check log | it holds raw requests and client IPs (owner, 2026-11-29) | client IPs are erased after 90 days and records deleted after 12 months (ADR-0037); the database is reachable only with `DATABASE_URL`, a Render secret |
 | Error reports (Sentry) | an error quotes an RPC token or a customer's transaction to a third party | events built from a fixed list of fields; an error's own message is never sent (ADR-0033) |
 | Contracts | logic bugs, admin key compromise | tests + fuzzing, external audit before mainnet, multisig owner, hardware deployer |
 | Supply chain | malicious dependency | lockfile, `minimumReleaseAge` for new versions (as in Metropolis), pinned actions, few dependencies in `core`/`guard` |

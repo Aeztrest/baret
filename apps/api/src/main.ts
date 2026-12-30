@@ -44,6 +44,7 @@ import { Explainer } from "./explain.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { offerChecker } from "./offer-check.js";
 import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
+import { keepCheckLogShort } from "./prune.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
 import type { ThreatStore } from "./threats.js";
@@ -289,8 +290,8 @@ const app = await buildApp({
         (reason) => console.warn(`explain: ${reason}`),
       )
     : null,
-  // ADR-0016 §5: no check log in production until the privacy review (TP.13).
-  checkLog: store !== null && config.env !== "production",
+  // In every environment with a store (ADR-0037); /privacy says what is kept.
+  checkLog: store !== null,
   health: (chain) => {
     const adapter = (adapters as Record<string, EngineAdapter | undefined>)[chain.family];
     return adapter
@@ -323,8 +324,10 @@ if (store && gate) {
     gate.stop();
     await store.close();
   });
-  app.log.info({ checkLog: config.env !== "production" }, "store configured");
+  app.log.info("store configured, check log on");
   await gate.start(app.log);
+  const stopPruning = keepCheckLogShort(gate.guarded<Pick<Store, "pruneCheckLog">>(), app.log);
+  app.addHook("onClose", async () => stopPruning());
   if (feed) {
     app.addHook("onClose", async () => feed.stop());
     app.log.info({ lists: config.reportedFeeds }, "fetched reported lists on");

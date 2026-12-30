@@ -1,4 +1,5 @@
 import { getChain } from "@baret/chains";
+import { TERMS_VERSION } from "@baret/content";
 import type { AdapterResult, ChainConfig } from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { MAX_ACCOUNT_KEYS, MAX_EMAIL_CONFIRMATIONS_PER_HOUR, Store } from "@baret/store";
@@ -121,12 +122,19 @@ const finish = (provider: Name, code: string, state: string, cookie: string) =>
   });
 
 /** Runs the whole sign-in for the user behind `code`; returns the session cookie. */
-async function signIn(code: string, provider: Name = "github"): Promise<string> {
+async function signInOnly(code: string, provider: Name = "github"): Promise<string> {
   const { state, cookie } = await begin(provider);
   const done = await finish(provider, code, state, cookie);
   expect(done.statusCode).toBe(302);
   expect(done.headers.location).toBe(`${SITE}/account?signedin=${provider}`);
   return `baret_session=${cookieValue(done, "baret_session")}`;
+}
+/** Signs in and accepts the terms, as a new developer does before making a key. */
+async function signIn(code: string, provider: Name = "github"): Promise<string> {
+  const session = await signInOnly(code, provider);
+  const res = await write("POST", "/v1/account/terms", session, { version: TERMS_VERSION });
+  expect(res.statusCode).toBe(200);
+  return session;
 }
 const write = (method: "POST" | "DELETE" | "PUT", url: string, session: string, payload?: object) =>
   app.inject({
@@ -250,6 +258,49 @@ describe("sign-in", () => {
     expect(
       (await app.inject({ url: "/v1/account", headers: { cookie: "baret_session=x" } })).statusCode,
     ).toBe(503);
+  });
+});
+
+describe("terms (ADR-0037)", () => {
+  const account = async (session: string) =>
+    (await app.inject({ url: "/v1/account", headers: { cookie: session } })).json();
+
+  it("makes no key before the account accepts the current version", async () => {
+    await start();
+    const session = await signInOnly("c1");
+    expect((await account(session)).terms).toEqual({ version: TERMS_VERSION, acceptedAt: null });
+    const early = await write("POST", "/v1/account/keys", session, { label: "a" });
+    expect(early.statusCode).toBe(403);
+    expect(early.json().error.code).toBe("terms_not_accepted");
+    expect((await account(session)).keys).toEqual([]);
+
+    const old = await write("POST", "/v1/account/terms", session, { version: "2020-01-01" });
+    expect(old.statusCode).toBe(409);
+    expect(old.json().error.code).toBe("terms_changed");
+    expect((await write("POST", "/v1/account/terms", session, {})).statusCode).toBe(400);
+    expect((await account(session)).terms.acceptedAt).toBeNull();
+
+    const first = await write("POST", "/v1/account/terms", session, { version: TERMS_VERSION });
+    expect(first.statusCode).toBe(200);
+    const again = await write("POST", "/v1/account/terms", session, { version: TERMS_VERSION });
+    expect(again.json()).toEqual(first.json());
+    expect((await account(session)).terms).toEqual(first.json());
+    expect((await write("POST", "/v1/account/keys", session, { label: "a" })).statusCode).toBe(201);
+  });
+
+  it("is one account's own, and only from the site", async () => {
+    await start();
+    await signIn("c1");
+    const other = await signInOnly("c2");
+    expect((await account(other)).terms.acceptedAt).toBeNull();
+    const res = await app.inject({
+      method: "POST",
+      url: "/v1/account/terms",
+      headers: { cookie: other, origin: "https://evil.example" },
+      payload: { version: TERMS_VERSION },
+    });
+    expect(res.json().error.code).toBe("origin_refused");
+    expect((await account(other)).terms.acceptedAt).toBeNull();
   });
 });
 
