@@ -5,6 +5,7 @@ import type { JSX } from "react";
 import { Link, NavLink } from "react-router";
 import { isExternal, NewTabLink } from "../components/NewTabLink.js";
 import { routeKeyFor, warm } from "../routes.js";
+import { AskAi } from "./AskAi.js";
 import { useGlide } from "./useGlide.js";
 
 const menu = common.nav.menu;
@@ -80,6 +81,10 @@ export function SiteMenu({
               </nav>
             ))}
           </div>
+        </div>
+
+        <div className="mx-3 mt-2 border-t border-[color:var(--rule)] pt-1.5">
+          <AskAi inline />
         </div>
 
         <div className="mx-3 mt-2 flex items-center border-t border-[color:var(--rule)] pt-1.5 lg:hidden">
