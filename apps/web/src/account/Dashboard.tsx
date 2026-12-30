@@ -16,7 +16,7 @@ import { Console, to, VIEWS, type View } from "./Console.js";
 import { NearestLimits } from "./Limits.js";
 import { byDay, hasUnknownAsset, pretty, totals } from "./money.js";
 import { amountText, Payments, siteOf } from "./Payments.js";
-import { PlanCard } from "./PlanCard.js";
+import { PlanCard, nameOf as planLabel } from "./PlanCard.js";
 import { coinName, SpendingChart, useSpending } from "./Spending.js";
 import { useLive } from "./useLive.js";
 
@@ -232,6 +232,7 @@ export function Dashboard({
       plan={
         o ? fill(copy.nav.month, { count: count(sum(o.agents.map((a) => a.checksMonth))) }) : null
       }
+      planName={planLabel(plan?.name ?? "free")}
       live={live}
       onSignOut={onSignOut}
     >

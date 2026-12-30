@@ -27,7 +27,7 @@ const ASK_AGAIN_MS = 2_000;
 const TRIES = 30;
 
 const planOf = (id: string) => pricing.plans.find((p) => p.id === id);
-const nameOf = (id: string) => planOf(id)?.name ?? id;
+export const nameOf = (id: string) => planOf(id)?.name ?? id;
 
 export function moneyText(change: PlanChange): string {
   const format = new Intl.NumberFormat("en-US", { style: "currency", currency: change.currency });

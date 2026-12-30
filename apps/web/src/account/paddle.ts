@@ -62,7 +62,7 @@ export async function openCheckout(
   if (transactionId) {
     paddle.Checkout.open({
       transactionId,
-      settings: { displayMode: "overlay", theme: "light", locale: "en" },
+      settings: { displayMode: "overlay", theme: "dark", locale: "en" },
     });
   }
 }

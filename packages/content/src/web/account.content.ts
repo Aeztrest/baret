@@ -83,7 +83,7 @@ export const account = {
     profile: "Your account:",
     early: "Early access",
     waiting: "waiting",
-    free: "Free plan",
+    plan: "{plan} plan",
     month: "{count} checks this month",
   },
 
