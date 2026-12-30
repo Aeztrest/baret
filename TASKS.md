@@ -58,6 +58,7 @@ What has to be true before customers are invited. Everything else in this file c
   → done 2026-12-30 (L.5a): when a NEAR node is limited, the next public one answers. A keyed endpoint is still better for a busy customer.
 - [x] **L.5a The same checks on every chain** (owner, 2026-12-30; ADR-0032) — look-alikes, new payees, reported lists, token labels and the fee rule on NEAR and Stellar as on EVM.
   → 2026-12-30: built, with 77 new benchmark cases (188), each EVM mainnet on the same attacks. Cannot be equal by code: BNB has no Circle USDC, so x402 there is refused; the on-chain spending limit is on EVM only on Monad testnet until the contracts are deployed elsewhere (not audited).
+  → 2026-12-30, on staging (`fc16b8c`): benchmark 188 of 188, no harmful case `safe`; `near:verify` 21 of 21 (5 to 11 before the fallback nodes); `stellar:verify` passes. The site shows that run.
 - [ ] **L.5b Strict needs a reputation source** (T1.7) — Strict asks for a known payee, no provider is connected, so it blocks every payment on every chain. Connect one, or change the template (owner).
 - [~] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
   → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
