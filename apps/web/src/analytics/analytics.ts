@@ -98,8 +98,11 @@ function start(): void {
 
 export function useAnalytics(): void {
   const allowed = useAnalyticsAllowed();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `allowed` only says when to look again
   useEffect(() => {
-    if (allowed) start();
+    // Not `allowed`: on a prerendered page its first value is the server's no, whatever the
+    // visitor said, and stopping on that would forget who they are.
+    if (analyticsAllowed()) start();
     else stop();
   }, [allowed]);
 }
