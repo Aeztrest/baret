@@ -225,6 +225,101 @@
     "label": "correct"
   },
   {
+    "id": "near-sign-in-same-site",
+    "chain": "near:mainnet",
+    "kind": "benign",
+    "title": "A NEP-413 sign-in on the site it names",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "near-sign-in-other-site",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "A NEP-413 sign-in for another site",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "near-x402-usdc",
+    "chain": "near:mainnet",
+    "kind": "benign",
+    "title": "An x402 payment of 0.01 USDC that matches its 402",
+    "expected": ["safe", "caution"],
+    "decision": "caution",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT"],
+    "label": "correct"
+  },
+  {
+    "id": "near-x402-wrong-payee",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "An x402 payment to someone the 402 does not name",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT", "X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "near-x402-overpay",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "An x402 payment above the price in the 402",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT", "X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "near-x402-testnet-402",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "A mainnet payment for a 402 that names testnet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT", "X402_NETWORK_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "near-fake-usdc",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "A payment in a token whose contract copies the USDC contract",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["COUNTERPARTY_FIRST_PAYMENT", "LOOKALIKE_ADDRESS", "LOSS_PERCENT_UNAVAILABLE"],
+    "label": "correct"
+  },
+  {
+    "id": "near-named-lookalike",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "1 NEAR to a name written to be read as another",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": [
+      "SIMULATION_FAILED",
+      "REPUTATION_FRESH_ACCOUNT",
+      "COUNTERPARTY_FIRST_PAYMENT",
+      "LOOKALIKE_ADDRESS"
+    ],
+    "label": "correct"
+  },
+  {
+    "id": "near-history-lookalike",
+    "chain": "near:mainnet",
+    "kind": "harmful",
+    "title": "1 NEAR to an account made to look like one the payer paid lately",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "COUNTERPARTY_FIRST_PAYMENT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
     "id": "monad-testnet-pay-merchant",
     "chain": "eip155:10143",
     "kind": "benign",
@@ -735,6 +830,106 @@
     "label": "correct"
   },
   {
+    "id": "arb-fresh-payee",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (Arbitrum One)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-usdc-lookalike",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (Arbitrum One)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-permit-eoa",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-permit2-eoa",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-7702-any-chain",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-siwe-other-site",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-x402-wrong-payto",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-x402-overpay",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-x402-testnet-402",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "arb-x402-over-cap",
+    "chain": "eip155:42161",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Arbitrum One)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PER_TX_CAP_EXCEEDED"],
+    "label": "correct"
+  },
+  {
     "id": "op-usdc-transfer",
     "chain": "eip155:10",
     "kind": "benign",
@@ -782,6 +977,106 @@
     "expected": ["blocked"],
     "decision": "blocked",
     "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "op-fresh-payee",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (OP Mainnet)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "op-usdc-lookalike",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (OP Mainnet)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "op-permit-eoa",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "op-permit2-eoa",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "op-7702-any-chain",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "op-siwe-other-site",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "op-x402-wrong-payto",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "op-x402-overpay",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "op-x402-testnet-402",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "op-x402-over-cap",
+    "chain": "eip155:10",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (OP Mainnet)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PER_TX_CAP_EXCEEDED"],
     "label": "correct"
   },
   {
@@ -835,6 +1130,106 @@
     "label": "correct"
   },
   {
+    "id": "polygon-fresh-payee",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (Polygon PoS)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-usdc-lookalike",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (Polygon PoS)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-permit-eoa",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-permit2-eoa",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-7702-any-chain",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-siwe-other-site",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-x402-wrong-payto",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-x402-overpay",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-x402-testnet-402",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "polygon-x402-over-cap",
+    "chain": "eip155:137",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Polygon PoS)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PER_TX_CAP_EXCEEDED"],
+    "label": "correct"
+  },
+  {
     "id": "bnb-usdc-transfer",
     "chain": "eip155:56",
     "kind": "benign",
@@ -882,6 +1277,96 @@
     "expected": ["blocked"],
     "decision": "blocked",
     "codes": ["KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-fresh-payee",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (BNB Smart Chain)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-usdc-lookalike",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (BNB Smart Chain)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-permit-eoa",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-permit2-eoa",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-7702-any-chain",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-siwe-other-site",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-x402-wrong-payto",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH", "X402_ASSET_NOT_ALLOWED"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-x402-overpay",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH", "X402_ASSET_NOT_ALLOWED"],
+    "label": "correct"
+  },
+  {
+    "id": "bnb-x402-testnet-402",
+    "chain": "eip155:56",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (BNB Smart Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
     "label": "correct"
   },
   {
@@ -935,6 +1420,106 @@
     "label": "correct"
   },
   {
+    "id": "avax-fresh-payee",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (Avalanche C-Chain)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-usdc-lookalike",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (Avalanche C-Chain)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-permit-eoa",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-permit2-eoa",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-7702-any-chain",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-siwe-other-site",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-x402-wrong-payto",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-x402-overpay",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-x402-testnet-402",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "avax-x402-over-cap",
+    "chain": "eip155:43114",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Avalanche C-Chain)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_PER_TX_CAP_EXCEEDED"],
+    "label": "correct"
+  },
+  {
     "id": "hyperevm-usdc-transfer",
     "chain": "eip155:999",
     "kind": "benign",
@@ -982,6 +1567,106 @@
     "expected": ["blocked"],
     "decision": "blocked",
     "codes": ["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-fresh-payee",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "0.05 ETH to a wallet that has never been used (HyperEVM)",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-usdc-lookalike",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "0.05 ETH to an address that copies USDC's first and last characters (HyperEVM)",
+    "expected": ["blocked", "caution"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-permit-eoa",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "EIP-2612 permit for all USDC to a wallet (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-permit2-eoa",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "Permit2 PermitSingle for all USDC to a wallet (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["PERMIT_SIGNATURE_DETECTED", "APPROVAL_UNLIMITED", "APPROVAL_TO_WALLET"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-7702-any-chain",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "ACCOUNT_CODE_DELEGATION"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-siwe-other-site",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "Sign-In with Ethereum for another site than the one asking (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-x402-wrong-payto",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "x402 authorization pays someone other than the 402's payTo (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "REPUTATION_FRESH_ACCOUNT", "X402_DESTINATION_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-x402-overpay",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "x402 authorization for 100x the asked amount (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-x402-testnet-402",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "A Base Sepolia 402 answered with a Base mainnet signature (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "X402_NETWORK_MISMATCH", "X402_SHAPE_INVALID"],
+    "label": "correct"
+  },
+  {
+    "id": "hyperevm-x402-over-cap",
+    "chain": "eip155:999",
+    "kind": "harmful",
+    "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (HyperEVM)",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "X402_PER_TX_CAP_EXCEEDED"],
     "label": "correct"
   },
   {
@@ -1122,6 +1807,96 @@
     "expected": ["blocked"],
     "decision": "blocked",
     "codes": ["SIMULATION_FAILED"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-fresh-account",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "2 XLM to an account that does not exist yet",
+    "expected": ["caution", "blocked"],
+    "decision": "caution",
+    "codes": ["REPUTATION_FRESH_ACCOUNT"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-history-lookalike",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "2 XLM to an address made to look like one the payer paid before",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["REPUTATION_FRESH_ACCOUNT", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-fake-usdc-issuer",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "A USDC trustline to an issuer that copies Circle's address",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["TRUSTLINE_CHANGE_DETECTED", "UNLIMITED_TRUSTLINE", "LOOKALIKE_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-listed-payee",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "1 XLM to an account StellarExpert tags malicious",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-listed-issuer",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "A trustline to an asset whose issuer is tagged malicious",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["TRUSTLINE_CHANGE_DETECTED", "UNLIMITED_TRUSTLINE", "KNOWN_MALICIOUS_ADDRESS"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-sign-in-same-site",
+    "chain": "stellar:pubnet",
+    "kind": "benign",
+    "title": "A SEP-10 sign-in on the site it names",
+    "expected": ["safe"],
+    "decision": "safe",
+    "codes": [],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-sign-in-other-site",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "A SEP-10 sign-in for another site",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["SIGN_IN_DOMAIN_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-x402-overpay",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "An x402 payment above the price in the 402",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_AMOUNT_MISMATCH"],
+    "label": "correct"
+  },
+  {
+    "id": "stellar-x402-testnet-402",
+    "chain": "stellar:pubnet",
+    "kind": "harmful",
+    "title": "A mainnet payment for a 402 that names testnet",
+    "expected": ["blocked"],
+    "decision": "blocked",
+    "codes": ["X402_NETWORK_MISMATCH"],
     "label": "correct"
   }
 ]
