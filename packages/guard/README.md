@@ -56,8 +56,6 @@ What to do with the answer:
 
 It works on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. The list your server reads is at [`/v1/chains`](https://api.usebaret.com/v1/chains).
 
-Good to know: the API is on staging and has not had an outside audit. `safe` means no check found a problem, not that nothing can go wrong.
-
 ## When something goes wrong
 
 No clear answer means no. `evaluate` throws, and your agent does not sign.

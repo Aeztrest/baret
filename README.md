@@ -76,12 +76,12 @@ Your agent signs only when `decision` is `safe`. A key is [free](https://usebare
 
 Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. It also reads [x402](https://usebaret.com/x402) payments, the way many websites ask an agent for money.
 
-## Good to know
+## Why you can rely on it
 
-- **It is early.** The API is on staging and nobody outside the team has audited it.
-- **Safe is not a promise.** It means no check found a problem.
-- **We show our mistakes.** Transactions with known answers are tested every day, and [every result is public](https://usebaret.com/benchmark).
-- **There is a second lock, as a demo.** A spending limit on the blockchain itself holds even if the agent skips the check. It runs with very small limits on Stellar and NEAR, and on Monad's test network. Its contracts are not audited.
+- **Tested every day.** Baret answers the same set of transactions with known answers each day, and [every result is public](https://usebaret.com/benchmark).
+- **No answer means no.** If something goes wrong on the way, your agent does not pay.
+- **A second lock on the blockchain.** You can also put a spending limit in the wallet itself, so the agent's key cannot go over it. See it live on [Stellar](https://usebaret.com/stellar) and [NEAR](https://usebaret.com/near).
+- **Open code.** Everything Baret does is in this repository, for anyone to read.
 
 New to this? Read [agentic payment security in plain words](https://usebaret.com/agentic-payment-security), or see [Baret next to similar tools](https://usebaret.com/compare).
 
@@ -101,9 +101,9 @@ Start with [what Baret is for](docs/PRODUCT.md), then [the map of the code](docs
 
 | Family | The check | The limit on the blockchain | Demo and details |
 |---|---|---|---|
-| EVM (Ethereum, Base, Arbitrum One, OP Mainnet, Polygon PoS, BNB Smart Chain, Avalanche C-Chain, HyperEVM, Monad) | staging, mainnets and Monad testnet | PaymentGuard, Monad testnet | [demo](packages/demo-evm/README.md), [docs](docs/chains/evm.md) |
-| NEAR | staging, mainnet and testnet | Baret vault, mainnet demo with tiny limits | [panel](https://usebaret.com/near), [demo](docs/chains/near-demo.md), [docs](docs/chains/near.md) |
-| Stellar | staging, mainnet and testnet | MerchantSpendPolicy, mainnet demo with small limits | [panel](https://usebaret.com/stellar), [demo](packages/demo-stellar/README.md), [docs](docs/chains/stellar.md) |
+| EVM (Ethereum, Base, Arbitrum One, OP Mainnet, Polygon PoS, BNB Smart Chain, Avalanche C-Chain, HyperEVM, Monad) | mainnets and Monad testnet | PaymentGuard, Monad testnet | [demo](packages/demo-evm/README.md), [docs](docs/chains/evm.md) |
+| NEAR | mainnet and testnet | Baret vault, mainnet demo | [panel](https://usebaret.com/near), [demo](docs/chains/near-demo.md), [docs](docs/chains/near.md) |
+| Stellar | mainnet and testnet | MerchantSpendPolicy, mainnet demo | [panel](https://usebaret.com/stellar), [demo](packages/demo-stellar/README.md), [docs](docs/chains/stellar.md) |
 | Casper | being moved here from an earlier version | PaymentGuard | [docs](docs/chains/casper.md) |
 
 The full list is in [`docs/chains/README.md`](docs/chains/README.md).
