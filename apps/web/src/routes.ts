@@ -213,6 +213,13 @@ export const routes = defineRoutes({
     load: () => import("./pages/TermsPage.js"),
   },
 
+  refunds: {
+    path: "/refunds",
+    title: "Refund policy · Baret",
+    group: "page",
+    load: () => import("./pages/RefundsPage.js"),
+  },
+
   notFound: {
     path: "/*",
     title: "Not found",

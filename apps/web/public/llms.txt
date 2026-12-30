@@ -46,7 +46,7 @@ The guides as one text file: https://usebaret.com/llms-full.txt
 - [Stellar agent](https://usebaret.com/stellar): an agent that pays from a wallet with an on-chain limit
 - [NEAR agent](https://usebaret.com/near): an agent that asks a vault to pay
 - [Brand](https://usebaret.com/brand): logo files, colours, type and texts to copy
-- [Privacy](https://usebaret.com/privacy), [KVKK notice in Turkish](https://usebaret.com/kvkk) and [Terms](https://usebaret.com/terms)
+- [Privacy](https://usebaret.com/privacy), [KVKK notice in Turkish](https://usebaret.com/kvkk), [Terms](https://usebaret.com/terms) and [Refund policy](https://usebaret.com/refunds)
 
 ## Source
 

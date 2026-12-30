@@ -4,7 +4,9 @@ import { join } from "node:path";
 import {
   benchmark,
   brand,
+  CONTROLLER,
   chainPages,
+  common,
   docs,
   GUIDE_KEYS,
   guides,
@@ -49,6 +51,7 @@ const DESCRIPTIONS: Record<string, string> = {
   privacy: legal.privacy.meta.description,
   kvkk: kvkk.meta.description,
   terms: legal.terms.meta.description,
+  refunds: legal.refunds.meta.description,
 };
 const indexed = Object.entries(routes)
   .filter(([, r]) => !headFor(r.path).noindex)
@@ -161,6 +164,20 @@ describe("files a crawler asks for", () => {
     ].map((m) => m[1] ?? "");
     const paths = Object.values(routes).map((r) => r.path);
     expect(paths.filter((p) => blocked.some((b) => p.startsWith(b)))).toEqual([]);
+  });
+});
+
+describe("what a seller has to show (Paddle's domain review)", () => {
+  const company = common.footer.groups.flatMap((g) => g.links as readonly { href: string }[]);
+  it("links the terms, the privacy and refund policies and an address in the footer", () => {
+    const hrefs = company.map((l) => l.href);
+    for (const href of ["/terms", "/privacy", "/refunds", legal.contact.href, "/pricing"]) {
+      expect(hrefs, href).toContain(href);
+    }
+  });
+
+  it("names the seller in the terms", () => {
+    expect(JSON.stringify(legal.terms)).toContain(CONTROLLER.name);
   });
 });
 

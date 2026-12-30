@@ -174,6 +174,7 @@ export function baretHead() {
         privacy: legal.privacy.meta.description,
         kvkk: kvkk.meta.description,
         terms: legal.terms.meta.description,
+        refunds: legal.refunds.meta.description,
         ...Object.fromEntries(
           Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
         ),

@@ -1,5 +1,5 @@
 /**
- * /privacy and /terms on apps/web, written from what the code does (ADR-0016, ADR-0018,
+ * /privacy, /terms and /refunds on apps/web, written from what the code does (ADR-0016, ADR-0018,
  * ADR-0019, docs/architecture/api.md §6), for Google's OAuth consent screen and for the
  * developers who take keys. A lawyer has not read them yet (TASKS.md TP.13).
  *
@@ -32,7 +32,7 @@ export const legal = {
       {
         title: "Who runs Baret",
         body: [
-          "Baret is run by its founder (GitHub: Aeztrest). A company is being formed, and this page will name it when it exists.",
+          `Baret is run by its founder, ${CONTROLLER.name} (GitHub: Aeztrest). A company is being formed, and this page will name it when it exists.`,
           `For any question about your data, write to ${CONTROLLER.email}.`,
         ],
       },
@@ -130,10 +130,17 @@ export const legal = {
         "The terms for using Baret's API, keys and website: accounts, limits and what a verdict does not promise.",
     },
     title: "Terms of service",
-    updated: "Last updated 2 December 2026",
+    updated: "Last updated 30 December 2026",
     intro:
       "These terms apply when you use Baret's API, take an API key or use usebaret.com. Using them means you accept these terms.",
     sections: [
+      {
+        title: "Who you agree with",
+        body: [
+          `Baret is run by ${CONTROLLER.name}, an individual in Turkey. These terms are between you and ${CONTROLLER.name}.`,
+          `Write to ${CONTROLLER.email} for anything about them.`,
+        ],
+      },
       {
         title: "What Baret is today",
         body: [
@@ -165,6 +172,13 @@ export const legal = {
         ],
       },
       {
+        title: "Paid plans",
+        body: [
+          "Paid plans are not on sale yet. When they are, a plan is paid each month in advance and renews until you cancel it.",
+          "You can cancel at any time. The plan then stays open until the end of the month you paid for. The refund policy says when you get your money back.",
+        ],
+      },
+      {
         title: "Data",
         body: ["What Baret keeps about your use, and how it uses it, is in the privacy policy."],
       },
@@ -178,6 +192,52 @@ export const legal = {
         title: "Changes",
         body: [
           "These terms may change. The date at the top changes with them, and using Baret after a change means you accept it.",
+        ],
+      },
+    ] satisfies readonly LegalSection[],
+  },
+
+  refunds: {
+    meta: {
+      description:
+        "Baret's refund policy: your first payment for a paid plan back within 14 days, no reason needed, and how to cancel later.",
+    },
+    title: "Refund policy",
+    updated: "Last updated 30 December 2026",
+    intro:
+      "If a paid plan is not for you, ask within 14 days of your first payment and you get all of it back. You do not have to say why.",
+    sections: [
+      {
+        title: "Your first payment",
+        body: [
+          "You have 14 days from the day of your first payment for a plan. The refund is the full amount, even if you have used the plan.",
+          "Your account goes back to the Free plan, and your keys keep working within its limits.",
+        ],
+      },
+      {
+        title: "Later months",
+        body: [
+          "You can cancel at any time and nothing more is charged. The plan stays open until the end of the month you paid for, and that month is not refunded.",
+          "If you were charged by mistake, such as twice or after you cancelled, you get that payment back whenever you find it.",
+        ],
+      },
+      {
+        title: "How to ask",
+        body: [
+          `Write to ${CONTROLLER.email} from the e-mail address you paid with.`,
+          "The money goes back to the payment method you used. How soon it shows depends on your bank.",
+        ],
+      },
+      {
+        title: "Your legal rights",
+        body: [
+          "This policy adds to the rights the law gives you where you live. It takes none of them away.",
+        ],
+      },
+      {
+        title: "Paid plans today",
+        body: [
+          "Paid plans are not on sale yet, and the Free plan costs nothing. This policy holds from the first sale.",
         ],
       },
     ] satisfies readonly LegalSection[],
