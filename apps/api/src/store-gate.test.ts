@@ -82,7 +82,14 @@ describe("StoreGate", () => {
     await gate.start(silent);
     await expect(guarded.listPlans()).rejects.toThrow(StoreNotReadyError);
     await until(() => gate.isReady);
-    expect((await guarded.listPlans()).map((p) => p.name)).toEqual(["free", "unlimited"]);
+    expect((await guarded.listPlans()).map((p) => p.name)).toEqual([
+      "free",
+      "starter",
+      "builder",
+      "growth",
+      "scale",
+      "unlimited",
+    ]);
   });
 
   it("does not retry a schema the code does not know", async () => {
