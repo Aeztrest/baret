@@ -16,12 +16,14 @@ const connect = vi.fn(() => tool);
 vi.mock("./client.js", () => ({ connect }));
 
 /** A page load: fresh modules, as in a browser. */
-async function load(key = "phc_test") {
+async function load(key = "phc_test", hydrate = false) {
   vi.resetModules();
   vi.stubEnv("VITE_POSTHOG_KEY", key);
   const consent = await import("../consent/consent.js");
   const analytics = await import("./analytics.js");
-  renderHook(() => analytics.useAnalytics());
+  const page = () => analytics.useAnalytics();
+  if (hydrate) renderHook(page, { hydrate: true, container: document.createElement("div") });
+  else renderHook(page);
   return { ...consent, ...analytics };
 }
 const settle = () => new Promise((r) => setTimeout(r, 20));
@@ -78,4 +80,16 @@ it("does not load on a page with a token, or without a project key", async () =>
   (await load("")).choose("all");
   await settle();
   expect(connect).not.toHaveBeenCalled();
+});
+
+// The site is prerendered: React's first pass on a page uses the server's answer ("not
+// allowed"), and clearing on that made every page load a new visitor (seen live, 2026-12-30).
+it("keeps the visitor's identity when a prerendered page is taken over", async () => {
+  // biome-ignore lint/suspicious/noDocumentCookie: an answer given on an earlier page
+  document.cookie = "baret_consent=1.all; Path=/";
+  window.localStorage.setItem("ph_phc_test_posthog", "visitor");
+  await load("phc_test", true);
+  await settle();
+  expect(connect).toHaveBeenCalledTimes(1);
+  expect(window.localStorage.getItem("ph_phc_test_posthog")).toBe("visitor");
 });
