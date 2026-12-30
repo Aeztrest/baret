@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { JSX } from "react";
 import { Link } from "react-router";
 import { isExternal, NewTabLink } from "../components/NewTabLink.js";
+import { CookieSettings } from "../consent/CookieConsent.js";
 import { ROW } from "./nav.js";
 
 /**
@@ -33,6 +34,7 @@ export function SiteFooter(): JSX.Element {
           <p className="mt-2 max-w-[38ch] text-sm text-[color:var(--fg-muted)]">
             {common.footer.note}
           </p>
+          <CookieSettings className={LINK} />
         </div>
 
         {common.footer.groups.map((group) => (

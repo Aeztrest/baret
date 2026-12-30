@@ -67,10 +67,11 @@ export const legal = {
       {
         title: "Cookies and browser storage",
         body: [
-          "Baret sets two cookies, both only after you choose to sign in.",
-          "One keeps you signed in for up to 30 days. The other protects the sign-in itself for ten minutes.",
+          "Baret uses three cookies, all necessary. Two are set only when you choose to sign in: one keeps you signed in for up to 30 days, the other protects the sign-in itself for ten minutes.",
+          "The third remembers your answer to the cookie question for 180 days, on usebaret.com and its subdomains.",
+          "Optional cookies are used only if you choose Accept all. Necessary only and Reject all both keep them off. You can change your answer at any time under Cookie settings at the foot of every page.",
           "The site keeps your scroll position and the sign-in you used last in your browser. These never leave your browser.",
-          "There are no analytics, advertising or tracking scripts on usebaret.com.",
+          "Today there are no optional cookies, and no analytics, advertising or tracking scripts on usebaret.com. Before that changes, this page will say so and you will be asked again.",
         ],
       },
       {

@@ -9,6 +9,7 @@ import {
   useOutlet,
   useRouteError,
 } from "react-router";
+import { CookieConsent } from "../consent/CookieConsent.js";
 import { routes } from "../routes.js";
 import { isAppPath, SITE_HOST } from "../site/hosts.js";
 import { AppFooter, AppHeader } from "./AppChrome.js";
@@ -140,6 +141,7 @@ function Chrome() {
         <link rel="canonical" href={`https://${SITE_HOST}${pathname}`} />
       )}
       <SkipLink />
+      <CookieConsent />
       {inApp ? <AppHeader /> : <SiteHeader pathname={pathname} />}
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {outlet}

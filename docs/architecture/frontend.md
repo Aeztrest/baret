@@ -89,6 +89,8 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 
 `src/seo.test.ts` holds all of this together. A new public page needs: the route with `group: "page"`, a description in the two places above, a line in `llms.txt`, a link from another page, and its card.
 
+**Cookie question (`src/consent`, 2026-12-30):** asked once, at the foot of the first page opened, on both addresses: Accept all, Necessary only, Reject all. The three buttons look alike, the page stays usable behind it, and "Cookie settings" in both footers opens it again. The answer is the cookie `baret_consent` (180 days, `Domain=usebaret.com`, because the site and the dashboard are two origins). Only "all" makes `analyticsAllowed()` true; no answer, a broken cookie or an answer to an older question counts as no. Nothing optional is loaded today. An optional script checks `analyticsAllowed()` before it loads, stops when the answer is withdrawn, and raises `VERSION` in `consent.ts`, so everybody is asked again. Copy: `common.cookies` and `/privacy`.
+
 ## 3a. Design (2026-12-27, third round 2026-12-28)
 
 **The idea: you would not notice.** An agent pays whoever the signature names, and one changed address is enough. The first screen shows that happening and fills the window exactly (`100svh`; its type follows the height too, and it grows only on a phone held sideways); the check under it lets the visitor try it. The fear is stated once, without invented numbers, and answered on the same screen.

@@ -203,6 +203,7 @@ Left out on purpose, because they need the owner, money, a lawyer or a decision 
 
 - (frontend → API) `GET /v1/account/keys/:id/checks`: a key's recent checks (time, chain, decision, codes), for TF.11, after TP.13.
 - (API → frontend) error tracking for `apps/web` (ADR-0033, T6.2): a Sentry project of its own, errors only, no Session Replay, no addresses. `/privacy` says there are no tracking scripts, so its text changes in the same PR.
+- (owner, 2026-12-30) visitor analytics for `apps/web`: where visitors come from, heatmaps, session replay, funnels, live visitors. The cookie question is built (`src/consent`); the tool is the owner's choice (PostHog EU proposed). It loads only after `analyticsAllowed()`, never records keys, addresses or requests, and needs an ADR, new `/privacy` text and a raised consent `VERSION`.
 - (frontend → API) latency p95 per chain, for TF.8 (TB.16).
 
 ## Phase B — Best in class (`docs/STRATEGY.md`, from 2026-12-08)
