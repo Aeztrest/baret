@@ -59,6 +59,7 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
   → in part 2026-12-29: #195 is live on `usebaret.com` and `app.usebaret.com`, on the staging API. Open: `BARET_PUBLIC_URL=https://app.usebaret.com` on staging (owner; account changes answer 403 until then), the wording for 429, the rewrite.
   → 2026-12-30: a visitor past the limit reads "Not checked, wait a minute" on `/`, `/near` and `/stellar` instead of a Blocked verdict. Left: the rewrite (PR #226, merged when `api.usebaret.com` moves) and the owner's sign-in.
+  → 2026-12-30: the site and the dashboard run on production (#226, v0.2.0): `viaEdge` true on both, the live checks on `/`, `/near` and `/stellar` and `/v1/explain` answer, calls without a key get 401, both sign-in buttons lead to their provider. Left: the owner signs in with each and makes a key.
 - [ ] **L.7 npm packages** (TP.20, T0.8) — npm serves the old Monad `@baret/guard` 0.1.4. (owner) npm access; then the release publishes `@baret/core` and `@baret/guard` 0.2.0.
 - [ ] **L.8 Terms and privacy** (TP.13) — production keeps no check log until this is done, so it does not block a launch without one. (owner, lawyer).
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
