@@ -28,6 +28,7 @@ The guides as one text file: https://usebaret.com/llms-full.txt
 - [About](https://usebaret.com/about): what Baret is, who it is for, what it costs and what it does not do
 - [Agentic payment security](https://usebaret.com/agentic-payment-security): what agentic payments are, how they go wrong and four things that keep them safe
 - [AI agent spending limits](https://usebaret.com/ai-agent-spending-limits): which caps to set and where a limit holds
+- [LangChain guide](https://usebaret.com/guides/langchain): Python and TypeScript code for an agent tool that checks a payment before it signs
 - [Compare](https://usebaret.com/compare): Baret next to Blockaid, GoPlus, Hypernative, Coinbase and Crossmint, with sources
 - [Docs](https://usebaret.com/docs): first request, the answer, chains, routes, errors and finding codes
 - [Pricing](https://usebaret.com/pricing): the Free plan and the planned plans

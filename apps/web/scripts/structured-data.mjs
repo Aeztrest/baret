@@ -143,6 +143,7 @@ function own(key, { site, url, description }) {
     case "security":
     case "limits":
     case "compare":
+    case "langchain":
     case "about": {
       const guide = guides[key];
       return [

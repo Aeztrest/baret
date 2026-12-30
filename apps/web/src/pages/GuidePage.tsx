@@ -4,9 +4,11 @@ import { T } from "@baret/web-ui/lib/type";
 import type { JSX } from "react";
 import { useLocation } from "react-router";
 import { NewTabLink } from "../components/NewTabLink.js";
+import { agentSamples } from "../docs/agent-samples.js";
 import { routeKeyFor } from "../routes.js";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
+import { CodeTabs } from "../site/CodeTabs.js";
 import { TextLink } from "../site/TextLink.js";
 
 type Section = Guide["sections"][number];
@@ -26,7 +28,7 @@ function Table({ table }: { table: NonNullable<Section["table"]> }): JSX.Element
       <tbody>
         {table.rows.map((row) => (
           <tr key={row.name}>
-            <th scope="row">
+            <th scope="row" className="max-md:[overflow-wrap:anywhere]">
               {row.name}
               {row.source ? (
                 <NewTabLink
@@ -94,6 +96,15 @@ export function Component(): JSX.Element {
               </h2>
               {s.body ? <p className={T.lead}>{s.body}</p> : null}
             </div>
+            {s.code ? (
+              <div className="mb-10">
+                <CodeTabs
+                  label={guides.code.label}
+                  copy={guides.code.copy}
+                  tabs={agentSamples[s.code]}
+                />
+              </div>
+            ) : null}
             {s.items ? (
               <dl className="defs">
                 {s.items.map((item) => (
