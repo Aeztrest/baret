@@ -1,8 +1,7 @@
 /**
- * /privacy and /terms on apps/web. A draft written from what the code does on 2026-12-02
- * (ADR-0016, ADR-0018, ADR-0019, docs/architecture/api.md §6), for Google's OAuth consent
- * screen and for the developers who take keys. The owner reviews it with the privacy review
- * (TASKS.md TP.13, T6.6); until then it says plainly that it is a draft.
+ * /privacy and /terms on apps/web, written from what the code does (ADR-0016, ADR-0018,
+ * ADR-0019, docs/architecture/api.md §6), for Google's OAuth consent screen and for the
+ * developers who take keys. A lawyer has not read them yet (TASKS.md TP.13).
  *
  * Rules: every statement here must be true of the code. When the code changes what it keeps,
  * this page changes in the same PR.
@@ -17,8 +16,6 @@ export interface LegalSection {
 
 export const legal = {
   contact: { label: "Open an issue on GitHub", href: CONTACT },
-  draft:
-    "This is a first version, written while Baret runs on testnets. It will be reviewed before Baret runs on mainnet.",
 
   privacy: {
     meta: {
@@ -47,7 +44,8 @@ export const legal = {
           "Baret counts how many checks each key makes a day and how they ended.",
           "Baret uses this to answer you, to count your usage against your plan, to find and fix wrong answers, and to learn which addresses and contracts are dangerous.",
           "When you ask for a verdict in plain words, a language model writes it. The model gets the decision and Baret's own sentences about it, never your request or an address.",
-          "Addresses and contracts that checks flag may be shared or sold as threat data, with the codes that flagged them. Your requests themselves are never sold.",
+          "At Baret, only its owner can read these records.",
+          "Addresses and contracts that checks flag may be shared or sold as threat data, with the codes that flagged them, how often and on which dates. That data never holds your request, your key, your IP address or your user agent.",
         ],
       },
       {
@@ -87,7 +85,7 @@ export const legal = {
         title: "How long it is kept",
         body: [
           "Accounts and keys are kept until you ask for them to be deleted.",
-          "API call records are kept while Baret decides how long it needs them. That limit will be set before Baret runs on mainnet, and this page will say it.",
+          "The record of an API call is deleted after 12 months. The IP address in it is erased after 90 days. A daily job does both.",
         ],
       },
       {
