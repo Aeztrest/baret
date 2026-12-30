@@ -40,6 +40,7 @@ How the docs are organised, which doc owns which code, and the rules that keep t
 | `docs/operations/ci-cd.md` | GitHub Actions, branches, releases |
 | `docs/operations/deployment.md` | Render, Vercel, extension, npm, contracts |
 | `docs/operations/environments.md` | Environments and every environment variable |
+| `docs/operations/listings.md` | Texts and routes for directories, articles and posts on other sites |
 | `docs/operations/security.md` | Threat model, keys, secrets, audit plan |
 | `docs/decisions/README.md` | ADR index and template |
 | `docs/hackathon/near-2026.md` | NEAR HACKATHON 2026 reviewer guide (history: ended 2026-12-03, no award): claims and evidence, threat model, what was built in the window |

@@ -12,7 +12,7 @@ export const integrations = {
   meta: {
     // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
     description:
-      "Add a transaction check to your wallet, dApp or AI agent. Every supported chain, from Ethereum and Base to Stellar and NEAR, behind one API call.",
+      "Add a payment check to your AI agent, wallet or app with one API call. See every supported chain, from Ethereum and Base to Stellar and NEAR.",
   },
   /** ISO dates, for the page's structured data and the sitemap. Change `updated` with the text. */
   published: "2026-12-29",

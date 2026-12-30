@@ -7,16 +7,20 @@ import type {
   SourceStatus,
 } from "@baret/core";
 import {
+  feeFindings,
   InvalidRequestError,
+  lookalikeFindings,
   looksLikeInstructions,
   merchantPinFindings,
   nameLooksLikeInstructions,
   parseCaip10,
   parseCaip19,
+  unreadRuleFindings,
 } from "@baret/core";
 import { toTransaction } from "./decode.js";
 import type { NearHistory } from "./history.js";
 import type { IntentsClient } from "./intents.js";
+import { looksAlike } from "./lookalike.js";
 import { analyzeNearMessage } from "./message.js";
 import type { IntentsQuote, NearRequest, NearTransaction } from "./request.js";
 import type { NearAccountState, NearRpc } from "./rpc.js";
@@ -187,6 +191,14 @@ export async function analyzeNear(input: AdapterInput, deps: NearDeps): Promise<
   await detect(a, deps, input, receiver, pin.hash);
   const blocklistSource = await blocklistCheck(a, deps, pin.hash);
   const counterpartySources = await counterparties(a, deps, input, receiver, pin);
+
+  await lookalikes(a, deps, input, counterpartySources);
+  if (input.policy.core.maxFee !== null && tx.signerId === user) {
+    const price = await deps.rpc.gasPrice(pin.hash);
+    a.drafts.push(...feeFindings(input.policy, maxGas(tx) * price));
+  }
+  const others = a.movements.some((m) => !m.locked && !m.attached && m.to !== user);
+  a.drafts.push(...unreadRuleFindings(input.policy, others || a.approvals.length > 0));
 
   const balances = await balancesBefore(a, deps, signer, pin.hash);
   rules(a, input, balances, intents);
@@ -893,12 +905,15 @@ async function counterparties(
   } else if (payees.length > 0) {
     const history = deps.history;
     try {
+      const lately = await history.pastPayees(tx.signerId);
       const seen = await Promise.all(
-        payees.map(async (p) => ({
-          p,
-          h: await history.account(p),
-          dealt: await history.dealtWith(tx.signerId, p),
-        })),
+        payees.map(async (p) => {
+          const h = await history.account(p);
+          // The long scan of both accounts only when the short answer does not settle it.
+          const dealt =
+            lately.includes(p) || (h.transactions > 0 && (await history.dealtWith(tx.signerId, p)));
+          return { p, h, dealt };
+        }),
       );
       for (const { p, h, dealt } of seen) {
         const fresh =
@@ -950,6 +965,69 @@ async function counterparties(
   }
   if (unavailable) a.drafts.push({ code: "COUNTERPARTY_HISTORY_UNAVAILABLE", values: {} });
   return sources;
+}
+
+/**
+ * Copies of an account the user knows: Baret's own contracts, the user, another account the
+ * same request names, or one the signer paid lately (address poisoning).
+ */
+async function lookalikes(
+  a: Analysis,
+  deps: NearDeps,
+  input: AdapterInput,
+  sources: SourceStatus[],
+): Promise<void> {
+  const { usdc, wrappedNative } = input.chain;
+  const listed = [usdc?.id, wrappedNative?.id].flatMap((id) =>
+    id ? [parseCaip19(id)?.assetReference ?? ""] : [],
+  );
+  const known = new Set([...deps.knownContracts, ...deps.mpcContracts, ...listed]);
+  const payTo = input.payment?.requirements.payTo ?? null;
+  // The tokens too: a copy of a known token's contract is how a fake USDC is passed off.
+  const tokens = a.movements.map((m) => m.asset).filter((t) => t !== NATIVE);
+  const named = [...touchedAccounts(a), ...tokens, ...(payTo ? [payTo] : [])];
+  let pastPayees: string[] = [];
+  if (deps.history && named.some((x) => !known.has(x) && x !== a.user && x !== a.tx.signerId)) {
+    try {
+      pastPayees = await deps.history.pastPayees(a.tx.signerId);
+    } catch {
+      // One finding and one status for the source, whichever of its reads failed.
+      const seen = sources.find((s) => s.name === "near-history");
+      if (seen) seen.status = "unavailable";
+      else sources.push({ name: "near-history", status: "unavailable" });
+      if (!a.drafts.some((d) => d.code === "COUNTERPARTY_HISTORY_UNAVAILABLE")) {
+        a.drafts.push({ code: "COUNTERPARTY_HISTORY_UNAVAILABLE", values: {} });
+      }
+    }
+  }
+  a.drafts.push(
+    ...lookalikeFindings({
+      named,
+      known,
+      self: a.user,
+      payee: payTo,
+      pastPayees,
+      marks: [],
+      alike: looksAlike,
+    }),
+  );
+}
+
+/** Gas an action burns beside what it attaches: a few Tgas, and more per byte of code. */
+const ACTION_GAS = 5_000_000_000_000n;
+const DEPLOY_GAS_PER_BYTE = 140_000_000n;
+
+/** The most gas the signer can pay for: what each call attaches and what each action costs. */
+function maxGas(tx: NearTransaction): bigint {
+  return tx.actions.reduce((sum, x) => {
+    const own =
+      x.type === "FunctionCall"
+        ? BigInt(x.gas)
+        : x.type === "DeployContract"
+          ? BigInt(x.codeBytes ?? 0) * DEPLOY_GAS_PER_BYTE
+          : 0n;
+    return sum + own + ACTION_GAS;
+  }, 0n);
 }
 
 /**

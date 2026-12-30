@@ -44,6 +44,7 @@ function rpc(accounts = ACCOUNTS): NearRpc {
     pin: async () => ({ height: HEIGHT, hash: "final" }),
     viewAccount: async (id) => accounts[id] ?? null,
     callView: async () => null,
+    gasPrice: async () => 100_000_000n,
     viewAccessKey: async () => null,
     chainId: async () => "testnet",
   };
@@ -71,6 +72,7 @@ const HISTORY: Record<string, AccountHistory> = {
 function history(paid: string[] = ["old-shop.testnet"]): NearHistory {
   return {
     account: async (id) => HISTORY[id] ?? { transactions: 5, firstSeenMs: 0 },
+    pastPayees: async () => [],
     dealtWith: async (_a, b) => paid.includes(b),
   };
 }
@@ -79,6 +81,7 @@ const failing: NearHistory = {
   account: async () => {
     throw new HistoryUnavailableError("down");
   },
+  pastPayees: async () => [],
   dealtWith: async () => false,
 };
 
@@ -379,5 +382,139 @@ describe("NEAR shared blocklist", () => {
       expect(codes(r)).toEqual(["REPUTATION_DATA_UNAVAILABLE"]);
       expect(r.sources).toContainEqual({ name: "near-blocklist", status: "unavailable" });
     }
+  });
+});
+
+describe("NEAR look-alikes", () => {
+  const HEX = `abc1${"0".repeat(56)}9def`;
+  const COPY = `abc1${"7".repeat(56)}9def`;
+  const known = (past: string[]): NearHistory => ({
+    ...history(["usdt-tether.testnet", COPY, "usdt.tether.testnet"]),
+    pastPayees: async () => past,
+  });
+  const alikes = (r: Awaited<ReturnType<typeof run>>) =>
+    r.drafts.filter((d) => d.code === "LOOKALIKE_ADDRESS");
+
+  it("names a copy of an account the signer paid, implicit or named", async () => {
+    const implicit = await run(pay(COPY), { history: known([HEX]) });
+    expect(alikes(implicit)[0]?.values).toEqual({ address: COPY, expected: HEX });
+    expect(alikes(implicit)[0]?.details).toMatchObject({ imitates: "history" });
+    const named = await run(pay("o1d-shop.testnet"), { history: known(["old-shop.testnet"]) });
+    expect(alikes(named)[0]?.values.expected).toBe("old-shop.testnet");
+  });
+
+  it("says nothing of the original, nor of an account that only resembles it", async () => {
+    const original = await run(pay(HEX), { history: known([HEX, COPY]) });
+    expect(alikes(original)).toEqual([]);
+    const other = await run(pay("old-shop.testnet"), { history: known(["old-shop2.testnet"]) });
+    expect(alikes(other)).toEqual([]);
+  });
+
+  it("names a copy of one of Baret's own contracts without any history", async () => {
+    const r = await run(pay("vau1t.testnet"), {});
+    expect(alikes(r)[0]?.details).toMatchObject({ imitates: "known" });
+  });
+
+  it("is a caution when the past payees do not load", async () => {
+    const r = await run(pay("old-shop.testnet"), {
+      history: {
+        ...history(),
+        pastPayees: async () => {
+          throw new HistoryUnavailableError("down");
+        },
+      },
+    });
+    expect(codes(r)).toEqual(["COUNTERPARTY_HISTORY_UNAVAILABLE"]);
+    expect(r.sources).toContainEqual({ name: "near-history", status: "unavailable" });
+  });
+
+  it("reads who a signer paid from its transactions, twenty at a time", async () => {
+    const asked: number[] = [];
+    const args = btoa(JSON.stringify({ receiver_id: "bob.testnet", amount: "5" }));
+    const api = new FastNearHistory("https://tx.example", 1000, (async (url, init) => {
+      const body = JSON.parse(String(init?.body));
+      if (String(url).endsWith("/v0/account")) {
+        expect(body).toMatchObject({ is_signer: true, desc: true });
+        const account_txs = Array.from({ length: 25 }, (_, i) => ({
+          transaction_hash: `h${i}`,
+          tx_block_timestamp: "1",
+        }));
+        return Response.json({ account_txs, txs_count: 25 });
+      }
+      asked.push(body.tx_hashes.length);
+      const tx = (receiver_id: string, action: unknown, signer_id = "alice.testnet") => ({
+        transaction: { signer_id, receiver_id, actions: [action] },
+      });
+      return Response.json({
+        transactions: [
+          tx("shop.testnet", { Transfer: { deposit: "1" } }),
+          tx("usdc.testnet", { FunctionCall: { method_name: "ft_transfer", args } }),
+          tx("app.testnet", { FunctionCall: { method_name: "vote", args } }),
+          tx("x.testnet", { Transfer: { deposit: "1" } }, "eve.testnet"),
+          tx("app.testnet", "CreateAccount"),
+        ],
+      });
+    }) as typeof fetch);
+    expect(await api.pastPayees("alice.testnet")).toEqual(["shop.testnet", "bob.testnet"]);
+    expect(asked).toEqual([20, 5]);
+  });
+});
+
+describe("the FastNEAR client under its rate limit", () => {
+  const first = { transaction_hash: "h", tx_block_timestamp: "1000000" };
+  const api = (statuses: number[]) => {
+    let calls = 0;
+    const f = (async () => {
+      const status = statuses[Math.min(calls++, statuses.length - 1)] ?? 200;
+      return Response.json({ account_txs: [first], txs_count: 3 }, { status });
+    }) as unknown as typeof fetch;
+    return { h: new FastNearHistory("https://tx.example", 1000, f, [1, 2]), calls: () => calls };
+  };
+
+  it("waits and tries again, then reuses the answer for the next check", async () => {
+    const { h, calls } = api([429, 503, 200]);
+    expect(await h.account("a.near")).toEqual({ transactions: 3, firstSeenMs: 1 });
+    expect(await h.account("a.near")).toEqual({ transactions: 3, firstSeenMs: 1 });
+    expect(calls()).toBe(3);
+  });
+
+  it("gives up as unavailable, and does not keep the failure", async () => {
+    const { h, calls } = api([429, 429, 429, 200]);
+    await expect(h.account("a.near")).rejects.toBeInstanceOf(HistoryUnavailableError);
+    expect(calls()).toBe(3);
+    expect((await h.account("a.near")).transactions).toBe(3);
+  });
+});
+
+describe("NEAR rules that need a missing source, and the fee rule", () => {
+  const withPolicy = async (core: object) => {
+    const policy = createPolicy("balanced", policyContext(chain));
+    const adapter = createNearAdapter(() => ({
+      rpc: rpc(),
+      knownContracts: [],
+      flagged: new Map(),
+      mpcContracts: [],
+    }));
+    return adapter.analyze({
+      chain,
+      request: adapter.requestSchema.parse({ kind: "transaction", tx: pay("old-shop.testnet") }),
+      account: null,
+      policy: { ...policy, core: { ...policy.core, ...core } },
+      payment: null,
+      now: NOW_S,
+    });
+  };
+
+  it("blocks rather than ignore a rule it cannot read", async () => {
+    expect(codes(await withPolicy({ minReputationTrust: "known" }))).toEqual([
+      "REPUTATION_DATA_UNAVAILABLE",
+    ]);
+    const compliance = { required: true, allowedCountries: [], minTier: null };
+    expect(codes(await withPolicy({ compliance }))).toEqual(["COMPLIANCE_DATA_UNAVAILABLE"]);
+  });
+
+  it("compares the most the gas can cost with core.maxFee", async () => {
+    expect(codes(await withPolicy({ maxFee: "1" }))).toEqual(["EXCESSIVE_FEE"]);
+    expect(codes(await withPolicy({ maxFee: (NEAR / 100n).toString() }))).toEqual([]);
   });
 });

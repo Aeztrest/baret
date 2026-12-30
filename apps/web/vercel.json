@@ -76,7 +76,7 @@
       "permanent": false
     },
     {
-      "source": "/:page(docs|pricing|benchmark|integrations|x402|near|stellar|brand|privacy|terms)",
+      "source": "/:page(docs|pricing|benchmark|integrations|agentic-payment-security|ai-agent-spending-limits|compare|about|x402|near|stellar|brand|privacy|terms)",
       "has": [
         {
           "type": "host",

@@ -329,6 +329,8 @@ export const findings = {
     body: "{address} is on the blocklist in the Baret reputation registry or is flagged by a reputation provider.",
     bodyReasons: {
       SCAMSNIFFER_BLACKLIST: "{address} is on ScamSniffer's public blacklist.",
+      STELLAR_EXPERT_MALICIOUS:
+        "{address} is tagged malicious in StellarExpert's public directory of Stellar accounts.",
       SANCTIONED:
         "{address} is on the US Treasury's sanctions list (OFAC SDN) as an address of a sanctioned person or group.",
     },

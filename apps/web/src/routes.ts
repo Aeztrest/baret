@@ -24,7 +24,7 @@ export const routes = defineRoutes({
   // The API comes first (ADR-0015): its docs lead the header nav.
   docs: {
     path: "/docs",
-    title: "Transaction check API docs · Baret",
+    title: "API docs: check a payment before signing · Baret",
     label: "Docs",
     group: "marketing",
     load: () => import("./pages/DocsPage.js"),
@@ -40,7 +40,7 @@ export const routes = defineRoutes({
 
   benchmark: {
     path: "/benchmark",
-    title: "Transaction security benchmark · Baret",
+    title: "Benchmark: does Baret catch bad payments? · Baret",
     label: "Benchmark",
     group: "marketing",
     load: () => import("./pages/BenchmarkPage.js"),
@@ -108,6 +108,32 @@ export const routes = defineRoutes({
     title: "Monad transaction security API · Baret",
     group: "page",
     load: () => import("./pages/ChainPage.js"),
+  },
+
+  // The guides (TF.25): one page component, the copy finds itself by the path.
+  security: {
+    path: "/agentic-payment-security",
+    title: "Agentic payment security: a plain guide · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+  limits: {
+    path: "/ai-agent-spending-limits",
+    title: "AI agent spending limits: how to set them · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+  compare: {
+    path: "/compare",
+    title: "Blockaid, GoPlus, Hypernative alternatives · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+  about: {
+    path: "/about",
+    title: "What is Baret? Payment security for AI agents",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
   },
 
   // The guide to checking an x402 payment (TF.21).

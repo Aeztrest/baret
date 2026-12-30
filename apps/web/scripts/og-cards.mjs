@@ -1,12 +1,14 @@
 /**
  * The share card of each page that has its own: the page's headline on the brand's card.
  * scripts/og.mjs draws them into public/og, route-heads.mjs names them in the page's head, and
- * src/seo.test.ts checks that every file is there. "/" and the legal pages use the logo card
+ * src/seo.test.ts checks that every file is there. The legal and brand pages use the logo card
  * (og.png). A changed headline needs `node scripts/og.mjs` again.
  */
 import { benchmark } from "../../../packages/content/src/web/benchmark.content.ts";
 import { chainPages } from "../../../packages/content/src/web/chains.content.ts";
 import { docs } from "../../../packages/content/src/web/docs.content.ts";
+import { GUIDE_KEYS, guides } from "../../../packages/content/src/web/guides.content.ts";
+import { home } from "../../../packages/content/src/web/home.content.ts";
 import { integrations } from "../../../packages/content/src/web/integrations.content.ts";
 import { near } from "../../../packages/content/src/web/near.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
@@ -20,6 +22,7 @@ const card = (key, headline) => ({
 });
 
 export const CARDS = {
+  home: card("home", home.hero.title),
   docs: card("docs", docs.title),
   pricing: card("pricing", pricing.title),
   benchmark: card("benchmark", benchmark.title),
@@ -30,6 +33,7 @@ export const CARDS = {
       card(key, chainPages.shared.title.replace("{chain}", name)),
     ]),
   ),
+  ...Object.fromEntries(GUIDE_KEYS.map((key) => [key, card(key, guides[key].title)])),
   x402: card("x402", x402.title),
   near: card("near", near.hero.title),
   stellar: card("stellar", stellar.hero.title),

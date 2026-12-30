@@ -8,7 +8,7 @@
 export const pricing = {
   meta: {
     description:
-      "Baret is free up to 10,000 checks a month, with every check and every chain. Paid plans and yearly licences are planned.",
+      "Check 10,000 payments a month for free, on every chain Baret reads. No card needed. See what the planned paid plans and yearly licences will cost.",
   },
   title: "Free while you build.",
   body: "The Free plan runs every check on every chain. Paid plans raise the limits. They do not add safety you were missing.",

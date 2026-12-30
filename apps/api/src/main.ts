@@ -13,6 +13,7 @@ import {
   JsonNearRpc,
   MPC_CONTRACTS,
   NEAR_ARCHIVAL_RPC,
+  NEAR_FALLBACK_RPC,
   NEAR_HISTORY_API,
   type NearDeps,
   ONECLICK_API,
@@ -20,15 +21,14 @@ import {
 } from "@baret/chain-near/engine";
 import {
   createStellarAdapter,
+  HorizonHistory,
   JsonStellarRpc,
+  STELLAR_FALLBACK_RPC,
+  STELLAR_HISTORY_API,
   type StellarDeps,
 } from "@baret/chain-stellar/engine";
-import {
-  getDeployment,
-  knownAddresses,
-  reportedAddresses,
-  wellKnownContracts,
-} from "@baret/chains";
+import { getDeployment, knownAddresses, wellKnownContracts } from "@baret/chains";
+import { reportedAddresses } from "@baret/chains/reported";
 import type { ChainConfig, EngineAdapter } from "@baret/core";
 import { createEngine } from "@baret/engine";
 import { openStore, type Store } from "@baret/store";
@@ -137,7 +137,10 @@ function nearDepsFor(chain: ChainConfig): NearDeps {
   if (cached) return cached;
   const ep = endpoints.get(chain.id) as ChainEndpoints;
   const deps: NearDeps = {
-    rpc: new JsonNearRpc(ep.rpcUrl, config.requestTimeoutMs),
+    rpc: new JsonNearRpc(
+      [ep.rpcUrl, ...(NEAR_FALLBACK_RPC[chain.id] ?? [])],
+      config.requestTimeoutMs,
+    ),
     knownContracts: knownAddresses(chain.id),
     flagged: reportedAddresses(chain.id),
     mpcContracts: MPC_CONTRACTS[chain.id] ?? [],
@@ -159,16 +162,25 @@ function nearDepsFor(chain: ChainConfig): NearDeps {
 
 const stellarDeps = new Map<string, StellarDeps>();
 
-/** One Stellar chain's RPC (Stellar RPC, no Horizon), reported list (T3.1) and spend-limit policy. */
+/**
+ * One Stellar chain's RPC, reported list, the user's payment
+ * history (Horizon, ADR-0032) and spend-limit policy.
+ */
 function stellarDepsFor(chain: ChainConfig): StellarDeps {
   const cached = stellarDeps.get(chain.id);
   if (cached) return cached;
   const ep = endpoints.get(chain.id) as ChainEndpoints;
   const deps: StellarDeps = {
-    rpc: new JsonStellarRpc(ep.rpcUrl, config.requestTimeoutMs),
+    rpc: new JsonStellarRpc(
+      [ep.rpcUrl, ...(STELLAR_FALLBACK_RPC[chain.id] ?? [])],
+      config.requestTimeoutMs,
+    ),
     flagged: reportedAddresses(chain.id),
+    knownAddresses: knownAddresses(chain.id),
     spendPolicy: getDeployment(chain.id, "MerchantSpendPolicy")?.address ?? null,
   };
+  const horizon = STELLAR_HISTORY_API[chain.id];
+  if (horizon) deps.history = new HorizonHistory(horizon, config.requestTimeoutMs);
   stellarDeps.set(chain.id, deps);
   return deps;
 }

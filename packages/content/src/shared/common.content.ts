@@ -16,6 +16,8 @@ export const common = {
     name: "Baret",
     wordmark: "BARET",
     tagline,
+    /** The X account: footer, share cards and structured data. */
+    x: { handle: "@BuildOnBaret", url: "https://x.com/BuildOnBaret" },
     oneLine: "The firewall for your signature, on every chain you use.",
     description:
       "Baret reads every transaction before you sign it. It simulates what the transaction will do, checks it against your rules and gives you a verdict with the reasons: Safe, Caution or Blocked.",
@@ -294,8 +296,10 @@ export const common = {
           ],
         },
         {
-          title: "Agents on chain",
+          title: "AI agents",
           links: [
+            { label: "Agentic payment security", href: "/agentic-payment-security" },
+            { label: "Spending limits", href: "/ai-agent-spending-limits" },
             { label: "NEAR agent", href: "/near" },
             { label: "Stellar agent", href: "/stellar" },
           ],
@@ -303,6 +307,8 @@ export const common = {
         {
           title: "Company",
           links: [
+            { label: "About Baret", href: "/about" },
+            { label: "Compare", href: "/compare" },
             { label: "Brand", href: "/brand" },
             { label: "Privacy", href: "/privacy" },
             { label: "Terms", href: "/terms" },
@@ -328,6 +334,9 @@ export const common = {
         links: [
           { label: "Pricing", href: "/pricing" },
           { label: "Benchmark", href: "/benchmark" },
+          { label: "Compare", href: "/compare" },
+          { label: "Agentic payment security", href: "/agentic-payment-security" },
+          { label: "AI agent spending limits", href: "/ai-agent-spending-limits" },
           { label: "x402 payments", href: "/x402" },
         ],
       },
@@ -343,6 +352,8 @@ export const common = {
       {
         title: "Company",
         links: [
+          { label: "About", href: "/about" },
+          { label: "X", href: "https://x.com/BuildOnBaret" },
           { label: "Brand", href: "/brand" },
           { label: "Privacy", href: "/privacy" },
           { label: "Terms", href: "/terms" },

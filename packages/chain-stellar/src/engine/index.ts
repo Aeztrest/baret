@@ -5,7 +5,16 @@ import { analyzeStellar, type StellarDeps } from "./pipeline.js";
 import { stellarRequestSchema } from "./request.js";
 
 export { decodeEnvelope, PASSPHRASES } from "./decode.js";
-export { analyzeStellar, assetCaip19, type StellarDeps, stroops, units } from "./pipeline.js";
+export { HorizonHistory, STELLAR_HISTORY_API, type StellarHistory } from "./history.js";
+export { looksAlike } from "./lookalike.js";
+export {
+  analyzeStellar,
+  assetCaip19,
+  FRESH_LEDGERS,
+  type StellarDeps,
+  stroops,
+  units,
+} from "./pipeline.js";
 export { type StellarRequest, stellarRequestSchema } from "./request.js";
 export {
   BASE_RESERVE,
@@ -26,7 +35,15 @@ export {
   walletTransfer,
 } from "./spend-limit.js";
 
-export const STELLAR_ADAPTER_VERSION = "0.2.0";
+/** Public nodes that take over when a network's own endpoint is rate limited or down. */
+export const STELLAR_FALLBACK_RPC: Record<string, readonly string[]> = {
+  "stellar:pubnet": [
+    "https://rpc.lightsail.network",
+    "https://soroban-rpc.mainnet.stellar.gateway.fm",
+  ],
+};
+
+export const STELLAR_ADAPTER_VERSION = "0.3.0";
 
 /**
  * An x402 entry names its asset by contract (C…). The chain's USDC is `asset:USDC-…` to

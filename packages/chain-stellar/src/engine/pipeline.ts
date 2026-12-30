@@ -7,18 +7,33 @@ import type {
   FindingDraft,
   SourceStatus,
 } from "@baret/core";
-import { InvalidRequestError, merchantPinFindings, parseCaip10, parseCaip19 } from "@baret/core";
 import {
+  feeFindings,
+  InvalidRequestError,
+  lookalikeFindings,
+  looksLikeInstructions,
+  merchantPinFindings,
+  nameLooksLikeInstructions,
+  parseCaip10,
+  parseCaip19,
+  unreadRuleFindings,
+} from "@baret/core";
+import {
+  Account,
   Address,
   type Asset,
   extractBaseAddress,
+  Operation,
   type OperationRecord,
   StrKey,
   scValToNative,
   type Transaction,
+  TransactionBuilder,
   xdr,
 } from "@stellar/stellar-sdk";
 import { decodeEnvelope, PASSPHRASES } from "./decode.js";
+import type { StellarHistory } from "./history.js";
+import { looksAlike } from "./lookalike.js";
 import type { StellarRequest } from "./request.js";
 import {
   type ContractKind,
@@ -56,8 +71,19 @@ import { spendLimitRefusal, walletTransfer } from "./spend-limit.js";
 
 export interface StellarDeps {
   rpc: StellarRpc;
-  /** G… accounts on Baret's reported list, with their reason code. */
-  flagged: ReadonlyMap<string, string>;
+  /**
+   * G… and C… addresses on the reported lists, with their reason code. A function returns the
+   * current list; when it throws (a fetched list is missing or too old, ADR-0025), the source
+   * is unavailable and the verdict fails closed.
+   */
+  flagged: ReadonlyMap<string, string> | (() => ReadonlyMap<string, string>);
+  /** Addresses Baret vouches for on this chain: its own contracts and the demo's accounts. */
+  knownAddresses?: readonly string[];
+  /**
+   * The user's recent payments, for the address-poisoning check. Absent: skipped, and the
+   * source says so; failing at runtime: COUNTERPARTY_HISTORY_UNAVAILABLE (Caution).
+   */
+  history?: StellarHistory;
   /** The chain's `MerchantSpendPolicy` (packages/chains deployments); null: none. */
   spendPolicy: string | null;
 }
@@ -75,6 +101,10 @@ const DEEP_NESTING = 5;
 const MANY_INVOCATIONS = 20;
 /** Seconds a ledger takes to close, to turn an allowance's expiry ledger into a time. */
 const LEDGER_SECONDS = 5;
+/** An account created less than this many ledgers (72 hours) ago is fresh, as on NEAR. */
+export const FRESH_LEDGERS = (72 * 3600) / LEDGER_SECONDS;
+/** Contract tokens whose name and symbol one check reads. */
+const MAX_LABELS = 5;
 
 /** A transfer the transaction makes, in base units, in operation order. */
 interface Movement {
@@ -164,6 +194,8 @@ export async function analyzeStellar(
   readOperations(a);
   const ledger = await deps.rpc.latestLedger();
   if (a.call) await simulate(a, tx, deps);
+  const payTo = input.payment?.requirements.payTo;
+  if (payTo && isAccount(payTo)) a.touched.add(payTo);
   if (a.call && deps.spendPolicy) await spendLimit(a, deps.spendPolicy, deps, input.now);
   const [accounts, lines, held] = await Promise.all([
     deps.rpc.accounts([...a.touched].filter(isAccount)),
@@ -172,10 +204,16 @@ export async function analyzeStellar(
   ]);
   const state: State = { accounts, lines, held };
 
-  detect(a, state, deps);
+  detect(a, state);
+  const listSource = reported(a, input, deps);
   if (a.call) contractFindings(a);
   replay(a, state);
   rules(a, input, state);
+  const paid = payees(a, input);
+  freshAccounts(a, paid, state, ledger);
+  const [historySource] = await Promise.all([lookalikes(a, input, deps), tokenLabels(a, deps)]);
+  a.drafts.push(...feeFindings(input.policy, a.source === user ? a.fee : 0n));
+  a.drafts.push(...unreadRuleFindings(input.policy, paid.length > 0 || a.approvals.length > 0));
   if (input.payment) payment(a, input);
   if (a.failure !== null) {
     a.drafts.unshift({ code: "SIMULATION_FAILED", values: {}, details: { reason: a.failure } });
@@ -183,7 +221,8 @@ export async function analyzeStellar(
 
   const sources: SourceStatus[] = [
     { name: "stellar-rpc", status: "ok" },
-    { name: "reported-list", status: deps.flagged.size > 0 ? "ok" : "skipped" },
+    listSource,
+    ...(historySource ? [historySource] : []),
   ];
   return {
     drafts: a.drafts,
@@ -550,7 +589,7 @@ function sacBalance(val: xdr.ScVal | null): bigint | null {
   }
 }
 
-function detect(a: Analysis, s: State, deps: StellarDeps): void {
+function detect(a: Analysis, s: State): void {
   // The user's signers and thresholds after every setOptions the user's account runs.
   const me = s.accounts.get(a.user) ?? null;
   let master = me?.masterWeight ?? 1;
@@ -612,22 +651,169 @@ function detect(a: Analysis, s: State, deps: StellarDeps): void {
   if (touchedAuth && master < Math.max(medium, 1)) {
     a.drafts.push({ code: "MASTER_KEY_REMOVED", values: {} });
   }
+}
 
+// ------------------------------------------------------------------ counterparties
+
+/** Every address the request pays, merges into, grants an allowance to or calls. */
+function namedAddresses(a: Analysis): Set<string> {
   const named = new Set<string>();
   for (const m of a.movements) if (m.to) named.add(m.to);
   for (const op of a.ops) if (op.type === "accountMerge") named.add(base(op.destination));
   for (const ap of a.approvals) named.add(ap.spender);
   if (a.call) named.add(a.call.contract);
-  for (const account of named) {
-    const reason = deps.flagged.get(account);
-    if (reason !== undefined) {
+  return named;
+}
+
+/** Who issues the assets the request moves or opens a trustline to. */
+function issuers(a: Analysis): string[] {
+  const assets = [...a.movements.map((m) => m.asset), ...a.lines.map((l) => l.asset)];
+  return assets.map((x) => x.split(":")[1] ?? "").filter(isAccount);
+}
+
+/**
+ * The reported lists: every address the request names, the contract of every token it moves
+ * and the issuer of every asset, since most listed Stellar accounts issue scam assets.
+ */
+function reported(a: Analysis, input: AdapterInput, deps: StellarDeps): SourceStatus {
+  let list: ReadonlyMap<string, string>;
+  try {
+    list = typeof deps.flagged === "function" ? deps.flagged() : deps.flagged;
+  } catch {
+    const p = input.policy.core;
+    if (p.blockKnownMalicious || p.blockRiskyContracts) {
       a.drafts.push({
-        code: "KNOWN_MALICIOUS_ADDRESS",
-        values: { address: account },
-        details: { registry: { reasonCode: reason } },
+        code: "REPUTATION_DATA_UNAVAILABLE",
+        values: {},
+        details: { sources: ["reported-list"] },
+        rule: p.blockKnownMalicious ? "core.blockKnownMalicious" : "core.blockRiskyContracts",
       });
     }
+    return { name: "reported-list", status: "unavailable" };
   }
+  const tokens = a.movements.map((m) => m.asset).filter(isContract);
+  for (const address of new Set([...namedAddresses(a), ...tokens, ...issuers(a)])) {
+    const reason = list.get(address);
+    if (reason === undefined) continue;
+    a.drafts.push({
+      code: "KNOWN_MALICIOUS_ADDRESS",
+      values: { address },
+      details: { registry: { reasonCode: reason } },
+    });
+  }
+  return { name: "reported-list", status: list.size > 0 ? "ok" : "skipped" };
+}
+
+/** Accounts the request sends the user's value to, the 402's payee included. */
+function payees(a: Analysis, input: AdapterInput): string[] {
+  const out = new Set<string>();
+  // A path payment leaves through the order book: its receiver is the leg that delivers.
+  const pathOps = new Set(a.movements.filter((m) => m.from === a.user && !m.to).map((m) => m.op));
+  for (const m of a.movements) {
+    if (m.to && (m.from === a.user || (m.from === "" && pathOps.has(m.op)))) out.add(m.to);
+  }
+  for (const op of a.ops) if (op.type === "accountMerge") out.add(base(op.destination));
+  const payTo = input.payment?.requirements.payTo;
+  if (payTo && (isAccount(payTo) || isContract(payTo))) out.add(payTo);
+  out.delete(a.user);
+  return [...out];
+}
+
+/**
+ * A payee that does not exist yet, or was created in the last 72 hours. An account's sequence
+ * number starts at its creation ledger and only counts up, so the ledger entry dates it with
+ * no index: an account can look younger than it is (`bumpSequence`), never older. A contract
+ * has no such date and is not judged here.
+ */
+function freshAccounts(a: Analysis, paid: string[], s: State, ledger: number): void {
+  for (const address of paid.filter(isAccount)) {
+    // Read with the rest of the state; the 402's payee may not be in the transaction.
+    if (!s.accounts.has(address)) continue;
+    const acc = s.accounts.get(address) ?? null;
+    const created = acc === null ? null : Number(acc.sequence >> 32n);
+    if (created !== null && ledger - created >= FRESH_LEDGERS) continue;
+    a.drafts.push({
+      code: "REPUTATION_FRESH_ACCOUNT",
+      values: { address },
+      details: { createdAtLedger: created },
+    });
+  }
+}
+
+/** Copies of an address the user knows (address poisoning), the user's payments included. */
+async function lookalikes(
+  a: Analysis,
+  input: AdapterInput,
+  deps: StellarDeps,
+): Promise<SourceStatus | null> {
+  const usdc = usdcAsset(a.chain).split(":")[1];
+  const sac = usdcSac(a.chain);
+  const known = new Set([
+    ...(deps.knownAddresses ?? []),
+    ...(usdc ? [usdc] : []),
+    ...(sac ? [sac] : []),
+  ]);
+  const payTo = input.payment?.requirements.payTo ?? null;
+  const named = [...namedAddresses(a), ...issuers(a), ...(payTo ? [payTo] : [])];
+  let source: SourceStatus | null = null;
+  let seen = { pastPayees: [] as string[], marks: [] as string[] };
+  // Horizon indexes accounts; a contract account's payments are not in it.
+  if (isAccount(a.user) && named.some((x) => !known.has(x) && x !== a.user)) {
+    if (!deps.history) source = { name: "payment-history", status: "skipped" };
+    else {
+      try {
+        seen = await deps.history.payments(a.user);
+        source = { name: "payment-history", status: "ok" };
+      } catch {
+        a.drafts.push({ code: "COUNTERPARTY_HISTORY_UNAVAILABLE", values: {} });
+        source = { name: "payment-history", status: "unavailable" };
+      }
+    }
+  }
+  a.drafts.push(
+    ...lookalikeFindings({ named, known, self: a.user, payee: payTo, ...seen, alike: looksAlike }),
+  );
+  return source;
+}
+
+/**
+ * Tokens whose label is a message to whoever reads it. A classic asset has only its code; a
+ * contract token answers `symbol` and `name`. The verdict names the token by its address and
+ * never repeats the text. A token that answers neither is left to the unknown-contract check.
+ */
+async function tokenLabels(a: Analysis, deps: StellarDeps): Promise<void> {
+  const assets = new Set([...a.movements.map((m) => m.asset), ...a.lines.map((l) => l.asset)]);
+  const flag = (contract: string) =>
+    a.drafts.push({ code: "TOKEN_LABEL_INSTRUCTIONS", values: { contract } });
+  for (const asset of assets) {
+    if (asset.includes(":") && looksLikeInstructions(asset.split(":")[0] ?? "")) flag(asset);
+  }
+  const sac = usdcSac(a.chain);
+  const tokens = [...assets].filter(
+    (x) => isContract(x) && x !== sac && a.kinds.get(x) !== "stellar-asset",
+  );
+  await Promise.all(
+    tokens.slice(0, MAX_LABELS).map(async (token) => {
+      const [symbol, name] = await Promise.all([
+        readText(a, deps.rpc, token, "symbol"),
+        readText(a, deps.rpc, token, "name"),
+      ]);
+      if (looksLikeInstructions(symbol) || nameLooksLikeInstructions(name)) flag(token);
+    }),
+  );
+}
+
+async function readText(a: Analysis, rpc: StellarRpc, token: string, fn: string): Promise<string> {
+  const tx = new TransactionBuilder(new Account(a.source, "0"), {
+    fee: "100",
+    networkPassphrase: PASSPHRASES[a.chain.id] as string,
+  })
+    .addOperation(Operation.invokeContractFunction({ contract: token, function: fn, args: [] }))
+    .setTimeout(0)
+    .build();
+  const { result } = await rpc.simulate(tx);
+  const text = result ? scValToNative(result) : null;
+  return typeof text === "string" ? text : "";
 }
 
 // ------------------------------------------------------------------ preflight
@@ -846,12 +1032,23 @@ function payment(a: Analysis, input: AdapterInput): void {
   const symbol = wanted === undefined ? req.asset : label(input.chain, wanted);
   const fmt = (v: bigint) =>
     wanted === undefined ? v.toString() : amountText(input.chain, wanted, v);
+  const allowed = x.allowedAssets.map((id) => requiredAsset(id, input.chain));
   if (!x.allowedAssets.includes(req.asset)) {
-    a.drafts.push({
-      code: "X402_ASSET_NOT_ALLOWED",
-      values: { asset: symbol },
-      rule: "core.x402.allowedAssets",
-    });
+    // The code of an allowed asset from another issuer: a fake USDC, not an unknown token.
+    const copies = (id: string) => id.includes(":") && id.split(":")[0] === wanted?.split(":")[0];
+    a.drafts.push(
+      wanted?.includes(":") && allowed.some((id) => id !== undefined && copies(id))
+        ? {
+            code: "X402_NON_CANONICAL_ASSET",
+            values: { asset: wanted.split(":")[0] ?? "", contract: wanted },
+            rule: "core.x402.allowedAssets",
+          }
+        : {
+            code: "X402_ASSET_NOT_ALLOWED",
+            values: { asset: symbol },
+            rule: "core.x402.allowedAssets",
+          },
+    );
   }
   if (x.requireMemo && !req.memo) {
     a.drafts.push({ code: "X402_MEMO_MISSING", values: {}, rule: "core.x402.requireMemo" });
