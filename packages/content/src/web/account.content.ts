@@ -29,6 +29,26 @@ export const account = {
     opening: { github: "Opening GitHub", google: "Opening Google" },
   },
 
+  /** On the sign-in screen: Turkish law asks for the notice when the data is taken. */
+  notices: {
+    before: "What Baret keeps when you sign in:",
+    privacy: { label: "Privacy policy", href: "/privacy" },
+    kvkk: { label: "KVKK notice (Turkish)", href: "/kvkk" },
+  },
+
+  /**
+   * Before the first key, and again when the texts change. Two statements, because they are two
+   * things: the notice informs and asks for no consent; the terms are accepted.
+   */
+  accept: {
+    title: "Before you connect an agent",
+    changed: "The terms or the notice changed. Read them again; your keys keep working.",
+    notice: { before: "I have read the", label: "KVKK notice", href: "/kvkk" },
+    terms: { before: "I accept the", label: "terms of service", href: "/terms" },
+    action: "Continue",
+    failed: "Your answer was not saved. Try again.",
+  },
+
   unavailable: {
     body: "Sign-in is not open yet. Ask for a key on GitHub meanwhile.",
     action: {

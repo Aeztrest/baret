@@ -199,6 +199,13 @@ export const routes = defineRoutes({
     load: () => import("./pages/PrivacyPage.js"),
   },
 
+  kvkk: {
+    path: "/kvkk",
+    title: "KVKK Aydınlatma Metni · Baret",
+    group: "page",
+    load: () => import("./pages/KvkkPage.js"),
+  },
+
   terms: {
     path: "/terms",
     title: "Terms of service · Baret",

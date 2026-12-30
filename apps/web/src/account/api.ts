@@ -31,6 +31,8 @@ const accountAnswer = z.object({
   }),
   keys: z.array(key),
   maxKeys: z.number().int().positive(),
+  /** The current terms and when this account accepted them; an older API sends none. */
+  terms: z.object({ version: z.string(), acceptedAt: z.string().nullable() }).optional(),
 });
 export type Account = z.infer<typeof accountAnswer>;
 
@@ -99,6 +101,16 @@ const write = (method: "POST" | "PUT" | "DELETE", path: string, body?: object) =
       : { accept: "application/json" },
     ...(body ? { body: JSON.stringify(body) } : {}),
   });
+
+/** "changed": the texts moved on since the account was read, so they have to be shown again. */
+export async function acceptTerms(version: string): Promise<"done" | "changed" | "failed"> {
+  try {
+    const res = await write("POST", "/account/terms", { version });
+    return res.ok ? "done" : res.status === 409 ? "changed" : "failed";
+  } catch {
+    return "failed";
+  }
+}
 
 export async function createKey(
   label: string,

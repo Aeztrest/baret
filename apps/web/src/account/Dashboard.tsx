@@ -11,7 +11,7 @@ import { type Attention, attentionOf } from "./attention.js";
 import { type Bar, Spark } from "./Bars.js";
 import { Card, Empty } from "./Card.js";
 import { Checks } from "./Checks.js";
-import { ConnectForm, type FreshKey, NewKey } from "./ConnectAgent.js";
+import { AcceptTerms, ConnectForm, type FreshKey, NewKey } from "./ConnectAgent.js";
 import { Console, to, VIEWS, type View } from "./Console.js";
 import { NearestLimits } from "./Limits.js";
 import { byDay, hasUnknownAsset, pretty, totals } from "./money.js";
@@ -172,7 +172,7 @@ const More = ({ view, children }: { view: View; children: ReactNode }) => (
 );
 
 export function Dashboard({
-  account: { account, keys, maxKeys },
+  account: { account, keys, maxKeys, terms },
   reload,
   onSignOut,
 }: {
@@ -382,7 +382,11 @@ export function Dashboard({
             />
           ) : (
             <>
-              <ConnectForm live={liveKeys.length} max={maxKeys} onCreated={created} />
+              {terms && terms.acceptedAt === null ? (
+                <AcceptTerms version={terms.version} again={keys.length > 0} onDone={reload} />
+              ) : (
+                <ConnectForm live={liveKeys.length} max={maxKeys} onCreated={created} />
+              )}
               <ol className="steps">
                 {copy.start.steps.map((s, i) => (
                   <li key={s.title}>

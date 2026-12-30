@@ -267,3 +267,69 @@ describe("the dashboard", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true));
   });
 });
+
+describe("the acceptance step", () => {
+  const account =
+    (terms?: object, keys: object[] = []) =>
+    () => ({
+      body: {
+        account: { name: "octo", createdAt: NOW, approvalEmail: null },
+        keys,
+        maxKeys: 5,
+        ...(terms ? { terms } : {}),
+      },
+    });
+  const open = () =>
+    render(
+      <MemoryRouter initialEntries={["/account?view=connect"]}>
+        <AccountPage />
+      </MemoryRouter>,
+    );
+  const next = () => screen.getByRole("button", { name: copy.accept.action }) as HTMLButtonElement;
+
+  it("asks for both, unticked, before the first key", async () => {
+    let acceptedAt: string | null = null;
+    answers.account = () => account({ version: "v1", acceptedAt })();
+    answers["account/terms"] = () => {
+      acceptedAt = NOW;
+      return { body: { version: "v1", acceptedAt } };
+    };
+    open();
+    await screen.findByText(copy.accept.title);
+    expect(screen.queryByText(copy.create.form)).toBeNull();
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => b.checked)).toEqual([false, false]);
+    fireEvent.click(boxes[0] as HTMLElement);
+    expect(next().disabled).toBe(true);
+    fireEvent.click(boxes[1] as HTMLElement);
+    fireEvent.click(next());
+    await screen.findByText(copy.create.form);
+    expect(calls.find((c) => c.path === "account/terms")?.body).toEqual({ version: "v1" });
+  });
+
+  it("shows the texts again, unticked, when they changed meanwhile", async () => {
+    let version = "v1";
+    answers.account = () => account({ version, acceptedAt: null }, [row])();
+    answers["account/terms"] = () => {
+      version = "v2";
+      return { status: 409, body: { error: { code: "terms_changed" } } };
+    };
+    open();
+    await screen.findByText(copy.accept.changed);
+    for (const b of screen.getAllByRole("checkbox")) fireEvent.click(b);
+    fireEvent.click(next());
+    await waitFor(() => expect(asked("account")).toBe(2));
+    const boxes = screen.getAllByRole("checkbox") as HTMLInputElement[];
+    expect(boxes.map((b) => b.checked)).toEqual([false, false]);
+  });
+
+  it("asks nothing when accepted, or when the API does not know of terms", async () => {
+    for (const terms of [{ version: "v1", acceptedAt: NOW }, undefined]) {
+      answers.account = account(terms);
+      const { unmount } = open();
+      await screen.findByText(copy.create.form);
+      expect(screen.queryByText(copy.accept.title)).toBeNull();
+      unmount();
+    }
+  });
+});
