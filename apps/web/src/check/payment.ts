@@ -1,6 +1,6 @@
 import type { FindingCode } from "@baret/core";
 import { z } from "zod";
-import { ANALYZE_URL } from "../site/api.js";
+import { ANALYZE_URL, assertAnswered, RateLimited } from "../site/api.js";
 import { chainName, usdcOf } from "../site/chains.js";
 
 /**
@@ -164,8 +164,14 @@ export function analyzeBody({ asked, signed }: Payment): object | null {
 
 const TIMEOUT_MS = 15_000;
 
-/** The live answer, or null for anything that is not one: the caller shows it as Blocked. */
-export async function askBaret(payment: Payment, signal: AbortSignal): Promise<Answer | null> {
+/**
+ * The live answer, or null for anything that is not one: the caller shows it as Blocked.
+ * "limited" when the visitor asked too often, which says nothing about the payment.
+ */
+export async function askBaret(
+  payment: Payment,
+  signal: AbortSignal,
+): Promise<Answer | "limited" | null> {
   const body = analyzeBody(payment);
   if (!body) return null;
   try {
@@ -175,7 +181,7 @@ export async function askBaret(payment: Payment, signal: AbortSignal): Promise<A
       body: JSON.stringify(body),
       signal: AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]),
     });
-    if (!res.ok) return null;
+    assertAnswered(res);
     const parsed = answerSchema.safeParse(await res.json());
     if (!parsed.success) return null;
     const { decision, findings, pinnedAt, meta } = parsed.data;
@@ -185,7 +191,7 @@ export async function askBaret(payment: Payment, signal: AbortSignal): Promise<A
       block: pinnedAt?.value ?? null,
       requestId: meta?.requestId ?? null,
     };
-  } catch {
-    return null;
+  } catch (err) {
+    return err instanceof RateLimited ? "limited" : null;
   }
 }

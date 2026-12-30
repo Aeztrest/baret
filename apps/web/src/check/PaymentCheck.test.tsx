@@ -34,3 +34,16 @@ it("shows no answer as Blocked", async () => {
   await screen.findByText(copy.unreachable.title);
   expect(screen.getByText(common.verdicts.blocked.label)).toBeTruthy();
 });
+
+it("shows a rate limit as not checked, never as a verdict", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("", { status: 429 })),
+  );
+  render(<PaymentCheck />);
+  fireEvent.click(screen.getByText(copy.run));
+  await screen.findByText(common.rateLimited.title);
+  expect(screen.getByText(common.rateLimited.label)).toBeTruthy();
+  expect(screen.queryByText(common.verdicts.blocked.label)).toBeNull();
+  expect(screen.getByText(copy.run)).toBeTruthy();
+});

@@ -21,7 +21,7 @@ import { T } from "@baret/web-ui/lib/type";
 import { type JSX, useCallback, useEffect, useState } from "react";
 import { ClosingBand } from "../shared/ClosingBand.js";
 import { PageHero } from "../shared/PageHero.js";
-import { ANALYZE_URL } from "../site/api.js";
+import { ANALYZE_URL, assertAnswered, RateLimited } from "../site/api.js";
 import { Card } from "../site/Card.js";
 import { LeftGauge } from "../site/LeftGauge.js";
 
@@ -203,7 +203,7 @@ function VaultPanel(): JSX.Element {
   );
 }
 
-type Answer = Verdict | "asking" | "failed";
+type Answer = Verdict | "asking" | "limited" | "failed";
 
 async function ask(name: ScenarioName): Promise<Verdict> {
   const res = await fetch(ANALYZE_URL, {
@@ -212,7 +212,7 @@ async function ask(name: ScenarioName): Promise<Verdict> {
     body: JSON.stringify(demoAnalyzeBody(name)),
     signal: AbortSignal.timeout(90_000),
   });
-  if (!res.ok) throw new Error(String(res.status));
+  assertAnswered(res);
   const { verdictSchema } = await import("@baret/core");
   return verdictSchema.parse(await res.json());
 }
@@ -229,7 +229,9 @@ function RequestCard({ item }: { item: (typeof near.requests.items)[number] }): 
   const [answer, setAnswer] = useState<Answer | null>(null);
   const run = () => {
     setAnswer("asking");
-    ask(item.id).then(setAnswer, () => setAnswer("failed"));
+    ask(item.id).then(setAnswer, (err: unknown) =>
+      setAnswer(err instanceof RateLimited ? "limited" : "failed"),
+    );
   };
   const verdict = typeof answer === "object" && answer !== null ? answer : null;
   const kind: VerdictKind | null = verdict
@@ -254,6 +256,11 @@ function RequestCard({ item }: { item: (typeof near.requests.items)[number] }): 
       >
         {answer === "asking" ? copy.asking : copy.ask}
       </button>
+      {answer === "limited" ? (
+        <p role="status" className={T.body}>
+          <strong>{common.rateLimited.title}.</strong> {common.rateLimited.body}
+        </p>
+      ) : null}
       {kind ? (
         <VerdictBlock
           kind={kind}
