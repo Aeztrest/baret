@@ -13,17 +13,18 @@ A model brings three risks: it can contradict the verdict, a token's name or a s
 ## Decision
 
 1. **The model gets the decision, the finding codes and Baret's own sentences, and nothing else.** Values stay as names in brackets (`[spender]`). No address, amount, token name, site or request reaches it, so there is nothing private to leak and nothing an attacker wrote to obey.
-2. **The decision is copied from the verdict.** The answer is checked against a schema, and one that holds a link is refused. The client shows Baret's own findings first and says a model wrote the text.
-3. **Every failure is `explain_unavailable`** and the client then shows nothing. The verdict never waits for it.
-4. **Provider-neutral code, a free provider now.** Any OpenAI-compatible endpoint (`LLM_*`). For now Cloudflare Workers AI with `@cf/openai/gpt-oss-20b`: 10,000 neurons a day are free, by our estimate about 280 explanations, and its documentation says content is not used for training (read 2026-12-30).
-5. **At most 200 model calls a day**, and verdicts with the same decision and codes share one answer per language. A caller can only have its own verdicts explained.
+2. **The decision is copied from the verdict.** The answer is checked against a schema, and one that holds a link, or a number the model was not given, is refused. The client shows Baret's own findings first and says a model wrote the text.
+3. **A verdict with no findings is not explained.** Asked about one, the model promised safety Baret never stated ("Proceed with confidence", "all transaction data verified").
+4. **Every failure is `explain_unavailable`** and the client then shows nothing. The verdict never waits for it.
+5. **Provider-neutral code, a free provider now.** Any OpenAI-compatible endpoint (`LLM_*`). For now Cloudflare Workers AI with `@cf/openai/gpt-oss-120b`: 10,000 neurons a day are free, measured at about 28 neurons an explanation, so about 350, and its documentation says content is not used for training (read 2026-12-30).
+6. **At most 200 model calls a day**, and verdicts with the same decision and codes share one answer per language. A caller can only have its own verdicts explained.
 
 ## Consequences
 
 - The text is general: it says "the spender", not which one. The findings beside it carry the values.
 - The wording of a model cannot be proven right. In a wrong case the verdict and Baret's sentences still stand above it.
 - Verdict ids and answers live in memory, so after a restart an old verdict is `verdict_unknown`.
-- Not tried against the real provider yet: that needs the owner's Cloudflare token (TASKS.md T2.7a).
+- Tried against Cloudflare on 2026-12-30. `gpt-oss-20b` was cheaper and failed too often; `mistral-small-3.1` and `llama-3.3-70b` read worse in Turkish. The request asks for `reasoning_effort: "low"`; an endpoint that refuses that field needs a code change.
 
 ## Alternatives considered
 

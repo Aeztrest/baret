@@ -9,7 +9,7 @@ import { z } from "zod";
  * The model never decides and never sees the request. It gets the decision, the finding codes
  * and Baret's own sentences for them, so no address, amount or token name can reach it: nothing
  * private leaves, and nothing an attacker wrote can steer it. The decision in the answer is
- * copied from the verdict. Any failure is `explain_unavailable`, and the client shows nothing.
+ * copied from the verdict. A verdict with no findings is never sent. Any failure is `explain_unavailable`, and the client shows nothing.
  */
 export const EXPLAIN_PATH = "/v1/explain";
 export const EXPLAIN_LANGUAGES = ["en", "tr", "zh"] as const;
@@ -33,7 +33,8 @@ export interface LlmConfig {
 const explanationSchema = z.object({
   headline: z.string().trim().min(1).max(160),
   summary: z.string().trim().min(1).max(900),
-  points: z.array(z.string().trim().min(1).max(320)).max(8),
+  /** Not asked of the model: in trials its lists repeated the summary or made facts up. */
+  points: z.array(z.string().trim().min(1).max(320)).max(8).default([]),
   advice: z.string().trim().min(1).max(320),
 });
 export type Explanation = z.infer<typeof explanationSchema>;
@@ -68,23 +69,55 @@ const LANGUAGE_NAMES: Record<Language, string> = {
 };
 
 const SYSTEM = `You put a finished security verdict on a blockchain transaction into plain words for someone who is not technical.
+Nothing has been signed or sent yet: speak of what the transaction would do, never of what it did.
 The verdict is final. Never question it, soften it or suggest a way around it.
-Use only the facts given. Never invent an address, amount, name, number or link. A word in square brackets stands for a value you are not shown: speak of it in general terms.
-"safe" means Baret's checks found nothing. It is not a promise.
-Answer with one JSON object and nothing else: {"headline": string (at most 100 characters), "summary": string (at most 500 characters), "points": array of at most 4 strings (at most 200 characters each), "advice": string (at most 200 characters)}.`;
+Use only the facts given. Add no cause, consequence, check or number that is not in them. Never promise that anything is safe.
+You are not shown addresses or amounts: speak of "another address" or "an amount", with no placeholder and no brackets.
+Short everyday sentences, no jargon, no English terms in another language. Say each thing once.
+Answer with one JSON object and nothing else: {"headline": string (at most 100 characters), "summary": string (at most 500 characters), "advice": string (at most 200 characters)}.`;
 
-/** Baret's sentence with every value left as its name: `{spender}` becomes `[spender]`. */
-const unfilled = (sentence: string) => sentence.replace(/\{(\w+)\}/g, "[$1]");
+/** What a value is called where the value itself is not told. */
+const UNTOLD: Readonly<Record<string, string>> = {
+  spender: "another address",
+  operator: "another address",
+  contract: "a contract",
+  recipient: "another address",
+  address: "an address",
+  origin: "the site",
+  amount: "an amount of",
+  asset: "a token",
+  cap: "your limit",
+  limit: "your limit",
+  actual: "a different value",
+  expected: "the value asked for",
+};
+/** The codes whose compared values are addresses, not amounts. */
+const COMPARES_ADDRESSES: ReadonlySet<Code> = new Set([
+  "X402_DESTINATION_MISMATCH",
+  "LOOKALIKE_ADDRESS",
+]);
+const unfilled = (code: Code, sentence: string) =>
+  sentence
+    .replace(/\{(\w+)\}/g, (_, name: string) => {
+      if (COMPARES_ADDRESSES.has(code)) {
+        if (name === "expected") return "one address";
+        if (name === "actual") return "a different address";
+      }
+      return UNTOLD[name] ?? "a value";
+    })
+    // An HTTP status, which a model took for an amount.
+    .replace(/\b402 response\b/g, "payment request")
+    .replace(/\bthe 402\b/gi, "the payment request");
 
 /** What the model is sent: made only of the verdict's codes and packages/content. */
 export function explainPrompt(verdict: Pick<Kept, "decision" | "findings">, language: Language) {
   const facts = verdict.findings.map(({ code, blocking }) => {
     const entry: { title: string; body: string; why: string; fix?: string } = findings[code];
     return {
-      finding: unfilled(entry.title),
-      what: unfilled(entry.body),
-      why: unfilled(entry.why),
-      ...(entry.fix ? { fix: unfilled(entry.fix) } : {}),
+      finding: unfilled(code, entry.title),
+      what: unfilled(code, entry.body),
+      why: unfilled(code, entry.why),
+      ...(entry.fix ? { fix: unfilled(code, entry.fix) } : {}),
       blocksThePayment: blocking,
     };
   });
@@ -95,16 +128,19 @@ export function explainPrompt(verdict: Pick<Kept, "decision" | "findings">, lang
 }
 
 /** The model's JSON, also when it is wrapped in prose or a code fence; else null. */
-export function parseExplanation(content: string): Explanation | null {
+export function parseExplanation(content: string, facts: string): Explanation | null {
   const from = content.indexOf("{");
   const to = content.lastIndexOf("}");
   if (from < 0 || to < from) return null;
   try {
     const parsed = explanationSchema.safeParse(JSON.parse(content.slice(from, to + 1)));
-    // No sentence of Baret's holds a link, so one in the answer is made up.
-    return parsed.success && !/https?:\/\/|www\./i.test(JSON.stringify(parsed.data))
-      ? parsed.data
-      : null;
+    if (!parsed.success) return null;
+    const text = Object.values(parsed.data).flat().join(" ");
+    // No sentence of Baret's holds a link, so one in the answer is made up. So is a number
+    // the model was not given.
+    const given = new Set(facts.match(/\d+/g));
+    const invented = (text.match(/\d+/g) ?? []).some((n) => !given.has(n));
+    return invented || /https?:\/\/|www\./i.test(text) ? null : parsed.data;
   } catch {
     return null;
   }
@@ -196,6 +232,7 @@ export class Explainer {
   }
 
   private async ask(verdict: Kept, language: Language): Promise<Explanation | null> {
+    const messages = explainPrompt(verdict, language);
     try {
       const res = await this.fetchImpl(`${this.llm.baseUrl}/chat/completions`, {
         method: "POST",
@@ -205,8 +242,10 @@ export class Explainer {
         },
         body: JSON.stringify({
           model: this.llm.model,
-          messages: explainPrompt(verdict, language),
+          messages,
           temperature: 0.2,
+          // The facts are given, so little reasoning is needed; more made some answers run out.
+          reasoning_effort: "low",
           // Room for a reasoning model to think before the short JSON.
           max_tokens: 2_000,
         }),
@@ -218,7 +257,7 @@ export class Explainer {
       }
       const body = completionSchema.safeParse(await res.json());
       const answer = body.success
-        ? parseExplanation(body.data.choices[0]?.message.content ?? "")
+        ? parseExplanation(body.data.choices[0]?.message.content ?? "", messages[1]?.content ?? "")
         : null;
       if (!answer) this.warn("the answer is off the schema");
       return answer;
@@ -249,6 +288,11 @@ export function registerExplain(
     const verdict = explainer.recall(body.data.requestId, ownerOf(req));
     if (!verdict) {
       return sendError(reply, 404, "verdict_unknown", "no recent verdict of yours has this id");
+    }
+    // With nothing found there is nothing to word, and a model asked anyway promises safety
+    // Baret never stated ("proceed with confidence", tried on 2026-12-30).
+    if (verdict.findings.length === 0) {
+      return sendError(reply, 422, "nothing_to_explain", "this verdict has no findings");
     }
     const explanation = await explainer.explain(verdict, body.data.language);
     if (!explanation) {

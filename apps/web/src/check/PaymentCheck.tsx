@@ -257,7 +257,7 @@ export function PaymentCheck(): JSX.Element {
               </p>
             </div>
           </form>
-          {state.kind === "live" ? (
+          {state.kind === "live" && state.answer.findings.length > 0 ? (
             <PlainWords
               requestId={state.answer.requestId ?? null}
               verdict={state.answer.decision}

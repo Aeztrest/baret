@@ -59,7 +59,7 @@ Last verified: 2026-11-07
 | `BARET_ATTESTATION_KEY` | no | the Ed25519 seed that signs verdicts (TB.7, ADR-0027): 32 bytes, base64 or hex. On staging Render generates it (`generateValue`), and nobody needs to see it; its public key is at `/.well-known/baret-keys.json`. Empty: `attest: true` answers 503 `attestation_unavailable`. Rotation: `docs/operations/security.md` §2 |
 | `NANSEN_API_KEY`, `NANSEN_MODE`, `NANSEN_LABELS_DAILY_LIMIT` | no | reputation (EVM) |
 | `CLEANVERSE_*` | no | compliance |
-| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | no | `/v1/explain` (ADR-0034): any OpenAI-compatible endpoint, all three or none; none: 503. Cloudflare Workers AI: `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`, an API token with the Workers AI permission, `@cf/openai/gpt-oss-20b`. The key is a secret |
+| `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | no | `/v1/explain` (ADR-0034): any OpenAI-compatible endpoint, all three or none; none: 503. Cloudflare Workers AI: `https://api.cloudflare.com/client/v4/accounts/<account id>/ai/v1`, an API token with the Workers AI permission, `@cf/openai/gpt-oss-120b`. The key is a secret |
 | `BARET_LLM_DAILY_LIMIT` | no | Model calls a UTC day (default 200) |
 | `X402_*` | no | seller side, Phase 6 |
 

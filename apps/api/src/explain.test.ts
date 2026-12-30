@@ -27,7 +27,7 @@ const result: AdapterResult = {
 const words = {
   headline: "Do not sign this",
   summary: "It lets a stranger take your tokens.",
-  points: ["The spender is a personal wallet."],
+  points: [],
   advice: "Decline.",
 };
 const completion = (content: string) =>
@@ -131,6 +131,17 @@ describe("/v1/explain", () => {
     expect((await explain(visitors, site)).statusCode).toBe(200);
   });
 
+  it("never asks the model about a verdict with no findings", async () => {
+    const e = explainer();
+    app = await build(e);
+    const id = crypto.randomUUID();
+    e.remember(id, "open", { decision: "safe", findings: [] });
+    const res = await explain(id);
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe("nothing_to_explain");
+    expect(model).not.toHaveBeenCalled();
+  });
+
   it("answers explain_unavailable with no model, and leaves the check alone", async () => {
     app = await build(null);
     const checked = await analyze();
@@ -184,11 +195,20 @@ describe("Explainer", () => {
     }
   });
 
-  it("reads JSON inside a code fence and refuses a link", () => {
-    expect(parseExplanation(`Here:\n\`\`\`json\n${JSON.stringify(words)}\n\`\`\``)).toEqual(words);
+  it("reads JSON inside a code fence, and refuses a link or a number it was not given", () => {
+    const say = (advice: string) => JSON.stringify({ ...words, advice });
     expect(
-      parseExplanation(JSON.stringify({ ...words, advice: "See https://evil.example" })),
-    ).toBeNull();
+      parseExplanation(
+        `Here:
+\`\`\`json
+${JSON.stringify(words)}
+\`\`\``,
+        "",
+      ),
+    ).toEqual(words);
+    expect(parseExplanation(say("See https://evil.example"), "")).toBeNull();
+    expect(parseExplanation(say("Wait 24 hours."), "the last 24 hours")).not.toBeNull();
+    expect(parseExplanation(say("It takes 402 USDC."), "the last 24 hours")).toBeNull();
   });
 });
 

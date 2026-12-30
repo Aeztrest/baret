@@ -294,6 +294,7 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
             "200": { ...ok("Explanation", "The explanation"), headers: rateHeaders },
             ...common,
             "404": err("verdict_unknown: not your verdict, or no longer held"),
+            "422": err("nothing_to_explain: the verdict has no findings"),
             "503": err("explain_unavailable: no model, no answer, or the day's limit is reached"),
           },
         },
