@@ -74,7 +74,7 @@ Counted on 2026-12-30: the benchmark's cases through a local API, a proxy counti
 | Growth | $199 | 250,000 | 300 | $100 | $10.45 | $88.55 (44%) |
 | Scale | $799 | 1,000,000 | 600 | $400 | $40.45 | $358.55 (45%) |
 
-Three Builder customers who use everything pay the fixed cost. Past the limit the API answers 429; there is no overage bill, so nobody gets a surprise. Two things to do before a plan is sold: the limit has to count per account, not per key as today (five keys make Free 50,000 checks, about $20; TP.7b), and QuickNode's own rate has to follow the customers: Build allows 50 calls a second, about 2 checks a second for everyone together, so the first Growth customer needs Accelerate ($249, 125 a second).
+Three Builder customers who use everything pay the fixed cost. Past the limit the API answers 429; there is no overage bill, so nobody gets a surprise. The limits count per account, not per key (TP.7b). To do before a plan is sold: QuickNode's own rate has to follow the customers: Build allows 50 calls a second, about 2 checks a second for everyone together, so the first Growth customer needs Accelerate ($249, 125 a second).
 
 **Data rule:** what is sold is derived from checks (flagged addresses and contracts, codes, evidence). A customer's raw requests are never sold.
 

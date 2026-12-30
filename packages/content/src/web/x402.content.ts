@@ -156,7 +156,7 @@ export const x402 = {
       },
       {
         q: "What does it cost to check x402 payments?",
-        a: "The Free plan covers 10,000 checks a month per key. Paid plans are planned and not on sale yet.",
+        a: "The Free plan covers 10,000 checks a month. Paid plans are planned and not on sale yet.",
       },
     ],
   },

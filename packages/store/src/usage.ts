@@ -67,12 +67,29 @@ export function nextMonthStart(now: Date): Date {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 }
 
-/** Verdicts counted for a key in the UTC calendar month of `now` (TP.7). */
+/** Verdicts counted for one key in the UTC calendar month of `now`; the limit is `quotaUsage`. */
 export async function monthUsage(q: Queryable, keyId: string, now: Date): Promise<number> {
   const first = `${utcDay(now).slice(0, 7)}-01`;
   const { rows } = await q.query(
     `SELECT coalesce(sum(checks), 0)::int AS used FROM usage_daily
      WHERE key_id = $1 AND day >= $2::date AND day <= $3::date`,
+    [keyId, first, utcDay(now)],
+  );
+  return z.object({ used: z.number().int().nonnegative() }).parse(rows[0]).used;
+}
+
+/**
+ * What counts against the key's plan this UTC calendar month (TP.7b): the checks of every key
+ * of its account. Revoked keys count too, or a new key would be a new quota.
+ */
+export async function quotaUsage(q: Queryable, keyId: string, now: Date): Promise<number> {
+  const first = `${utcDay(now).slice(0, 7)}-01`;
+  const { rows } = await q.query(
+    `SELECT coalesce(sum(u.checks), 0)::int AS used
+     FROM api_keys me
+     JOIN api_keys k ON k.id = me.id OR k.account_id = me.account_id
+     JOIN usage_daily u ON u.key_id = k.id
+     WHERE me.id = $1 AND u.day >= $2::date AND u.day <= $3::date`,
     [keyId, first, utcDay(now)],
   );
   return z.object({ used: z.number().int().nonnegative() }).parse(rows[0]).used;

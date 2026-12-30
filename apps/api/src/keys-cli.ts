@@ -69,7 +69,9 @@ try {
   } else if (command === "plan" && arg && third) {
     const moved = await store.setKeyPlan(arg, third);
     say(
-      moved.length === 0 ? `no live key matches ${arg}` : `${moved[0]?.prefix} is now on ${third}`,
+      moved.length === 0
+        ? `no live key matches ${arg}`
+        : `${moved[0]?.prefix} is now on ${third} (with every key of its account, if it has one)`,
     );
   } else if (command === "revoke" && arg) {
     const revoked = await store.revokeApiKey(arg);

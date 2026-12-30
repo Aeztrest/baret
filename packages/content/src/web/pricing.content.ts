@@ -21,7 +21,7 @@ export const pricing = {
       open: true,
       body: "For building, testing and small agents.",
       items: [
-        "10,000 checks a month per key",
+        "10,000 checks a month",
         "60 requests a minute",
         "Up to 5 live keys",
         "Spending rules bound to a key",

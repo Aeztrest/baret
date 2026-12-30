@@ -47,6 +47,7 @@ export type AccountStore = Pick<
   | "ownsKey"
   | "usageOf"
   | "monthUsage"
+  | "accountPlan"
   | "keyPolicies"
   | "setKeyPolicy"
   | "requestEmailConfirmation"
@@ -217,8 +218,9 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
   app.get(ACCOUNT_PREFIX, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account || !store) return;
-    const [keys, approvalEmail, acceptedAt] = await Promise.all([
+    const [keys, plan, approvalEmail, acceptedAt] = await Promise.all([
       store.listAccountKeys(account.id),
+      store.accountPlan(account.id),
       store.approvalEmail(account.id),
       store.termsAcceptedAt(account.id, TERMS_VERSION),
     ]);
@@ -229,6 +231,13 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
         approvalEmail,
       },
       terms: { version: TERMS_VERSION, acceptedAt: acceptedAt?.toISOString() ?? null },
+      plan: {
+        name: plan.name,
+        monthlyChecks: plan.monthly_checks,
+        perMinute: plan.per_minute,
+        usedThisMonth: plan.used,
+        resetsAt: nextMonthStart(new Date()).toISOString(),
+      },
       keys: keys.map(publicKey),
       maxKeys: MAX_ACCOUNT_KEYS,
     };

@@ -1,6 +1,6 @@
 import { getChain } from "@baret/chains";
 import { approve, account as copy } from "@baret/content";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Component as AccountPage } from "../pages/AccountPage.js";
@@ -331,5 +331,34 @@ describe("the acceptance step", () => {
       expect(screen.queryByText(copy.accept.title)).toBeNull();
       unmount();
     }
+  });
+});
+
+describe("the plan on the checks page (TP.7b)", () => {
+  const view = async (plan?: object) => {
+    const signedIn = answers.account?.() as { body: object };
+    answers.account = () => ({ body: { ...signedIn.body, ...(plan ? { plan } : {}) } });
+    answers[`account/keys/${KEY}/usage`] = () => ({
+      body: { usedThisMonth: 40, resetsAt: "2027-01-01T00:00:00.000Z", usage: [] },
+    });
+    render(
+      <MemoryRouter initialEntries={["/account?view=checks"]}>
+        <AccountPage />
+      </MemoryRouter>,
+    );
+    await screen.findByText(copy.usage.month);
+  };
+
+  it("sets the account's checks against its one limit", async () => {
+    await view({ name: "builder", monthlyChecks: 60_000, usedThisMonth: 1_234 });
+    expect(screen.getByText("1,234 of 60,000 checks")).toBeTruthy();
+  });
+
+  it("shows no limit when there is none, or when the API sends no plan", async () => {
+    await view({ name: "unlimited", monthlyChecks: null, usedThisMonth: 9 });
+    expect(screen.queryByText(copy.usage.plan)).toBeNull();
+    cleanup();
+    await view();
+    expect(screen.queryByText(copy.usage.plan)).toBeNull();
   });
 });

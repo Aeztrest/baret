@@ -357,4 +357,22 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    id: 21,
+    name: "account_plans",
+    // The plan belongs to the account and all its keys share its limits (TP.7b): counted per
+    // key, five keys made Free five times as large. An account takes the largest plan one of
+    // its live keys was on. A key without an account keeps the plan in its own row.
+    sql: `
+      ALTER TABLE accounts ADD COLUMN plan text NOT NULL DEFAULT 'free' REFERENCES plans (name);
+      UPDATE accounts a SET plan = best.plan
+      FROM (
+        SELECT DISTINCT ON (k.account_id) k.account_id, k.plan
+        FROM api_keys k JOIN plans p ON p.name = k.plan
+        WHERE k.account_id IS NOT NULL AND k.revoked_at IS NULL
+        ORDER BY k.account_id, p.monthly_checks DESC NULLS FIRST
+      ) best
+      WHERE best.account_id = a.id;
+    `,
+  },
 ];

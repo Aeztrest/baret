@@ -46,7 +46,7 @@ import {
   keyOwnerEmail,
   requestEmailConfirmation,
 } from "./owner-email.js";
-import { listPlans, type PlanRow } from "./plans.js";
+import { accountPlan, listPlans, type PlanRow } from "./plans.js";
 import {
   type ReportedEntry,
   type ReportedSourceInfo,
@@ -83,6 +83,7 @@ import {
   type LookupRow,
   lookupsOf,
   monthUsage,
+  quotaUsage,
   type UsageRow,
   usageOf,
 } from "./usage.js";
@@ -142,6 +143,15 @@ export class Store {
 
   listPlans(): Promise<PlanRow[]> {
     return listPlans(this.sql);
+  }
+
+  /** What the key's account (or the key alone) used of its plan this UTC calendar month. */
+  quotaUsage(keyId: string, now: Date = new Date()): Promise<number> {
+    return quotaUsage(this.sql, keyId, now);
+  }
+
+  accountPlan(accountId: string, now: Date = new Date()): Promise<PlanRow & { used: number }> {
+    return accountPlan(this.sql, accountId, now);
   }
 
   /** Verdicts counted for a key this UTC calendar month. */

@@ -390,6 +390,43 @@ describe("per-key rate limit (TP.7a)", () => {
   });
 });
 
+describe("an account's keys share its limits (TP.7b)", () => {
+  it("stops every key at the account's quota, a new one too", async () => {
+    const a = await store.signIn("github", "1", "a");
+    const one = await store.createAccountKey(a.id, "one");
+    const two = await store.createAccountKey(a.id, "two");
+    await store.sql.query(
+      "INSERT INTO usage_daily (key_id, chain, day, checks) VALUES ($1, 'eip155:10143', $2, 9999)",
+      [one.row.id, new Date().toISOString().slice(0, 10)],
+    );
+    expect((await analyze(two.key)).statusCode).toBe(200);
+    await store.revokeAccountKey(a.id, one.row.id);
+    const three = await store.createAccountKey(a.id, "three");
+    for (const k of [two.key, three.key]) {
+      const over = await analyze(k);
+      expect(over.statusCode).toBe(429);
+      expect(over.json().error).toMatchObject({ code: "monthly_limit", details: { used: 10_000 } });
+    }
+    expect((await usage(three.key)).json().plan.usedThisMonth).toBe(10_000);
+    expect((await analyze(key)).statusCode).toBe(200);
+  });
+
+  it("shares the requests a minute", async () => {
+    await store.sql.query(
+      "INSERT INTO plans (name, monthly_checks, per_minute) VALUES ('tiny', NULL, 2)",
+    );
+    const a = await store.signIn("github", "1", "a");
+    const one = await store.createAccountKey(a.id, "one");
+    const two = await store.createAccountKey(a.id, "two");
+    await store.setKeyPlan(one.row.id, "tiny");
+    expect((await usage(one.key)).statusCode).toBe(200);
+    expect((await usage(two.key)).statusCode).toBe(200);
+    const over = await usage(one.key);
+    expect(over.statusCode).toBe(429);
+    expect(over.json().error.details).toMatchObject({ scope: "account", plan: "tiny", limit: 2 });
+  });
+});
+
 describe("threat feed (TP.12)", () => {
   const DRAINER = "0xd4a1000000000000000000000000000000000001";
   const TOKEN = "0x70ce000000000000000000000000000000000002";
