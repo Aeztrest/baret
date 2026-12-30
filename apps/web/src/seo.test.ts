@@ -10,6 +10,7 @@ import {
   guides,
   home,
   integrations,
+  kvkk,
   legal,
   near,
   pricing,
@@ -46,7 +47,7 @@ const DESCRIPTIONS: Record<string, string> = {
   near: near.meta.description,
   stellar: stellar.meta.description,
   privacy: legal.privacy.meta.description,
-  kvkk: legal.kvkk.meta.description,
+  kvkk: kvkk.meta.description,
   terms: legal.terms.meta.description,
 };
 const indexed = Object.entries(routes)

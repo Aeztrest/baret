@@ -71,8 +71,9 @@ const BANNED_WORDS = [
   "peace of mind",
 ];
 
-/** Turkish characters. The repo is English only. */
+/** Turkish characters. The repo is English only, but for the notice Turkish law asks for. */
 const TURKISH = /[şğıİçöüŞĞÇÖÜ]/;
+const TURKISH_FILE = join("src", "web", "kvkk.content.ts");
 
 /** A sentence longer than this reads as a paragraph in a 360px popup. */
 const MAX_SENTENCE_WORDS = 30;
@@ -126,7 +127,7 @@ for (const file of walk(srcDir)) {
       }
     }
 
-    if (TURKISH.test(value)) {
+    if (rel !== TURKISH_FILE && TURKISH.test(value)) {
       problems.push(
         `${rel}:${line} contains Turkish characters. Copy is English.\n    ${value.slice(0, 90)}`,
       );

@@ -73,8 +73,8 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
       description: legal.privacy.meta.description,
     })),
   kvkk: () =>
-    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
-      description: legal.kvkk.meta.description,
+    import("../../../packages/content/src/web/kvkk.content.js").then(({ kvkk }) => ({
+      description: kvkk.meta.description,
     })),
   terms: () =>
     import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({

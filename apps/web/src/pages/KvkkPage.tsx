@@ -1,11 +1,11 @@
-import { CONTROLLER, legal } from "@baret/content";
+import { CONTROLLER, kvkk, legal } from "@baret/content";
 import type { JSX } from "react";
 import { Legal } from "./LegalPage.js";
 
-const { kvkk, privacy } = legal;
+const { privacy } = legal;
 const { controller } = kvkk;
 
-/** /kvkk: the notice Turkish law asks for, in Turkish (legal.content.ts). */
+/** /kvkk: the notice Turkish law asks for, in Turkish (kvkk.content.ts). */
 export function Component(): JSX.Element {
   const who = {
     title: controller.title,
