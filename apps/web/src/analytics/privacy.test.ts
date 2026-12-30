@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bareUrl, clean, isTokenPath, maskAttribute, maskText } from "./privacy.js";
+import { bareUrl, clean, isTokenPath, maskAttribute, maskText, posthogConfig } from "./privacy.js";
 
 const SECRET = "bk_secret";
 
@@ -18,6 +18,22 @@ describe("what may leave the browser", () => {
     expect(sent).not.toContain(SECRET);
     expect(sent).toContain('"https://usebaret.com/docs":[{"x":1}]');
     expect(bareUrl(`https://a.com/p?x=1\n${SECRET}#y`)).toBe("https://a.com/p");
+  });
+
+  // Each of these is a setting PostHog's project page could otherwise turn on.
+  it("does not leave the recorder's reach to the project's settings", () => {
+    const config = posthogConfig("https://eu.i.posthog.com");
+    expect(config.enable_recording_console_log).toBe(false);
+    expect(config.capture_performance).toBe(false);
+    expect(config.capture_exceptions).toBe(false);
+    expect(config.disable_external_dependency_loading).toBe(true);
+    expect(config.session_recording).toMatchObject({
+      maskAllInputs: true,
+      maskTextSelector: "*",
+      recordBody: false,
+      recordHeaders: false,
+      captureCanvas: { recordCanvas: false },
+    });
   });
 
   it("captures nothing on a page that carries a token", () => {

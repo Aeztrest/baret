@@ -60,6 +60,8 @@ export function posthogConfig(apiHost: string): Partial<PostHogConfig> {
     // The dashboard's clicks would carry the words clicked on; its pages and events are enough.
     autocapture: { url_ignorelist: [/\/account/, /\/approve/] },
 
+    // An error's own words may quote a request. The project has this on by default; this wins.
+    enable_recording_console_log: false,
     capture_performance: false,
     capture_exceptions: false,
     disable_surveys: true,

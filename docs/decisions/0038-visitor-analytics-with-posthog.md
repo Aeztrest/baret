@@ -15,6 +15,7 @@ The owner wants to see where visitors come from, where they leave, heatmaps, rec
    - inputs are always masked;
    - on the dashboard, recordings mask every word, and every attribute that is not on a layout list; clicks are not captured with their text;
    - an element with `data-secret` (a new API key) is left out of recordings;
+   - console lines, requests and canvases are never recorded, whatever the project's settings say;
    - pages opened with an e-mailed token load nothing.
 4. **No script from another server.** The recorder is bundled from npm, and external loading is switched off.
 5. **A signed-in customer is known by their account name** (GitHub username, or the Google e-mail address), because the owner wants to help a named customer. `/privacy` says so.
