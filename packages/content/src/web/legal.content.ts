@@ -67,11 +67,22 @@ export const legal = {
       {
         title: "Cookies and browser storage",
         body: [
-          "Baret uses three cookies, all necessary. Two are set only when you choose to sign in: one keeps you signed in for up to 30 days, the other protects the sign-in itself for ten minutes.",
+          "Baret uses three necessary cookies. Two are set only when you choose to sign in: one keeps you signed in for up to 30 days, the other protects the sign-in itself for ten minutes.",
           "The third remembers your answer to the cookie question for 180 days, on usebaret.com and its subdomains.",
-          "Optional cookies are used only if you choose Accept all. Necessary only and Reject all both keep them off. You can change your answer at any time under Cookie settings at the foot of every page.",
+          "Optional cookies are for analytics. They are used only if you choose Accept all. Necessary only and Reject all both keep them off, and then no analytics runs at all. You can change your answer at any time under Cookie settings at the foot of the page.",
           "The site keeps your scroll position and the sign-in you used last in your browser. These never leave your browser.",
-          "Today there are no optional cookies, and no analytics, advertising or tracking scripts on usebaret.com. Before that changes, this page will say so and you will be asked again.",
+          "There is no advertising on usebaret.com, and your visit is not followed to other sites.",
+        ],
+      },
+      {
+        title: "Analytics, if you accept it",
+        body: [
+          "Baret uses PostHog to see where visitors come from, which pages they open, where they click and scroll, and where they get stuck. It is stored in PostHog's EU region, in Frankfurt.",
+          "It records the page you are on, the site you came from, your browser, device, screen size, language and time zone. PostHog receives your IP address and works out your country and city from it.",
+          "It also makes a recording of your visit: how the page looked and where the pointer went. What you type is hidden. On the dashboard every word is hidden too, and a new API key is left out completely.",
+          "If you are signed in, your visits are linked to your account name: your GitHub username, or your e-mail address if you use Google.",
+          "Pages opened from a Baret e-mail, to approve a payment or confirm an address, are never measured.",
+          "Withdrawing your answer stops all of this at once and removes its cookies from your browser. What was collected before is deleted if you ask.",
         ],
       },
       {

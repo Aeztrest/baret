@@ -83,6 +83,10 @@ function subscribe(listener: () => void): () => void {
 export const useConsentPanel = (): Panel =>
   useSyncExternalStore(subscribe, panel, () => "closed" as const);
 
+/** `analyticsAllowed` for a component that must hear a change of mind. */
+export const useAnalyticsAllowed = (): boolean =>
+  useSyncExternalStore(subscribe, analyticsAllowed, () => false);
+
 /** For tests: forgets what this page load remembers. */
 export function resetConsent(): void {
   answer = undefined;

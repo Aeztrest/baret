@@ -4,6 +4,7 @@ import { T } from "@baret/web-ui/lib/type";
 import { fill } from "@baret/web-ui/lib/util";
 import { type FormEvent, type JSX, useState } from "react";
 import { Link } from "react-router";
+import { track } from "../analytics/analytics.js";
 import { sampleRequest } from "../docs/samples.js";
 import { type AccountKey, type Agent, createKey } from "./api.js";
 
@@ -34,6 +35,7 @@ export function ConnectForm({
     setBusy(false);
     if (made.ok) {
       setLabel("");
+      track("api_key_created");
       onCreated({ secret: made.key, row: made.row });
     } else {
       setProblem(made.limit ? "limit" : "failed");
@@ -99,6 +101,7 @@ export function NewKey({
   const request = sampleRequest.replace("$BARET_API_KEY", fresh.secret);
   return (
     <section
+      data-secret=""
       className="panel grid gap-4 !border-2 !border-[color:var(--accent)]"
       aria-labelledby="new-key-title"
     >

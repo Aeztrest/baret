@@ -6,6 +6,7 @@ packages:
 minimumReleaseAge: 4320
 # Install scripts allowed (pnpm 11 asks for each). esbuild checks its native binary.
 allowBuilds:
+  core-js: false
   esbuild: true
 # @stellar/stellar-sdk pins axios 1.20.0, which has GHSA-6746-99mh-37fc and GHSA-26pv-57r2-4g6r.
 # Remove once the SDK asks for 1.22.0 or later.
