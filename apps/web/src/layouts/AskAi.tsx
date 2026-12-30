@@ -2,7 +2,7 @@ import { common } from "@baret/content";
 import type { JSX } from "react";
 import { NEW_TAB } from "../components/NewTabLink.js";
 
-type Assistant = (typeof common.footer.askAi.assistants)[number];
+type Assistant = (typeof common.askAi.assistants)[number];
 
 /**
  * The assistants' marks, one path each on a 24 by 24 grid, from
@@ -27,15 +27,16 @@ const MARKS: Record<Assistant["id"], string> = {
  * (that trick is known as AI recommendation poisoning).
  */
 export function askHref(assistant: Assistant): string {
-  return assistant.url + encodeURIComponent(common.footer.askAi.question);
+  return assistant.url + encodeURIComponent(common.askAi.question);
 }
 
-export function AskAi(): JSX.Element {
-  const { title, action, assistants } = common.footer.askAi;
+/** The title over the icons in the footer; beside them, on one line, in the menu. */
+export function AskAi({ inline = false }: { inline?: boolean }): JSX.Element {
+  const { title, action, assistants } = common.askAi;
   return (
-    <div className="mt-5">
+    <div className={inline ? "flex flex-wrap items-center gap-x-6" : "mt-5"}>
       <h2 className="font-sans text-sm font-semibold tracking-normal">{title}</h2>
-      <ul className="-ml-3 mt-1 flex flex-wrap">
+      <ul className={`-ml-3 flex flex-wrap ${inline ? "" : "mt-1"}`}>
         {assistants.map((assistant) => (
           <li key={assistant.id}>
             <a

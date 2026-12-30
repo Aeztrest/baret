@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { askHref } from "./AskAi.js";
 
 describe("ask an AI links", () => {
-  const { assistants, question } = common.footer.askAi;
+  const { assistants, question } = common.askAi;
 
   it.each(assistants)("$name gets exactly the visible question", (assistant) => {
     const url = new URL(askHref(assistant));
