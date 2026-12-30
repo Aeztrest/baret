@@ -10,8 +10,7 @@ export function Component(): JSX.Element {
   const who = {
     title: controller.title,
     body: [
-      `${controller.name}: ${CONTROLLER.name}`,
-      `${controller.address}: ${CONTROLLER.address}`,
+      `${controller.name}: ${CONTROLLER.name}, ${CONTROLLER.role}`,
       `${controller.email}: ${CONTROLLER.email}`,
     ],
   };

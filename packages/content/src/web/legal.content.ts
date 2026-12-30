@@ -8,17 +8,16 @@
  */
 
 /**
- * Who answers for the data under Turkish law (KVKK art. 10): a real name, a postal address and
- * an e-mail for requests. Only the owner can give these; a test keeps the page off the site
- * while one is missing.
+ * Who answers for the data under Turkish law (KVKK art. 10). There is no company or business
+ * address yet (owner, 2026-12-30): add one here and on /kvkk when there is.
  */
-export const CONTROLLER: { name: string; address: string; email: string } = {
-  name: "",
-  address: "",
-  email: "",
-};
+export const CONTROLLER = {
+  name: "Ezgin Akyürek",
+  role: "Baret'in kurucusu ve CTO'su",
+  email: "privacy@usebaret.com",
+} as const;
 
-const CONTACT = "https://github.com/Aeztrest/baret/issues";
+const CONTACT = `mailto:${CONTROLLER.email}`;
 
 export interface LegalSection {
   title: string;
@@ -26,7 +25,7 @@ export interface LegalSection {
 }
 
 export const legal = {
-  contact: { label: "Open an issue on GitHub", href: CONTACT },
+  contact: { label: CONTROLLER.email, href: CONTACT },
 
   privacy: {
     meta: {
@@ -42,7 +41,7 @@ export const legal = {
         title: "Who runs Baret",
         body: [
           "Baret is run by its founder (GitHub: Aeztrest). A company is being formed, and this page will name it when it exists.",
-          "For any question about your data, open an issue on GitHub. Do not post private details there; ask for a private channel instead.",
+          `For any question about your data, write to ${CONTROLLER.email}.`,
         ],
       },
       {
@@ -132,7 +131,7 @@ export const legal = {
     english: "This notice is in Turkish. The privacy policy says the same in English.",
     intro:
       "Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun 10. maddesi uyarınca sizi bilgilendirmek için hazırlandı. Bir onay metni değildir.",
-    controller: { title: "Veri sorumlusu", name: "Ad", address: "Adres", email: "E-posta" },
+    controller: { title: "Veri sorumlusu", name: "Ad", email: "E-posta" },
     sections: [
       {
         title: "Hangi verileri işliyoruz",
@@ -178,7 +177,7 @@ export const legal = {
           "Kanunun 11. maddesine göre; verilerinizin işlenip işlenmediğini öğrenebilir, bilgi isteyebilir, işlenme amacını ve amaca uygun kullanılıp kullanılmadığını öğrenebilir, yurt içinde veya yurt dışında aktarıldığı kişileri bilebilirsiniz.",
           "Eksik veya yanlış verilerin düzeltilmesini, silinmesini veya yok edilmesini ve bunların aktarılan kişilere bildirilmesini isteyebilirsiniz.",
           "Yalnızca otomatik sistemlerle yapılan bir analizle aleyhinize çıkan bir sonuca itiraz edebilir, kanuna aykırı işleme yüzünden zarara uğrarsanız giderilmesini talep edebilirsiniz.",
-          "Talebinizi yukarıdaki adrese veya e-posta adresine gönderebilirsiniz. En geç 30 gün içinde cevap verilir. Cevap yetersizse Kişisel Verileri Koruma Kurulu'na şikâyet edebilirsiniz.",
+          "Talebinizi yukarıdaki e-posta adresine gönderebilirsiniz. En geç 30 gün içinde cevap verilir. Cevap yetersizse Kişisel Verileri Koruma Kurulu'na şikâyet edebilirsiniz.",
         ],
       },
     ] satisfies readonly LegalSection[],

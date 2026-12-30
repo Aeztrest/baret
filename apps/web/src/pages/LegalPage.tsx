@@ -51,12 +51,7 @@ export function Legal({
           </section>
         ))}
         <p className={`${T.body} mt-12`}>
-          <a
-            href={legal.contact.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline text-[color:var(--fg)]"
-          >
+          <a href={legal.contact.href} className="underline text-[color:var(--fg)]">
             {legal.contact.label}
           </a>
         </p>
