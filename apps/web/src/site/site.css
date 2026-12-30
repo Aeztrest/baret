@@ -621,10 +621,6 @@
   .chains .chain-link:hover {
     text-decoration: underline;
   }
-  .chains p {
-    font-size: 0.875rem;
-    color: rgb(237 237 232 / 0.72);
-  }
 
   /* ── Integration ─────────────────────────────────────────────────── */
   .points {

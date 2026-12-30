@@ -49,7 +49,7 @@ export const integrations = {
 
   chains: {
     title: "Supported chains",
-    body: "Put the id in the chain field. The API has not had an outside audit.",
+    body: "Put the id in the chain field.",
     columns: { name: "Chain", id: "Id", check: "How it is checked", limit: "Limit on chain" },
     groups: { mainnet: "Mainnets", testnet: "Testnets" },
     simulation: { trace: "Full simulation", preflight: "Preflight" },
@@ -69,7 +69,7 @@ export const integrations = {
       },
       {
         name: "Limit on chain",
-        body: "A spending limit the agent cannot skip, enforced by a contract. These contracts are not audited.",
+        body: "A spending limit the agent cannot skip, enforced by a contract.",
       },
     ],
     next: "Next: {chains}. The API does not answer for it yet.",

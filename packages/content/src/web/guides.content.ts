@@ -6,7 +6,7 @@
  *  - The first sentence answers the question of the page. A reader, a search engine and an
  *    assistant may take nothing else from it.
  *  - Plain words. A term is explained where it first stands.
- *  - What Baret does not do, and what is a demo or not audited, is on the page.
+ *  - What Baret does not do, and what is a demo, is on the page.
  *  - Another company is described only by what its own pages say, with the link and the day they
  *    were read (`compare.read`). "Not stated" is not "no". Read them again before changing the day.
  */
@@ -138,15 +138,15 @@ export const guides = {
           },
           {
             name: "What it adds",
-            body: "A spending limit on the blockchain for agents. It runs as small demos on Stellar and NEAR and on Monad's test network. It is not audited.",
+            body: "A spending limit on the blockchain for agents. It runs as small demos on Stellar and NEAR and on Monad's test network.",
           },
           {
             name: "What it does not do",
             body: "It does not hold your money or your keys, check card payments, or know whether the shop will deliver.",
           },
           {
-            name: "Where it stands",
-            body: "The API has not had an outside audit. The first 10,000 checks a month are free.",
+            name: "Price",
+            body: "The first 10,000 checks a month are free.",
           },
         ],
         link: { label: "Watch a bad payment get blocked", href: "/#check" },
@@ -273,7 +273,7 @@ export const guides = {
           },
           {
             name: "Where the second one runs",
-            body: "Stellar and NEAR have mainnet demos with very small limits. For EVM chains it is on Monad's test network. The contracts are not audited.",
+            body: "Stellar and NEAR have mainnet demos with very small limits. For EVM chains it is on Monad's test network.",
           },
         ],
         link: { label: "See an agent hit its limit", href: "/stellar" },
@@ -398,7 +398,7 @@ export const guides = {
           },
           {
             name: "You run a large wallet or an exchange",
-            body: "Look at Blockaid and Hypernative first. Their pages name more chains than Baret reads. Baret is younger and has not had an outside audit.",
+            body: "Look at Blockaid and Hypernative first. Their pages name more chains than Baret reads. Baret is younger.",
           },
           {
             name: "You need token risk scores",
@@ -510,7 +510,7 @@ export const guides = {
           { name: "Code", body: "Open source under the MIT licence, on GitHub." },
           {
             name: "Stage",
-            body: "The API has not had an outside audit. The spending limits on chain are demos.",
+            body: "The spending limits on chain are demos.",
           },
           {
             name: "The name",

@@ -179,7 +179,6 @@ export const common = {
   networks: {
     testnet: { short: "Testnet" },
     mainnet: { short: "Mainnet" },
-    banner: "Baret runs on testnets today. Mainnet comes after an audit.",
   },
 
   /** Errors any screen can hit. Each one names the cause, then the next move. */
@@ -254,7 +253,6 @@ export const common = {
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
     ],
-    status: "Neither the API nor the contracts have had an outside audit.",
   },
 
   /** The site's navigation and footer. */
@@ -322,7 +320,6 @@ export const common = {
           ],
         },
       ],
-      status: "Neither the API nor the contracts have had an outside audit.",
     },
     /** Read after a link that opens a new tab, for screen readers. */
     newTab: "(opens in a new tab)",
@@ -334,7 +331,7 @@ export const common = {
    */
   footer: {
     tagline,
-    note: "Code is open source under the MIT licence. Neither the API nor the contracts have had an outside audit.",
+    note: "Code is open source under the MIT licence.",
     groups: [
       {
         title: "Product",

@@ -190,7 +190,6 @@ export function Component(): JSX.Element {
             />
           </>
         }
-        after={<p className={T.small}>{shared.notice}</p>}
       />
       <section className="wrap section" aria-labelledby="notes-title">
         <h2 id="notes-title" className={`${T.h2} mb-8`}>

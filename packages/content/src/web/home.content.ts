@@ -6,7 +6,7 @@
  *    date and block, and a press asks the live API.
  *  - Every attack listed has a finding code the engine emits today.
  *  - Numbers come from the benchmark report or the chain registry, never from this file.
- *  - Contracts that are on testnet or not audited say so.
+ *  - Contracts that are on testnet say so.
  */
 export const home = {
   meta: {
@@ -83,7 +83,6 @@ export const home = {
 
   chains: {
     title: "Mainnets the API checks today",
-    note: "The API has not had an outside audit.",
     more: { label: "Integrate on any of them", href: "/integrations" },
   },
 
@@ -183,7 +182,7 @@ export const home = {
       {
         family: "Stellar",
         how: "A policy on your own smart wallet. The money never leaves it.",
-        state: "Mainnet demo, not audited",
+        state: "Mainnet demo",
       },
       {
         family: "NEAR",
