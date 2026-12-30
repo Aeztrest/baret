@@ -343,4 +343,18 @@ export const MIGRATIONS: readonly Migration[] = [
         ('scale', 1000000, 600);
     `,
   },
+  {
+    id: 20,
+    name: "terms_acceptances",
+    // Which version of the terms and the privacy notice an account accepted, and when
+    // (ADR-0037). One row per version, never changed: it is the proof.
+    sql: `
+      CREATE TABLE terms_acceptances (
+        account_id uuid NOT NULL REFERENCES accounts (id),
+        version text NOT NULL,
+        accepted_at timestamptz NOT NULL,
+        PRIMARY KEY (account_id, version)
+      );
+    `,
+  },
 ];

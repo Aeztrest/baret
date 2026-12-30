@@ -20,6 +20,7 @@ export type { PolicyContent } from "./shared/policy.content.js";
 export { policy } from "./shared/policy.content.js";
 export type { SimulationReasonsContent } from "./shared/reasons.content.js";
 export { simulationReasons } from "./shared/reasons.content.js";
+export { TERMS_VERSION } from "./shared/terms.content.js";
 export type { AccountContent } from "./web/account.content.js";
 export { account } from "./web/account.content.js";
 export type { ApproveContent } from "./web/approve.content.js";

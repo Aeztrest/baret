@@ -21,7 +21,7 @@ export {
   hashKey,
   isManagedKey,
 } from "./api-keys.js";
-export type { CheckLogEntry } from "./check-log.js";
+export { CHECK_LOG_DAYS, type CheckLogEntry, IP_DAYS } from "./check-log.js";
 export { ADDRESS_VALUE_KEYS, type DataReport } from "./data-report.js";
 export type { KeyPolicyRow } from "./key-policy.js";
 export { type Migration, MigrationError, migrate } from "./migrate.js";

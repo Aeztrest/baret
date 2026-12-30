@@ -1,4 +1,5 @@
-import type { Queryable } from "./sql.js";
+import { z } from "zod";
+import type { Queryable, Sql } from "./sql.js";
 
 /** One `/v1/analyze` call, as received and as answered (TP.5, ADR-0016 §3). */
 export interface CheckLogEntry {
@@ -49,4 +50,36 @@ export async function logCheck(q: Queryable, e: CheckLogEntry): Promise<void> {
       toJsonb(e.response),
     ],
   );
+}
+
+/** Days a client IP is kept, and days a whole record is kept (ADR-0037, /privacy). */
+export const IP_DAYS = 90;
+export const CHECK_LOG_DAYS = 365;
+
+/**
+ * Applies the limits. An erased IP becomes one fixed word, not NULL: the threat feed counts
+ * distinct callers, and a NULL would make every old open call a caller of its own.
+ */
+export async function pruneCheckLog(
+  sql: Sql,
+  now: Date,
+): Promise<{ deleted: number; ipsErased: number }> {
+  const before = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString();
+  const count = z.object({ n: z.coerce.number().int() });
+  return sql.transaction(async (tx) => {
+    const { rows: deleted } = await tx.query(
+      `WITH gone AS (DELETE FROM check_log WHERE at < $1 RETURNING request_id),
+            reviews AS (DELETE FROM check_review
+                        WHERE request_id IN (SELECT request_id FROM gone))
+       SELECT count(*) AS n FROM gone`,
+      [before(CHECK_LOG_DAYS)],
+    );
+    const { rows: erased } = await tx.query(
+      `WITH erased AS (UPDATE check_log SET client_ip = 'erased'
+                       WHERE at < $1 AND client_ip <> 'erased' RETURNING 1)
+       SELECT count(*) AS n FROM erased`,
+      [before(IP_DAYS)],
+    );
+    return { deleted: count.parse(deleted[0]).n, ipsErased: count.parse(erased[0]).n };
+  });
 }

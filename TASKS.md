@@ -62,7 +62,9 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-30: a visitor past the limit reads "Not checked, wait a minute" on `/`, `/near` and `/stellar` instead of a Blocked verdict. Left: the rewrite (PR #226, merged when `api.usebaret.com` moves) and the owner's sign-in.
   → 2026-12-30: the site and the dashboard run on production (#226, v0.2.0): `viaEdge` true on both, the live checks on `/`, `/near` and `/stellar` and `/v1/explain` answer, calls without a key get 401, both sign-in buttons lead to their provider. Left: the owner signs in with each and makes a key.
 - [ ] **L.7 npm packages** (TP.20, T0.8) — npm serves the old Monad `@baret/guard` 0.1.4. (owner) npm access; then the release publishes `@baret/core` and `@baret/guard` 0.2.0.
-- [ ] **L.8 Terms and privacy** (TP.13) — production keeps no check log until this is done, so it does not block a launch without one. (owner, lawyer).
+- [ ] **L.8 Terms and privacy** (TP.13) — the lawyer's review of both texts and of the limits in ADR-0037; the owner's details as data controller. (owner, lawyer).
+- [~] **L.10 Attack data in production, and the terms accepted at sign-up** (owner, 2026-12-30; ADR-0037) — the check log on in production with limits; a KVKK notice and an acceptance before the first key.
+  → 2026-12-30: the API side is built (acceptance per version, no key without it, daily erasing). Left: the page and the box **[F]**, then the release.
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)

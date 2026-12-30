@@ -138,7 +138,7 @@ x402: the 402 `PaymentRequirements` are checked by the policy (merchant, asset, 
 |---|---|---|
 | Keys (seed, derived keys) | extension IndexedDB, encrypted with the passphrase; agent signers in the agent's environment | never sent to the server |
 | Policy per account per chain | extension storage; SDK caller; agent config | the server keeps no policy of its own, but the check log records the policy sent with each check (ADR-0016) |
-| Check log (request, verdict, key, timings) | api store (Render Postgres, ADR-0016) | staging only until the privacy review (TP.13) |
+| Check log (request, verdict, key, timings) | api store (Render Postgres, ADR-0016) | every environment; client IPs erased after 90 days, records deleted after 12 months (ADR-0037) |
 | Verdict cache (explain, short TTL) | api memory → Redis-compatible store before mainnet | ADR pending (TASKS) |
 | Audit / history | per-family indexer (Envio for EVM first); absent → API answers 503, never an empty list | |
 | Contract addresses | `packages/chains/deployments/*.json` | committed, reviewed |

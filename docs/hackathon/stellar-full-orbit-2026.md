@@ -82,7 +82,7 @@ Only this section is entered for scoring. The last commit before the window is `
 
 ## 5. Limits today
 
-- Not audited. The mainnet wallet holds a few USDC, with caps of 0.5 a payment and 2 a day.
+- The mainnet wallet holds a few USDC, with caps of 0.5 a payment and 2 a day.
 - The transactions above were sent with the `limits` tool, which does not ask Baret first. The agent wallet's x402 path is checked against mainnet state up to the signature; no live x402 seller has been paid with it yet.
 - Offers, liquidity pools, claimable balances and contract deployment are not analysed: Baret blocks them (`OPERATION_NOT_ANALYSED`) rather than guess.
 - The demo wallet's mandate ends 2027-01-14T21:13Z; after that its requests answer `E_MANDATE_EXPIRED` until the owner renews it.
