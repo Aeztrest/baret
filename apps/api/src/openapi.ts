@@ -246,7 +246,7 @@ export function openApiDocument(serverUrl: string): Record<string, unknown> {
         "Baret decodes and simulates a transaction before it is signed, runs risk detectors over what it would do, applies the caller's policy and answers `safe`, `caution` or `blocked` with codes and values.",
         "Any answer that is not a verdict (an error, a timeout) must be treated as Blocked.",
         "Answers carry codes, never sentences: `GET /v1/codes` lists every code, and https://usebaret.com/docs has the words.",
-        "Baret runs on testnets and one NEAR mainnet demo; it has not been audited.",
+        "The API reads mainnets and testnets: `GET /v1/chains` lists them. The spending limits on chain are demos with small limits.",
       ].join("\n\n"),
       contact: { name: "Baret", url: "https://usebaret.com/docs" },
     },
