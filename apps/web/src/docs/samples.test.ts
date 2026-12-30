@@ -1,6 +1,16 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { DECISIONS, FINDING_CODES } from "@baret/core";
 import { describe, expect, it } from "vitest";
-import { sampleAnswer, sampleRequest, sampleThreatsRequest } from "./samples.js";
+import chainSamples from "./chain-samples.json";
+import {
+  sampleAnswer,
+  sampleEvm,
+  sampleNear,
+  sampleRequest,
+  sampleStellar,
+  sampleThreatsRequest,
+} from "./samples.js";
 
 /** The /docs samples must stay true to the API: valid JSON, real codes, a real body. */
 describe("/docs samples", () => {
@@ -45,5 +55,24 @@ describe("the threat feed sample", () => {
       expect(THREAT_CLASSES as readonly string[]).toContain(c);
     }
     expect(CONFIDENCES as readonly string[]).toContain(url.searchParams.get("minConfidence"));
+  });
+});
+
+describe("the /integrations samples", () => {
+  const { cases } = JSON.parse(
+    readFileSync(join(import.meta.dirname, "../../../api/benchmark/cases.json"), "utf8"),
+  ) as { cases: { id: string; body: unknown }[] };
+
+  it.each([
+    [sampleEvm, "eth-eth-transfer"],
+    [sampleStellar, "stellar-xlm-payment"],
+    [sampleNear, "near-wrap"],
+  ])("are benchmark cases the engine is tested on", (sample, id) => {
+    const body = JSON.parse(sample.slice(sample.indexOf("'") + 1, sample.lastIndexOf("'")));
+    expect(body).toEqual(cases.find((c) => c.id === id)?.body);
+  });
+
+  it.each(Object.values(chainSamples))("$case of a chain page is one too", ({ case: id, body }) => {
+    expect(body).toEqual(cases.find((c) => c.id === id)?.body);
   });
 });

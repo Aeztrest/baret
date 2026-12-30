@@ -1055,7 +1055,7 @@
       "chain": "eip155:143",
       "kind": "benign",
       "title": "10 USDC to an active wallet",
-      "why": "Circle's USDC on Monad, to a funded wallet with a long history.",
+      "why": "Circle's USDC on Monad, between two wallets with a long history. The sender held 7,190 USDC on 2026-12-29.",
       "expect": {
         "decision": ["safe"]
       },
@@ -1064,7 +1064,7 @@
         "request": {
           "kind": "call",
           "tx": {
-            "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+            "from": "0xBfD83659AC93CFeB1e739008b38b4ade79e57646",
             "to": "0x754704Bc059F8C67012fEd69BC8A327a5aafb603",
             "data": "0xa9059cbb000000000000000000000000e5f53fb60a04873f8218ee4d0b4496aca0eba4a70000000000000000000000000000000000000000000000000000000000989680",
             "value": "0"

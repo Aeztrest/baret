@@ -80,3 +80,57 @@ export const sampleAnswer = `{
   "pinnedAt": { "kind": "block", "value": "75942801" },
   "expiresAt": 1798378965
 }`;
+
+/**
+ * One ordinary transaction per chain family for /integrations: the benchmark's own cases
+ * (apps/api/benchmark/cases.json), which samples.test.ts compares. All three came back safe
+ * from the live API on 2026-12-29.
+ */
+export const post = (body: object) => `curl -X POST ${API_BASE}/v1/analyze \\
+  -H "content-type: application/json" \\
+  -H "x-api-key: $BARET_API_KEY" \\
+  -d '${json(body)}'`;
+
+export const sampleEvm = post({
+  chain: "eip155:1",
+  request: {
+    kind: "call",
+    tx: {
+      from: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      to: "0x28C6c06298d514Db089934071355E5743bf21d60",
+      data: "0x",
+      value: "50000000000000000",
+    },
+  },
+  policyTemplate: "balanced",
+});
+
+export const sampleStellar = post({
+  chain: "stellar:pubnet",
+  request: {
+    kind: "transaction",
+    xdr: "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAAAAAAAAJiWgAAAAAAAAAAA",
+  },
+  policyTemplate: "balanced",
+});
+
+export const sampleNear = post({
+  chain: "near:mainnet",
+  request: {
+    kind: "transaction",
+    tx: {
+      signerId: "aurora",
+      receiverId: "wrap.near",
+      actions: [
+        {
+          type: "FunctionCall",
+          methodName: "near_deposit",
+          args: {},
+          gas: "10000000000000",
+          deposit: "1000000000000000000000000",
+        },
+      ],
+    },
+  },
+  policyTemplate: "balanced",
+});

@@ -27,15 +27,16 @@
       }
     </style>
     <!--
-      The static head for link-preview bots (title, description, og:*,
-      twitter:card). scripts/head.mjs writes it from
+      The static head for crawlers and link-preview bots (title, description,
+      canonical, og:*, twitter:card, structured data). scripts/head.mjs writes it from
       @baret/content; main.tsx removes the static title,
       description, og:* and twitter:* tags before React mounts, so RootLayout's
       per-route ones stay the only ones.
     -->
     <!-- baret:head -->
     <meta name="theme-color" content="#17181b" />
-    <link rel="icon" type="image/svg+xml" href="/mark.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="/mark.svg" sizes="any" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <!--
@@ -81,8 +82,6 @@
         }
       } catch {}
     </script>
-    <!-- Structured data; scripts/head.mjs writes it from @baret/content. -->
-    <!-- baret:data -->
   </head>
   <body>
     <noscript>

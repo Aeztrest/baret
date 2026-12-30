@@ -12,7 +12,7 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 | Service | Branch | Plan | Chains |
 |---|---|---|---|
 | `baret-api-staging` | `main` | free → starter when demos depend on it | Monad and NEAR testnets; Ethereum, Base, Monad and NEAR mainnets (EVM RPCs from QuickNode since 2026-12-07, `docs/operations/environments.md` §3) |
-| `baret-api-production` | `release` | `0.5c-512mb`, $7/month, does not sleep; database `0.1c-256mb`, $6/month, with a 1 GB disk, $0.30/month (prices read 2026-12-29) | as staging. Not created yet |
+| `baret-api-production` | `release` | `0.5c-512mb`, $7/month, does not sleep; database `0.1c-256mb`, $6/month, with a 1 GB disk, $0.30/month (prices read 2026-12-29) | as staging. Created 2026-12-30 from commit `f2abbb1`: 14 chains reachable, store ok, own signing key, a call without a key refused; no customer address points to it yet |
 
 - Region Frankfurt. `autoDeployTrigger: checksPass`. `buildFilter` on `apps/api/**`, `packages/**`, lockfile, `render.yaml`.
 - Build: `pnpm install --frozen-lockfile --filter @baret/api...` then `pnpm --filter @baret/api build`. Start: `node apps/api/dist/main.js` (built JS, not `tsx`). Checked 2026-11-07 in a fresh clone: 110 packages installed, bundle built, the server started and `/health/ready` was ready against Monad testnet.
@@ -25,9 +25,9 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 ### First production deploy (TP.14)
 
 1. (owner) GitHub settings from `docs/operations/ci-cd.md` §3.
-2. (owner) Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch `release`. Values to enter: `BARET_API_KEYS` (new, not staging's), and copied from `baret-api-staging` → Environment: the RPC URLs (one QuickNode account, so its credits are shared either way), the GitHub and Google client ids and secrets, `BARET_EDGE_SECRET` (as on Vercel), `BARET_ZEPTOMAIL_TOKEN`.
+2. (owner; done 2026-12-30) Render → New → Blueprint → this repository, Blueprint Path `render.production.yaml`, branch `release`. Values to enter: `BARET_API_KEYS` (new, not staging's), and copied from `baret-api-staging` → Environment: the RPC URLs (one QuickNode account, so its credits are shared either way), the GitHub and Google client ids and secrets, `BARET_EDGE_SECRET` (as on Vercel), `BARET_ZEPTOMAIL_TOKEN`.
 3. Tag the release; the workflow deploys it and runs the smoke test.
-4. Measure `/health` `forwardedHops` on it (3 expected) and publish its public key in `packages/guard/README.md` and `docs/operations/security.md`.
+4. Measure `/health` `forwardedHops` on it (2 on 2026-12-30; again once `api.usebaret.com` points to it) and publish its public key in `packages/guard/README.md` and `docs/operations/security.md`.
 5. Point the web app's `/api` rewrite at it, then move `api.usebaret.com` from staging to it. Accounts and keys made on staging stay in staging's database. The OAuth clients belong to `app.usebaret.com`, so they move with it: staging then has no sign-in until it gets an address and clients of its own (ADR-0018).
 
 ## 2. Vercel — `apps/web`
@@ -50,7 +50,7 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 - One Vercel project, root `apps/web`, `vercel.json` with install/build from the monorepo root (pattern from `Baret-Metropolis/apps/showcase/vercel.json`), security headers, long cache for hashed assets.
 - Target: production branch `release`, `main` → staging domain.
 - `/api/*` rewrites to the API of the same environment, so the browser talks to one origin.
-- Domains (D4, 2026-12-14): the site is `usebaret.com`; the dashboard is `app.usebaret.com` (ADR-0030; the same Vercel project, Cloudflare CNAME, resolving since 2026-12-29); the API is `api.usebaret.com`, today a custom domain of `baret-api-staging` (Cloudflare CNAME to `baret-api-staging.onrender.com`, DNS only so Render issues the certificate; live 2026-12-16, `/health` 200, same `forwardedHops` of 3). When the production API exists, the name moves to it and staging gets its own name. The web rewrite keeps the `onrender.com` address on purpose: it must stay on staging when `api.usebaret.com` moves.
+- Domains (D4, 2026-12-14): the site is `usebaret.com`; the dashboard is `app.usebaret.com` (ADR-0030; the same Vercel project, Cloudflare CNAME, resolving since 2026-12-29); the API is `api.usebaret.com`, today a custom domain of `baret-api-staging` (Cloudflare CNAME to `baret-api-staging.onrender.com`, DNS only so Render issues the certificate; live 2026-12-16, `/health` 200, same `forwardedHops` of 3). When the production API exists, the name moves to it and staging gets its own name. The keyless demos, reviewer guides and scheduled checks use staging's `onrender.com` address since 2026-12-30, because production refuses a call without a key. The web rewrite keeps the `onrender.com` address on purpose: it must stay on staging when `api.usebaret.com` moves.
 
 ## 3. Extension
 

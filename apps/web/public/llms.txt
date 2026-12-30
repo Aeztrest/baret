@@ -13,10 +13,27 @@
 
 ## Pages
 
-- [Home](/): a live x402 payment check, how to call the API, and what it stops
-- [Docs](/docs): first request, the answer, chains, routes, errors and finding codes
-- [Pricing](/pricing): the Free plan and the planned plans
-- [Benchmark](/benchmark): every test case with the right answer and Baret's answer
-- [Stellar agent](/stellar): an agent that pays from a wallet with an on-chain limit
-- [Brand](/brand): logo files, colours, type and texts to copy
-- [NEAR agent](/near): an agent that asks a vault to pay
+- [Home](https://usebaret.com/): a live x402 payment check, how to call the API, and what it stops
+- [Docs](https://usebaret.com/docs): first request, the answer, chains, routes, errors and finding codes
+- [Pricing](https://usebaret.com/pricing): the Free plan and the planned plans
+- [Benchmark](https://usebaret.com/benchmark): every test case with the right answer and Baret's answer
+- [Integrations](https://usebaret.com/integrations): every supported chain with its id, the steps, and a request for EVM, Stellar and NEAR
+- [Ethereum](https://usebaret.com/chains/ethereum): what Baret checks on Ethereum, its test results and a request
+- [Base](https://usebaret.com/chains/base): what Baret checks on Base, its test results and a request
+- [Arbitrum One](https://usebaret.com/chains/arbitrum): what Baret checks on Arbitrum One, its test results and a request
+- [OP Mainnet](https://usebaret.com/chains/optimism): what Baret checks on OP Mainnet, its test results and a request
+- [Polygon PoS](https://usebaret.com/chains/polygon): what Baret checks on Polygon PoS, its test results and a request
+- [BNB Smart Chain](https://usebaret.com/chains/bnb-chain): what Baret checks on BNB Smart Chain, its test results and a request
+- [Avalanche C-Chain](https://usebaret.com/chains/avalanche): what Baret checks on Avalanche C-Chain, its test results and a request
+- [HyperEVM](https://usebaret.com/chains/hyperevm): what Baret checks on HyperEVM, its test results and a request
+- [Monad](https://usebaret.com/chains/monad): what Baret checks on Monad, its test results and a request
+- [x402 payments](https://usebaret.com/x402): how an x402 payment goes wrong and how it is checked before an agent signs
+- [Stellar agent](https://usebaret.com/stellar): an agent that pays from a wallet with an on-chain limit
+- [NEAR agent](https://usebaret.com/near): an agent that asks a vault to pay
+- [Brand](https://usebaret.com/brand): logo files, colours, type and texts to copy
+- [Privacy](https://usebaret.com/privacy) and [Terms](https://usebaret.com/terms)
+
+## Source
+
+- [Code, MIT licence](https://github.com/Aeztrest/baret)
+- [Benchmark cases](https://github.com/Aeztrest/baret/tree/main/apps/api/benchmark)

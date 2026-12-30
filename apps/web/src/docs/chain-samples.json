@@ -1,0 +1,146 @@
+{
+  "eip155:1": {
+    "case": "eth-eth-transfer",
+    "body": {
+      "chain": "eip155:1",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+          "to": "0x28C6c06298d514Db089934071355E5743bf21d60",
+          "data": "0x",
+          "value": "50000000000000000"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:8453": {
+    "case": "base-usdc-transfer",
+    "body": {
+      "chain": "eip155:8453",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0x3304E22DDaa22bCdC5fCa2269b418046aE7b566A",
+          "to": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+          "data": "0xa9059cbb00000000000000000000000021a31ee1afc51d94c2efccaa2092ad102828554900000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:42161": {
+    "case": "arb-usdc-transfer",
+    "body": {
+      "chain": "eip155:42161",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+          "to": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+          "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:10": {
+    "case": "op-usdc-transfer",
+    "body": {
+      "chain": "eip155:10",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+          "to": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+          "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:137": {
+    "case": "polygon-usdc-transfer",
+    "body": {
+      "chain": "eip155:137",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+          "to": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+          "data": "0xa9059cbb00000000000000000000000021a31ee1afc51d94c2efccaa2092ad102828554900000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:56": {
+    "case": "bnb-usdc-transfer",
+    "body": {
+      "chain": "eip155:56",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+          "to": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+          "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec0000000000000000000000000000000000000000000000000de0b6b3a7640000",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:43114": {
+    "case": "avax-usdc-transfer",
+    "body": {
+      "chain": "eip155:43114",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+          "to": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+          "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:999": {
+    "case": "hyperevm-usdc-transfer",
+    "body": {
+      "chain": "eip155:999",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+          "to": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+          "data": "0xa9059cbb000000000000000000000000f977814e90da44bfa03b6295a0616a897441acec00000000000000000000000000000000000000000000000000000000000f4240",
+          "value": "0"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  },
+  "eip155:143": {
+    "case": "monad-mon-transfer",
+    "body": {
+      "chain": "eip155:143",
+      "request": {
+        "kind": "call",
+        "tx": {
+          "from": "0xeFE57477c4cb530C1A9A0D07AA51b4cF92A78EC1",
+          "to": "0xe5f53fB60A04873F8218eE4d0b4496AcA0eBA4a7",
+          "data": "0x",
+          "value": "100000000000000000"
+        }
+      },
+      "policyTemplate": "balanced"
+    }
+  }
+}

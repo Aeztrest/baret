@@ -9,6 +9,7 @@ import { useCurrentStop, useProvideStops } from "../layouts/barStops.js";
 import { PageHero } from "../shared/PageHero.js";
 import { CodeTabs } from "../site/CodeTabs.js";
 import { CHAINS } from "../site/chains.js";
+import { TextLink } from "../site/TextLink.js";
 
 /**
  * /docs: the API for developers (TF.5, ADR-0015). A section list beside one column of
@@ -162,6 +163,7 @@ export function Component(): JSX.Element {
               tabs={[{ id: "ts", label: agent.tabs.ts, code: sampleTs }]}
             />
             <Defs items={named(agent.fields)} code />
+            <TextLink href={agent.guide.href} label={agent.guide.label} />
           </Part>
 
           <Part id="answer" title={answer.title} body={answer.body}>
@@ -192,6 +194,7 @@ export function Component(): JSX.Element {
                 ))}
               </tbody>
             </table>
+            <TextLink href={chains.more.href} label={chains.more.label} />
           </Part>
 
           <Part id="keys" title={keys.title} body={keys.body}>

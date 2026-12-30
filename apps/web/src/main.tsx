@@ -9,7 +9,7 @@ import "./index.css";
 // index.html ships a static head (title, description, og:*, twitter:*) for
 // link-preview bots, which never run this script (IMPROVE G1). In a browser
 // RootLayout renders the per-route <title> and <meta> instead, so the static
-// copies go first and the document never carries two titles. The og:* and
+// copies (the canonical link too) go first and the document never carries two titles. The og:* and
 // twitter:* tags describe one route only, so they go too: left in place they
 // would keep that og:title on every other route of the live document.
 const STATIC_HEAD = '[data-static-head], meta[property^="og:"], meta[name^="twitter:"]';

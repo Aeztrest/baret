@@ -30,7 +30,7 @@ pnpm install
 pnpm stellar:verify
 ```
 
-`pnpm stellar:verify` signs nothing. It makes 18 checks against Stellar mainnet and `https://api.usebaret.com`:
+`pnpm stellar:verify` signs nothing. It makes 18 checks against Stellar mainnet and `https://baret-api-staging.onrender.com`:
 
 - the owner's limit is on chain, active and bound to the agent's key;
 - 0.1 USDC to the allowed merchant is `safe`; 0.6 USDC is `blocked` (`E_PER_TRANSFER_LIMIT`); a payee named by a prompt is `blocked` (`E_RECEIVER_NOT_ALLOWED`);

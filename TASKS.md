@@ -50,8 +50,11 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-29: `release.yml`, `chain-check.yml`, `tooling/smoke.mjs`, `render.production.yaml`. The release workflow has not run: production does not exist yet.
 - [x] **L.4 The site's live check works where keys are required** — production refuses every call without a key, and the site sends none.
   → 2026-12-29: a check marked by the site's edge passes without a key, 20 a minute per visitor.
-- [ ] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
+- [~] **L.5 Production exists** (TP.14) — (owner) the plan, the Blueprint and its secrets: `docs/operations/deployment.md` §1.
   → 2026-12-29: the service is named `baret-api-production` (`baret-api` is taken on the Render account); it takes over staging's OAuth clients and QuickNode endpoints, so nothing new has to be made for it.
+  → 2026-12-30: created and live on its onrender.com address: 14 chains, store, own signing key, calls without a key refused. Found there: Render adds 2 proxy hops, not staging's 3, so a caller could forge an address past the rate limits; `BARET_PROXY_DIRECT_HOPS` is 2. Left: the GitHub `production` environment (`docs/operations/ci-cd.md` §3), the first release with its smoke test, the site and `api.usebaret.com`.
+  → 2026-12-30: the smoke test passed with the owner's key (ordinary payment `safe`, sanctioned address `blocked`). `stellar:verify`, `near:verify`, the demos and the scheduled checks ask staging by its own address, so they keep working without a key when `api.usebaret.com` moves.
+  → found 2026-12-30: FastNEAR's keyless endpoint answers staging with HTTP 429, so most NEAR checks end in 503 `rpc_unavailable` (`near:verify` 5 to 11 of 21). Production is set to the same endpoints. Needs a keyed NEAR endpoint before NEAR is offered to customers (owner: the account).
 - [~] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
   → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
   → in part 2026-12-29: #195 is live on `usebaret.com` and `app.usebaret.com`, on the staging API. Open: `BARET_PUBLIC_URL=https://app.usebaret.com` on staging (owner; account changes answer 403 until then), the wording for 429, the rewrite.
@@ -152,6 +155,16 @@ The site sells the API: one page that lets a visitor run a real check, docs, pri
 - [~] **TF.25 The dashboard around the owner's agents** (owner, 2026-12-29) — every owner sees the agents they connected, follows their spending live, and answers what waits.
   → 2026-12-29 (branch `feat/dashboard`): overview, agents, payments, approvals; four account routes, migration 18 (how checks ended, per day), approving on the dashboard (ADR-0032, proposed). Left: the owner's look at it, ADR-0032 accepted, then the merge.
 - [ ] **TF.26 A second factor for approving and loosening rules** (from ADR-0032) — a stolen session can do both today.
+- [~] **TF.21 Search (SEO)** (owner, 2026-12-29) — every public page findable with a head of its own, and a page for x402 payment security.
+  → 2026-12-29 (branch `feat/seo`): titles and descriptions for what people search, `/near`, `/stellar`, `/privacy`, `/terms` indexed, `/x402` added, a JSON-LD graph and a share card a page, favicon, canonical that follows navigation, sitemap dates, `src/seo.test.ts`. Left: the merge, then TF.19.
+- [x] **TF.20 `/integrations`** (owner, 2026-12-29) — one page for integration with every chain, instead of the NEAR and Stellar links in the footer.
+  → done 2026-12-29 (branch `feat/seo`): ADR-0031. Found with it: `/` and `/docs` listed Arc, which the API refuses (`chain_unsupported`); it is now named as next. When Arc is served, empty `apps/web/src/site/not-served.json`.
+- [x] **TF.22 A page for every chain** (owner, 2026-12-29) — like `/near` and `/stellar`, for the nine EVM mainnets.
+  → done 2026-12-29 (branch `feat/seo`): `/chains/<name>` with each chain's own notes, benchmark results, request and contracts (ADR-0031). The site's benchmark data is the run of 2026-12-29.
+- [x] **TF.24 Benchmark: `monad-usdc-transfer` needs a wallet that can pay** — the one answer marked wrong on `/benchmark`. The case sent 10 USDC from a wallet that held 0.33 USDC on 2026-12-29, so the transfer really failed and Baret was right to block it (`SIMULATION_FAILED`).
+  → done 2026-12-29: moved to a long-used wallet with 7,190 USDC. A full run of the new set against staging: 111 of 111; the site shows that run.
+- [ ] **TF.23 Arc on the API and the site** — (owner) a QuickNode endpoint for Arc with `debug_traceCall`, as `CHAIN_ARC_RPC_URL` on Render. The owner's QuickNode plan is at its endpoint limit (2026-12-29): try its Multichain setting on an existing endpoint first, else another provider. Six public Arc RPCs answered that day, none with `debug_traceCall`; then benchmark cases (TB.12), empty `not-served.json`, its page (TF.22).
+- [ ] **TF.19 Search, outside the repository** (owner) — Google Search Console and Bing Webmaster Tools for `usebaret.com` (DNS record, then submit `/sitemap.xml`); `www` answers 307, set it to 308 in Vercel's domain settings; topics on the GitHub repository (it has none). Done when: the sitemap is read without errors and `site:usebaret.com` lists the pages. Depends: TF.21 live.
 - [ ] **TF.16 Prune `packages/web-ui`** (found with TF.15) — components only the demo sites used (`PlainWords`, `Segment`, `TextReveal`, `Img`, `Reveal`, `RuleSwitch`, `Disclosures`, `LandingMotion` and their helpers).
 
 Folded in from other phases, tracked there and marked **[F]**: TP.15, TB.3e, TB.15b, T2.4, T2.12, T1.15, and the web halves of TB.16 and T2.9.
