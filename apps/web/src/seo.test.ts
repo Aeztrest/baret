@@ -163,3 +163,15 @@ describe("files a crawler asks for", () => {
     expect(paths.filter((p) => blocked.some((b) => p.startsWith(b)))).toEqual([]);
   });
 });
+
+describe("the Turkish notice", () => {
+  // The two texts state the same facts in two languages, so a provider added to one alone is a gap.
+  it("names every provider the privacy policy names", () => {
+    const policy = JSON.stringify(legal.privacy);
+    const notice = JSON.stringify(kvkk.sections);
+    for (const name of ["Render", "Vercel", "Cloudflare", "ZeptoMail", "Sentry", "PostHog"]) {
+      expect(policy, name).toContain(name);
+      expect(notice, name).toContain(name);
+    }
+  });
+});

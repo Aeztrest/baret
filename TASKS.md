@@ -68,6 +68,7 @@ What has to be true before customers are invited. Everything else in this file c
 - [ ] **L.8 Terms and privacy** (TP.13) — the lawyer's review of both texts and of the limits in ADR-0037; the owner's details as data controller. (owner, lawyer).
 - [~] **L.10 Attack data in production, and the terms accepted at sign-up** (owner, 2026-12-30; ADR-0037) — the check log on in production with limits; a KVKK notice and an acceptance before the first key.
   → 2026-12-30: the API side is built (acceptance per version, no key without it, daily erasing). Left: the page and the box **[F]**, then the release.
+  → 2026-12-30: the page and the box are live (#242) and production serves v0.2.1. The notice now also covers the optional analytics (#243 had changed `/privacy` alone). Left (owner): sign in, accept and make a key.
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
