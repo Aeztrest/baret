@@ -41,6 +41,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0030](0030-dashboard-on-app-subdomain.md) | The dashboard lives on app.usebaret.com | Accepted |
 | [0031](0031-integrations-and-chain-pages.md) | One integrations page, and a page for every chain | Accepted |
 | [0032](0032-owner-decides-approvals-on-the-dashboard.md) | The signed-in owner decides approvals on the dashboard | Accepted |
+| [0033](0033-subscription-and-threat-feed.md) | Income is the API subscription and the threat feed | Accepted |
 
 ## Template
 

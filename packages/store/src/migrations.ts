@@ -329,4 +329,18 @@ export const MIGRATIONS: readonly Migration[] = [
         ADD COLUMN last_at timestamptz;
     `,
   },
+  {
+    id: 19,
+    name: "paid_plans",
+    // The paid plans' monthly checks (D13; the sums are in docs/PRODUCT.md §4). Nobody is put
+    // on one until billing exists (TP.10); the owner can with `keys plan`. The threat feed is
+    // sold on its own, so no plan of checks opens it.
+    sql: `
+      INSERT INTO plans (name, monthly_checks, per_minute) VALUES
+        ('starter', 20000, 60),
+        ('builder', 60000, 120),
+        ('growth', 250000, 300),
+        ('scale', 1000000, 600);
+    `,
+  },
 ];
