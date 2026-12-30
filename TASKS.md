@@ -549,7 +549,7 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 
 - [ ] **T6.1 Audits** — EVM contracts, then Stellar, Casper; extension key handling review.
 - [ ] **T6.2 Production infrastructure** — paid Render plan, shared store (D6), monitoring and alerting, error tracking.
-  → in part 2026-12-30: the API reports its errors to Sentry (ADR-0033). PR #230 merged; a Sentry uptime monitor asks `baret-api-production`'s `/health` every minute and opens an issue after 3 failures. Open: (owner) `SENTRY_DSN` on Render, staging and production; the web app (asked of the frontend session). (owner) Cancel or keep the Sentry plan by November 2027: the credit ends 2027-12-16 and the plan then renews on the card.
+  → in part 2026-12-30: the API reports its errors to Sentry (ADR-0033). PR #230 merged; a Sentry uptime monitor asks `baret-api-production`'s `/health` every minute and opens an issue after 3 failures. Error tracking is on in production since 2026-12-30 (`SENTRY_DSN` set, "error tracking on" in the Render log); staging only logs, by the owner's choice. Open: the web app (asked of the frontend session). (owner) Cancel or keep the Sentry plan by November 2027: the credit ends 2027-12-16 and the plan then renews on the card.
 - [ ] **T6.3 Paid API** — billing on top of T2.10 metering (licence invoicing, developer plans checkout), x402 paywall on `/v1/analyze` (D7).
 - [ ] **T6.4 Mainnet deployments** — multisig owners, hardware deployer, registry, release `v1.0.0`.
 - [ ] **T6.5 Store listings** — Chrome Web Store, Firefox AMO.
