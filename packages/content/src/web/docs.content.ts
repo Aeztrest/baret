@@ -155,7 +155,7 @@ export const docs = {
     items: [
       {
         name: "Free plan",
-        body: "10,000 checks a month per key. The count resets on the first day of each month, UTC.",
+        body: "10,000 checks a month, shared by all your keys. The count resets on the first day of each month, UTC.",
       },
       {
         name: "Request id",

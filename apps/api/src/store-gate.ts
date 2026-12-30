@@ -28,6 +28,7 @@ type Inner = Pick<
   | "lookupsOf"
   | "logCheck"
   | "monthUsage"
+  | "quotaUsage"
   | "reputationOf"
   | "ledgerView"
   | "recordPayment"
@@ -126,6 +127,10 @@ export class StoreGate {
 
   lookupsOf(keyId: string, days: number): Promise<LookupRow[]> {
     return Promise.resolve().then(() => this.inner().lookupsOf(keyId, days));
+  }
+
+  quotaUsage(keyId: string): Promise<number> {
+    return Promise.resolve().then(() => this.inner().quotaUsage(keyId));
   }
 
   monthUsage(keyId: string): Promise<number> {

@@ -87,7 +87,7 @@ export interface ApiDeps {
     | "countLookup"
     | "lookupsOf"
     | "logCheck"
-    | "monthUsage"
+    | "quotaUsage"
     | "reputationOf"
     | "ledgerView"
     | "recordPayment"
@@ -176,8 +176,9 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     ],
   });
   // The plugin's check is a route hook, so it runs after the key hook below: a checked managed
-  // key is limited on its own budget (its plan's per_minute, TP.7a), everyone else per client
-  // IP. Keyed on the checked key's id, never on the raw header: made-up keys get 401 first.
+  // key is limited on its plan's per_minute (TP.7a), one budget for all keys of an account
+  // (TP.7b), everyone else per client IP. Keyed on the checked key, never on the raw header:
+  // made-up keys get 401 first.
   // The site's live check needs no key, so it has a small budget of its own per visitor.
   const keyBudget = (req: { caller: Caller | null }) =>
     req.caller?.kind === "managed" ? req.caller : null;
@@ -186,12 +187,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       req.siteDemo
         ? Math.min(SITE_DEMO_PER_MINUTE, config.rateLimitPerMinute)
         : (keyBudget(req)?.perMinute ?? config.rateLimitPerMinute),
-    // A plan with no per-minute limit (NULL) is not limited per key.
+    // A plan with no per-minute limit (NULL) is not limited.
     allowList: (req) => keyBudget(req)?.perMinute === null,
     timeWindow: "1 minute",
     keyGenerator: (req) => {
       const key = keyBudget(req);
-      if (key) return `key:${key.id}`;
+      if (key) return key.accountId ? `account:${key.accountId}` : `key:${key.id}`;
       const client = clientOf(req, config.proxyTrust);
       return req.siteDemo ? `site:${req.url}:${client}` : client;
     },
@@ -204,7 +205,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
           ? {
               code: "rate_limited",
               message,
-              details: { scope: "key", plan: key.plan, limit: ctx.max, retryAfter: ctx.after },
+              details: {
+                scope: key.accountId ? "account" : "key",
+                plan: key.plan,
+                limit: ctx.max,
+                retryAfter: ctx.after,
+              },
             }
           : { code: "rate_limited", message, details: { scope: "ip", limit: ctx.max } },
       };
@@ -578,7 +584,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     try {
       const [rows, used, lookups] = await Promise.all([
         deps.store.usageOf(caller.id, days),
-        deps.store.monthUsage(caller.id),
+        deps.store.quotaUsage(caller.id),
         deps.store.lookupsOf(caller.id, days),
       ]);
       return {
@@ -612,19 +618,19 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     if (attest && !deps.signer) {
       return sendError(reply, 503, "attestation_unavailable", "this deployment signs no verdicts");
     }
-    // Plan limit (TP.7): a managed key past its monthly quota gets no verdict. A quota that
+    // Plan limit (TP.7): a managed key past its plan's monthly quota gets no verdict. A quota that
     // cannot be read is not assumed free: 503 (fail-closed).
     const caller = req.caller;
     if (deps.store && caller?.kind === "managed" && caller.monthlyChecks !== null) {
       let used: number;
       try {
-        used = await deps.store.monthUsage(caller.id);
+        used = await deps.store.quotaUsage(caller.id);
       } catch (err) {
         if (!(err instanceof StoreNotReadyError)) req.log.error({ err }, "quota not read");
         return sendError(reply, 503, "store_unavailable", "the plan limit could not be checked");
       }
       if (used >= caller.monthlyChecks) {
-        return sendError(reply, 429, "monthly_limit", "this key's monthly checks are used up", {
+        return sendError(reply, 429, "monthly_limit", "the plan's monthly checks are used up", {
           plan: caller.plan,
           limit: caller.monthlyChecks,
           used,

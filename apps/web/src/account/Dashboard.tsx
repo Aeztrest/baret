@@ -172,7 +172,7 @@ const More = ({ view, children }: { view: View; children: ReactNode }) => (
 );
 
 export function Dashboard({
-  account: { account, keys, maxKeys, terms },
+  account: { account, keys, maxKeys, plan, terms },
   reload,
   onSignOut,
 }: {
@@ -351,7 +351,7 @@ export function Dashboard({
         ) : null}
       </div>
 
-      {view === "checks" ? <Checks keys={liveKeys} overview={o} /> : null}
+      {view === "checks" ? <Checks keys={liveKeys} plan={plan} overview={o} /> : null}
 
       <div hidden={view !== "settings"} className="stack">
         <Card id="profile-title" title={copy.settings.profile}>

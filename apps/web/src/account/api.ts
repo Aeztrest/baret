@@ -31,6 +31,14 @@ const accountAnswer = z.object({
   }),
   keys: z.array(key),
   maxKeys: z.number().int().positive(),
+  /** The plan all the account's keys share (TP.7b); an older API sends none. */
+  plan: z
+    .object({
+      name: z.string(),
+      monthlyChecks: z.number().int().positive().nullable(),
+      usedThisMonth: z.number().int().nonnegative(),
+    })
+    .optional(),
   /** The current terms and when this account accepted them; an older API sends none. */
   terms: z.object({ version: z.string(), acceptedAt: z.string().nullable() }).optional(),
 });

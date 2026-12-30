@@ -318,6 +318,12 @@ describe("an account's own keys", () => {
     const list = await app.inject({ url: "/v1/account", headers: { cookie: session } });
     expect(list.json().keys).toEqual([expect.objectContaining({ id, label: "my app" })]);
     expect(list.body).not.toContain(key);
+    expect(list.json().plan).toMatchObject({
+      name: "free",
+      monthlyChecks: 10_000,
+      perMinute: 60,
+      usedThisMonth: 0,
+    });
   });
 
   it("refuses changes that do not come from the site", async () => {

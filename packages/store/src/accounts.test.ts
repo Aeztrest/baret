@@ -97,3 +97,97 @@ describe("migration 6 (identities)", () => {
     }
   });
 });
+
+describe("one plan for an account's keys (TP.7b)", () => {
+  const now = new Date("2026-12-20T12:00:00Z");
+  const checks = (keyId: string, n: number) =>
+    store.sql.query(
+      "INSERT INTO usage_daily (key_id, chain, day, checks) VALUES ($1, 'near:testnet', '2026-12-10', $2)",
+      [keyId, n],
+    );
+
+  it("adds up every key of the account, revoked ones too, and no other key", async () => {
+    const a = await store.signIn("github", "1", "a");
+    const b = await store.signIn("github", "2", "b");
+    const one = (await store.createAccountKey(a.id, "one")).row;
+    const two = (await store.createAccountKey(a.id, "two")).row;
+    const other = (await store.createAccountKey(b.id, "other")).row;
+    const pilot = (await store.createApiKey("pilot")).row;
+    const pilot2 = (await store.createApiKey("pilot 2")).row;
+    await checks(one.id, 5);
+    await checks(two.id, 7);
+    await checks(other.id, 100);
+    await checks(pilot.id, 30);
+    await store.revokeAccountKey(a.id, two.id);
+    expect(await store.quotaUsage(one.id, now)).toBe(12);
+    expect(await store.monthUsage(one.id, now)).toBe(5);
+    expect(await store.quotaUsage(pilot.id, now)).toBe(30);
+    // Keys without an account never share: no account is not a common one.
+    expect(await store.quotaUsage(pilot2.id, now)).toBe(0);
+    expect(await store.accountPlan(a.id, now)).toMatchObject({
+      name: "free",
+      monthly_checks: 10_000,
+      used: 12,
+    });
+  });
+
+  it("moves all keys of an account, later ones too, and leaves other keys", async () => {
+    const a = await store.signIn("github", "1", "a");
+    const one = await store.createAccountKey(a.id, "one");
+    const two = await store.createAccountKey(a.id, "two");
+    const pilot = await store.createApiKey("pilot");
+    expect(await store.setKeyPlan(one.row.prefix, "builder")).toMatchObject([{ plan: "builder" }]);
+    expect(await store.findApiKey(two.key)).toMatchObject({ plan: "builder", accountId: a.id });
+    expect((await store.createAccountKey(a.id, "three")).row.plan).toBe("builder");
+    expect((await store.listAccountKeys(a.id)).map((k) => k.plan)).toEqual(
+      Array(3).fill("builder"),
+    );
+    expect(await store.findApiKey(pilot.key)).toMatchObject({ plan: "free", accountId: null });
+  });
+});
+
+describe("migration 21 (account_plans)", () => {
+  it("gives an account the largest plan of its live keys", async () => {
+    const { migrate } = await import("./migrate.js");
+    const { MIGRATIONS } = await import("./migrations.js");
+    const sql = await pgliteSql();
+    try {
+      await migrate(sql, MIGRATIONS.slice(0, 20));
+      const plans: Record<string, [string, boolean][]> = {
+        none: [],
+        free: [["free", true]],
+        paid: [
+          ["starter", true],
+          ["growth", true],
+          ["unlimited", false],
+        ],
+        owner: [
+          ["scale", true],
+          ["unlimited", true],
+        ],
+      };
+      for (const [name, keys] of Object.entries(plans)) {
+        const { rows } = await sql.query("INSERT INTO accounts (name) VALUES ($1) RETURNING id", [
+          name,
+        ]);
+        for (const [i, [plan, live]] of keys.entries()) {
+          await sql.query(
+            `INSERT INTO api_keys (key_hash, prefix, label, plan, account_id, revoked_at)
+             VALUES ($1, 'bk_x', 'x', $2, $3, $4)`,
+            [`${name}${i}`, plan, (rows[0] as { id: string }).id, live ? null : "2026-12-01"],
+          );
+        }
+      }
+      await migrate(sql, MIGRATIONS);
+      const { rows } = await sql.query("SELECT name, plan FROM accounts ORDER BY name");
+      expect(rows).toEqual([
+        { name: "free", plan: "free" },
+        { name: "none", plan: "free" },
+        { name: "owner", plan: "unlimited" },
+        { name: "paid", plan: "growth" },
+      ]);
+    } finally {
+      await sql.close();
+    }
+  });
+});

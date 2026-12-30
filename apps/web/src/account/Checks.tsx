@@ -2,15 +2,13 @@ import { account } from "@baret/content";
 import { fill } from "@baret/web-ui/lib/util";
 import { type JSX, useEffect, useState } from "react";
 import { chainName } from "./amount.js";
-import { type AccountKey, type KeyUsage, keyUsage, type Overview } from "./api.js";
+import { type Account, type AccountKey, type KeyUsage, keyUsage, type Overview } from "./api.js";
 import { type Bar, Bars } from "./Bars.js";
 import { Card, Empty } from "./Card.js";
 
 /** How often the agents asked Baret, and how that stands against the plan. Counts, never checks. */
 const copy = account.usage;
 const DAYS = 30;
-/** The Free plan's monthly limit for a key (packages/store PLANS); other plans show no share. */
-export const FREE_LIMIT = 10_000;
 const DAY_MS = 86_400_000;
 const number = new Intl.NumberFormat("en-US");
 
@@ -29,9 +27,12 @@ export function daily(usage: KeyUsage["usage"], now: number): Bar[] {
 
 export function Checks({
   keys,
+  plan,
   overview,
 }: {
   keys: readonly AccountKey[];
+  /** All agents draw on one plan; left out by an older API. */
+  plan?: Account["plan"];
   overview: Overview | null;
 }): JSX.Element {
   const [usage, setUsage] = useState<KeyUsage[] | "failed" | null>(null);
@@ -75,6 +76,25 @@ export function Checks({
           whole
         />
       </Card>
+      {plan?.monthlyChecks ? (
+        <Card id="checks-plan" title={copy.plan} note={copy.shared}>
+          <span className="limit">
+            <span>
+              {fill(copy.of, {
+                used: number.format(plan.usedThisMonth),
+                limit: number.format(plan.monthlyChecks),
+              })}
+            </span>
+            <span className="meter" aria-hidden="true">
+              <span
+                style={{
+                  width: `${Math.min(100, (plan.usedThisMonth / plan.monthlyChecks) * 100)}%`,
+                }}
+              />
+            </span>
+          </span>
+        </Card>
+      ) : null}
       <Card id="checks-agents" title={copy.month} note={fill(copy.resets, { date: resets })} flush>
         <table className="data">
           <thead>
@@ -96,23 +116,7 @@ export function Checks({
               return (
                 <tr key={k.id}>
                   <th scope="row">{k.label}</th>
-                  <td data-label={copy.columns.used}>
-                    {k.plan === "free" ? (
-                      <span className="limit">
-                        <span>
-                          {fill(copy.of, {
-                            used: number.format(used),
-                            limit: number.format(FREE_LIMIT),
-                          })}
-                        </span>
-                        <span className="meter" aria-hidden="true">
-                          <span style={{ width: `${Math.min(100, (used / FREE_LIMIT) * 100)}%` }} />
-                        </span>
-                      </span>
-                    ) : (
-                      number.format(used)
-                    )}
-                  </td>
+                  <td data-label={copy.columns.used}>{number.format(used)}</td>
                   <td data-label={copy.columns.cautions} className="num">
                     {agent?.cautions30d == null ? copy.uncounted : number.format(agent.cautions30d)}
                   </td>

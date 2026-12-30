@@ -22,23 +22,29 @@ export type ApiKeyRow = z.infer<typeof apiKeyRow>;
 /** The caller a key belongs to, as the API sees it. */
 export interface ApiKeyOwner {
   id: string;
+  /** The account whose keys share the plan's limits (TP.7b); null: a key of its own. */
+  accountId: string | null;
   prefix: string;
   label: string;
   plan: string;
   /** Verdicts allowed per UTC calendar month; null: no limit. */
   monthlyChecks: number | null;
-  /** Requests allowed per minute for this key (TP.7a); null: no per-key limit. */
+  /** Requests allowed per minute (TP.7a), for all keys of the account; null: no limit. */
   perMinute: number | null;
   /** Whether the key may read the threat feed (TP.12). */
   threatFeed: boolean;
 }
 
 const ownerRow = apiKeyRow.extend({
+  account_id: z.string().uuid().nullable(),
   monthly_checks: z.number().int().positive().nullable(),
   per_minute: z.number().int().positive().nullable(),
   threat_feed: z.boolean(),
 });
-export const COLUMNS = "id, prefix, label, plan, created_at, revoked_at";
+/** The plan in force: the account's, or the key's own when it has no account (TP.7b). */
+export const COLUMNS = `id, prefix, label,
+  coalesce((SELECT a.plan FROM accounts a WHERE a.id = api_keys.account_id), api_keys.plan) AS plan,
+  created_at, revoked_at`;
 
 /** Plans are data: a name the plans table does not hold is refused with the ones it does. */
 async function assertPlan(q: Queryable, plan: string): Promise<void> {
@@ -80,9 +86,11 @@ export async function createApiKey(
 export async function findApiKey(q: Queryable, key: string): Promise<ApiKeyOwner | null> {
   if (!isManagedKey(key)) return null;
   const { rows } = await q.query(
-    `SELECT k.id, k.prefix, k.label, k.plan, k.created_at, k.revoked_at, p.monthly_checks, p.per_minute,
-            p.threat_feed
-     FROM api_keys k JOIN plans p ON p.name = k.plan
+    `SELECT k.id, k.account_id, k.prefix, k.label, p.name AS plan, k.created_at, k.revoked_at,
+            p.monthly_checks, p.per_minute, p.threat_feed
+     FROM api_keys k
+     LEFT JOIN accounts a ON a.id = k.account_id
+     JOIN plans p ON p.name = coalesce(a.plan, k.plan)
      WHERE k.key_hash = $1 AND k.revoked_at IS NULL`,
     [hashKey(key)],
   );
@@ -90,6 +98,7 @@ export async function findApiKey(q: Queryable, key: string): Promise<ApiKeyOwner
   return row
     ? {
         id: row.id,
+        accountId: row.account_id,
         prefix: row.prefix,
         label: row.label,
         plan: row.plan,
@@ -127,7 +136,10 @@ export async function revokeApiKey(q: Queryable, idOrPrefix: string): Promise<Ap
   return z.array(apiKeyRow).parse(rows);
 }
 
-/** Moves one live key (by id, or by a prefix that names exactly one) to another plan. */
+/**
+ * Moves one live key (by id, or by a prefix that names exactly one) to another plan. The plan
+ * of a key that belongs to an account is the account's, so all its keys move with it (TP.7b).
+ */
 export async function setKeyPlan(
   q: Queryable,
   idOrPrefix: string,
@@ -143,9 +155,14 @@ export async function setKeyPlan(
   if (live.length > 1) {
     throw new Error(`${live.length} live keys start with ${idOrPrefix}: name one by its id`);
   }
-  const { rows } = await q.query(
-    `UPDATE api_keys SET plan = $2 WHERE ${where} AND revoked_at IS NULL RETURNING ${COLUMNS}`,
-    [idOrPrefix, plan],
+  const id = z.array(z.object({ id: z.string().uuid() })).parse(live)[0]?.id;
+  if (!id) return [];
+  const { rows: moved } = await q.query(
+    `UPDATE accounts SET plan = $2
+     WHERE id = (SELECT account_id FROM api_keys WHERE id = $1) RETURNING id`,
+    [id, plan],
   );
+  if (moved.length === 0) await q.query("UPDATE api_keys SET plan = $2 WHERE id = $1", [id, plan]);
+  const { rows } = await q.query(`SELECT ${COLUMNS} FROM api_keys WHERE id = $1`, [id]);
   return z.array(apiKeyRow).parse(rows);
 }
