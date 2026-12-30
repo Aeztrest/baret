@@ -1,0 +1,30 @@
+# 0039 — How plans are sold through Paddle
+
+Status: Accepted (built by the owner's order to set Paddle up, 2026-12-30)
+Date: 2026-12-30
+Deciders: Ezgin (owner)
+
+## Context
+
+ADR-0036 chose Paddle as the seller of the monthly plans. What was open is who decides that an account is on a plan, what Baret keeps about a customer who pays, and how Paddle's checkout gets onto a dashboard that loads no script from another server.
+
+## Decision
+
+1. **Only Paddle's signed webhook changes a plan.** The page can say that a payment finished; it cannot open anything. Events are applied by the time they happened, so repeats and late ones do no harm.
+2. **The API makes the checkout's transaction** for the signed-in account. The page gets its id and opens Paddle's overlay on the dashboard.
+3. **Baret keeps ids, not people:** the subscription's and the customer's id at Paddle, the plan, the status and two dates. The card, the name, the address and the invoices stay at Paddle, and its portal shows them.
+4. **A change of plan is settled at once**, for the rest of the month, after the owner has seen the amount. A declined card changes nothing. A failed renewal keeps the plan while Paddle retries.
+5. **Paddle's script is loaded from Paddle**, because it handles card details and may not be bundled; only on the dashboard and only when an owner goes to pay.
+6. **The sandbox and the live account never mix.** Production refuses a sandbox key, since anyone can pay there with a published test card; every other environment refuses a live one.
+
+## Consequences
+
+- If the webhook does not arrive, a customer has paid and is still on Free until Paddle's next try. The page says so and asks not to pay twice; an event that could not be applied is an error in Sentry.
+- Price ids and the public token are in the code (`apps/api/src/paddle-catalog.ts`), one set per Paddle account. A new price is a release.
+- Plans can be sold in production only after Paddle approves the live account, its catalogue is filled in, and the public pages stop saying "not on sale yet" and name Paddle.
+
+## Alternatives considered
+
+- **Let the page report the payment.** Faster on screen, and anyone could give themselves a plan.
+- **Paddle's hosted checkout page.** No foreign script, but the customer leaves the dashboard; it stays an option if the script is blocked often.
+- **Our own screens for the card, invoices and cancelling.** More to build and to keep correct than a link to the portal.

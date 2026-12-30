@@ -105,8 +105,43 @@ export const account = {
     profile: "Profile",
     name: "Signed in as",
     since: "Member since",
-    plan: "Plan",
-    free: "Free: 10,000 checks a month for each agent",
+  },
+
+  /** The plan and paying for it (TP.10). The plans' names, limits and prices are pricing's. */
+  billing: {
+    title: "Plan",
+    sandbox: "Test mode. No real card is charged.",
+    current: "You are on {plan}: {count} checks a month for all your agents together.",
+    unlimited: "You are on {plan}: no monthly limit.",
+    renews: "It renews on {date}.",
+    pastDue:
+      "The last renewal was not paid. Your plan still works while the card is tried again. Update the card under Payment and invoices.",
+    ends: "You cancelled. Your plan works until {date}, then the account goes back to Free.",
+    keep: "Keep my plan",
+    terms: "Accept the terms on the Connect agent page first. Then you can buy a plan here.",
+    columns: { plan: "Plan", limits: "Limits", price: "Price", action: "Choose" },
+    yours: "Your plan",
+    buy: "Get {plan}",
+    change: "Change to {plan}",
+    portal: "Payment and invoices",
+    confirmTitle: "Confirm the change",
+    charge: "You pay {amount} now for the rest of this month.",
+    credit: "You get {amount} as credit for your next payments.",
+    nothing: "You pay nothing now.",
+    later: "After that, {plan} is {price} a month, plus tax where it applies.",
+    confirm: "Change my plan",
+    cancel: "Go back",
+    waiting: "Done. Your new plan shows here in a moment.",
+    slow: "The payment provider has not confirmed yet. Your plan changes when it does. You do not have to pay again.",
+    failures: {
+      declined: "The card was declined. Your plan did not change.",
+      changed: "Your plan changed since this page was opened. Reload the page.",
+      blocked:
+        "The payment window did not open. Turn off your ad blocker for this page and try again.",
+      failed: "That did not work. Try again in a minute.",
+    },
+    seller:
+      "Paddle sells the plan and takes the payment. Baret never sees your card. You can cancel at any time.",
   },
 
   create: {

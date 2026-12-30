@@ -150,6 +150,30 @@ const envSchema = z.object({
     .transform((v) => (v && v.trim() !== "" ? v.trim() : null)),
   /** Model calls a UTC day; the default stays inside the free allowance of ADR-0034. */
   BARET_LLM_DAILY_LIMIT: int(200),
+  /**
+   * Paid plans (TP.10): the Paddle API key and the webhook destination's secret, both or
+   * neither. A key says itself whether it is a sandbox or a live one.
+   */
+  PADDLE_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
+    .pipe(
+      z
+        .string()
+        .regex(/^pdl_(live|sdbx)_apikey_/, "must be a Paddle API key (pdl_…_apikey_…)")
+        .nullable(),
+    ),
+  PADDLE_WEBHOOK_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() !== "" ? v.trim() : null))
+    .pipe(
+      z
+        .string()
+        .regex(/^pdl_ntfset_/, "must be the destination's secret key (pdl_ntfset_…)")
+        .nullable(),
+    ),
   /** The store (ADR-0016): a postgres:// URL. Empty: no store, the API keeps no state. */
   DATABASE_URL: z
     .string()
@@ -201,8 +225,16 @@ export interface ApiConfig {
   sentryDsn: string | null;
   /** E-mail to owners (TB.24g-2); null: none configured. */
   mail: { token: string; url: string; from: string } | null;
+  /** Paddle (TP.10); null: no plan can be bought on this deployment. */
+  paddle: PaddleConfig | null;
   /** The model behind /v1/explain (ADR-0034); null: none. */
   llm: LlmConfig | null;
+}
+
+export interface PaddleConfig {
+  apiKey: string;
+  webhookSecret: string;
+  environment: "sandbox" | "live";
 }
 
 export interface OAuthClient {
@@ -226,6 +258,20 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     throw new Error(
       "NEAR_MARKET_TOKEN and NEAR_MARKET_WEBHOOK_SECRET are set together or not at all",
     );
+  }
+  if ((e.PADDLE_API_KEY === null) !== (e.PADDLE_WEBHOOK_SECRET === null)) {
+    throw new Error("PADDLE_API_KEY and PADDLE_WEBHOOK_SECRET are set together or not at all");
+  }
+  const paddleEnv = e.PADDLE_API_KEY?.startsWith("pdl_live_") ? "live" : "sandbox";
+  // In the sandbox anyone pays with a published test card, so there it must open nothing real;
+  // and a test deployment must never charge a real one.
+  if (e.PADDLE_API_KEY && (paddleEnv === "live") !== (e.BARET_ENV === "production")) {
+    throw new Error(
+      "PADDLE_API_KEY: production takes a live key, every other environment a sandbox key",
+    );
+  }
+  if (e.PADDLE_API_KEY && !e.DATABASE_URL) {
+    throw new Error("PADDLE_API_KEY needs DATABASE_URL (subscriptions are kept in the store)");
   }
   const llm = [e.LLM_BASE_URL, e.LLM_API_KEY, e.LLM_MODEL];
   if (llm.some((v) => v !== null) && llm.some((v) => v === null)) {
@@ -293,6 +339,14 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     mail: e.BARET_ZEPTOMAIL_TOKEN
       ? { token: e.BARET_ZEPTOMAIL_TOKEN, url: e.BARET_ZEPTOMAIL_URL, from: e.BARET_MAIL_FROM }
       : null,
+    paddle:
+      e.PADDLE_API_KEY && e.PADDLE_WEBHOOK_SECRET
+        ? {
+            apiKey: e.PADDLE_API_KEY,
+            webhookSecret: e.PADDLE_WEBHOOK_SECRET,
+            environment: paddleEnv,
+          }
+        : null,
     llm:
       e.LLM_BASE_URL && e.LLM_API_KEY && e.LLM_MODEL
         ? {

@@ -375,4 +375,24 @@ export const MIGRATIONS: readonly Migration[] = [
       WHERE best.account_id = a.id;
     `,
   },
+  {
+    id: 22,
+    name: "subscriptions",
+    // What an account pays for (TP.10), as the payment provider last told it. No name, card or
+    // address: the provider keeps those. The account's plan is set from these rows.
+    sql: `
+      CREATE TABLE subscriptions (
+        id text PRIMARY KEY,
+        account_id uuid NOT NULL REFERENCES accounts (id),
+        customer_id text NOT NULL,
+        plan text NOT NULL REFERENCES plans (name),
+        status text NOT NULL
+          CHECK (status IN ('trialing', 'active', 'past_due', 'paused', 'canceled')),
+        renews_at timestamptz,
+        ends_at timestamptz,
+        occurred_at timestamptz NOT NULL
+      );
+      CREATE INDEX subscriptions_account ON subscriptions (account_id);
+    `,
+  },
 ];

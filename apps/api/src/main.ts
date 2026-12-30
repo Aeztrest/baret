@@ -37,6 +37,7 @@ import { buildApp } from "./app.js";
 import type { ApprovalStore } from "./approvals.js";
 import { verdictSigner } from "./attest.js";
 import type { AccountStore } from "./auth.js";
+import type { BillingStore } from "./billing.js";
 import type { CapAlertDeps } from "./cap-alert.js";
 import { type ChainEndpoints, loadConfig } from "./config.js";
 import { sentryTracker } from "./error-tracking.js";
@@ -44,6 +45,8 @@ import { Explainer } from "./explain.js";
 import { GithubProvider, GoogleProvider } from "./oauth.js";
 import { offerChecker } from "./offer-check.js";
 import { capAlertNotifier, emailNotifier, zeptoMailer } from "./owner-mail.js";
+import { PaddleClient } from "./paddle.js";
+import { PADDLE_CATALOG } from "./paddle-catalog.js";
 import { keepCheckLogShort } from "./prune.js";
 import { FEED_SOURCES, type FeedStore, ReportedFeed } from "./reported-feed.js";
 import { StoreGate } from "./store-gate.js";
@@ -81,6 +84,11 @@ const gate = store ? new StoreGate(store) : null;
 const mailer = config.mail
   ? zeptoMailer({ token: config.mail.token, url: config.mail.url, from: config.mail.from })
   : null;
+// Paid plans (TP.10): the catalogue of the same Paddle account as the key.
+const catalog = config.paddle ? PADDLE_CATALOG[config.paddle.environment] : null;
+if (config.paddle && !catalog) {
+  throw new Error(`no ${config.paddle.environment} Paddle catalogue in paddle-catalog.ts`);
+}
 type OwnerEmailStore = Pick<Store, "keyOwnerEmail">;
 
 // Public lists fetched into the store (TB.19, ADR-0025); config ensures a store exists.
@@ -243,7 +251,19 @@ const app = await buildApp({
     publicUrl: config.signIn.publicUrl,
     secureCookies: config.env !== "local",
     mailer,
+    billing:
+      config.paddle && catalog
+        ? {
+            paddle: new PaddleClient(config.paddle, config.requestTimeoutMs),
+            environment: config.paddle.environment,
+            catalog,
+          }
+        : null,
   },
+  billing:
+    config.paddle && catalog && gate
+      ? { secret: config.paddle.webhookSecret, catalog, store: gate.guarded<BillingStore>() }
+      : null,
   // The data product (TP.12). Calls from Baret's own sites are demos, not threat intelligence.
   threats: {
     store: gate ? gate.guarded<ThreatStore>() : null,

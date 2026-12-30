@@ -16,6 +16,7 @@ import { Console, to, VIEWS, type View } from "./Console.js";
 import { NearestLimits } from "./Limits.js";
 import { byDay, hasUnknownAsset, pretty, totals } from "./money.js";
 import { amountText, Payments, siteOf } from "./Payments.js";
+import { PlanCard } from "./PlanCard.js";
 import { coinName, SpendingChart, useSpending } from "./Spending.js";
 import { useLive } from "./useLive.js";
 
@@ -172,7 +173,7 @@ const More = ({ view, children }: { view: View; children: ReactNode }) => (
 );
 
 export function Dashboard({
-  account: { account, keys, maxKeys, plan, terms },
+  account: { account, keys, maxKeys, plan, billing, terms },
   reload,
   onSignOut,
 }: {
@@ -360,10 +361,14 @@ export function Dashboard({
             <dd>{account.name}</dd>
             <dt>{copy.settings.since}</dt>
             <dd>{account.createdAt.slice(0, 10)}</dd>
-            <dt>{copy.settings.plan}</dt>
-            <dd>{copy.settings.free}</dd>
           </dl>
         </Card>
+        <PlanCard
+          plan={plan}
+          billing={billing}
+          acceptedTerms={!terms || terms.acceptedAt !== null}
+          reload={reload}
+        />
         <ApprovalEmail current={account.approvalEmail} reload={reload} />
       </div>
 

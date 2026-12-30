@@ -69,6 +69,12 @@ import {
 } from "./review.js";
 import { PgSql, type Sql } from "./sql.js";
 import {
+  accountSubscription,
+  applySubscription,
+  type SubscriptionEvent,
+  type SubscriptionRow,
+} from "./subscriptions.js";
+import {
   type ThreatPage,
   type ThreatQuery,
   type ThreatScope,
@@ -152,6 +158,14 @@ export class Store {
 
   accountPlan(accountId: string, now: Date = new Date()): Promise<PlanRow & { used: number }> {
     return accountPlan(this.sql, accountId, now);
+  }
+
+  applySubscription(e: SubscriptionEvent): Promise<"applied" | "stale" | "unknown_account"> {
+    return applySubscription(this.sql, e);
+  }
+
+  accountSubscription(accountId: string): Promise<SubscriptionRow | null> {
+    return accountSubscription(this.sql, accountId);
   }
 
   /** Verdicts counted for a key this UTC calendar month. */
