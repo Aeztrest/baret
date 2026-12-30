@@ -89,6 +89,7 @@ export function headFor({
     '<meta property="og:image:height" content="630">',
     `<meta property="og:image:alt" content="${esc(card ? card.alt : home.meta.imageAlt)}">`,
     '<meta name="twitter:card" content="summary_large_image">',
+    `<meta name="twitter:site" content="${common.brand.x.handle}">`,
     !noindex && structuredData({ key, path, title, description, site }),
     ...preload,
   ].filter(Boolean);

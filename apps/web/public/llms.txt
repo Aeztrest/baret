@@ -52,3 +52,4 @@ The guides as one text file: https://usebaret.com/llms-full.txt
 
 - [Code, MIT licence](https://github.com/Aeztrest/baret)
 - [Benchmark cases](https://github.com/Aeztrest/baret/tree/main/apps/api/benchmark)
+- [X](https://x.com/BuildOnBaret): news

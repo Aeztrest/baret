@@ -206,7 +206,7 @@ export function structuredData({ key, path, title, description, site }) {
         "Transaction simulation",
       ],
       logo: { "@type": "ImageObject", url: `${site}/icon-512.png`, width: 512, height: 512 },
-      sameAs: [REPO],
+      sameAs: [REPO, common.brand.x.url],
     },
     {
       "@type": "WebSite",

@@ -16,6 +16,8 @@ export const common = {
     name: "Baret",
     wordmark: "BARET",
     tagline,
+    /** The X account: footer, share cards and structured data. */
+    x: { handle: "@BuildOnBaret", url: "https://x.com/BuildOnBaret" },
     oneLine: "The firewall for your signature, on every chain you use.",
     description:
       "Baret reads every transaction before you sign it. It simulates what the transaction will do, checks it against your rules and gives you a verdict with the reasons: Safe, Caution or Blocked.",
@@ -351,6 +353,7 @@ export const common = {
         title: "Company",
         links: [
           { label: "About", href: "/about" },
+          { label: "X", href: "https://x.com/BuildOnBaret" },
           { label: "Brand", href: "/brand" },
           { label: "Privacy", href: "/privacy" },
           { label: "Terms", href: "/terms" },
