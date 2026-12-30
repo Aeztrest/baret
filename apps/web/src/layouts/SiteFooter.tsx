@@ -61,6 +61,13 @@ const LINK =
 
 /** Footer hrefs come from the copy, so some of them leave the site. */
 function FooterLink({ href, label }: { href: string; label: string }): JSX.Element {
+  if (href.startsWith("mailto:")) {
+    return (
+      <a href={href} className={LINK}>
+        {label}
+      </a>
+    );
+  }
   if (isExternal(href)) {
     return (
       <NewTabLink href={href} className={LINK}>

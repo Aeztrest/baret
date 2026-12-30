@@ -47,6 +47,7 @@ export const LAST_CHANGED = {
   x402: x402.updated,
   privacy: legalDay(legal.privacy),
   terms: legalDay(legal.terms),
+  refunds: legalDay(legal.refunds),
 };
 
 const faq = (id, items) => ({

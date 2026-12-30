@@ -80,6 +80,10 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
     import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
       description: legal.terms.meta.description,
     })),
+  refunds: () =>
+    import("../../../packages/content/src/web/legal.content.js").then(({ legal }) => ({
+      description: legal.refunds.meta.description,
+    })),
 };
 
 /**

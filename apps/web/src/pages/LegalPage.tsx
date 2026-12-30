@@ -4,7 +4,7 @@ import type { JSX } from "react";
 import { Link } from "react-router";
 import { PageHero } from "../shared/PageHero.js";
 
-/** /privacy and /terms: one plain reading column, every word from legal.content.ts. */
+/** /privacy, /terms and /refunds: one plain reading column, every word from legal.content.ts. */
 export function Legal({
   id,
   page,
