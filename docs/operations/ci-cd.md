@@ -41,7 +41,7 @@ GitHub Actions is the gate: nothing reaches staging or production unless CI is g
 Settings it needs once (owner):
 
 - GitHub environment `production`: the owner as required reviewer, variable `BARET_PRODUCTION_API`, secret `BARET_SMOKE_API_KEY` (one of production's `BARET_API_KEYS`).
-- npm: this repository and `release.yml` with environment `production` as trusted publisher of both packages (no token is stored; provenance is automatic). `@baret/core` is not on npm yet; npm's page adds a publisher in a package's settings and does not say whether that works before a first version exists, so its first version may have to be published by hand.
+- npm: this repository and `release.yml` with environment `production` as trusted publisher of both packages (no token is stored; provenance is automatic). Not verified: no release has published through it yet. Both 0.2.0 were published by hand on 2026-12-30, because a publisher is added in a package's settings and `@baret/core` had no version; they carry no provenance. By hand: `pnpm pack` each package, then `npm publish <file>.tgz --access public`, core first; npm asks for the second factor and can take a few minutes to serve a new package.
 
 ## 4. Rules
 
