@@ -32,6 +32,7 @@ Decided on 2026-12-30: ADR-0035 accepted; D7 withdrawn (no pay per check over x4
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
+| D20 | x402 out of the EVM vault, within its caps on chain (ADR-0039) | accept; change; reject | accept |
 
 ## Launch (owner, 2026-12-29)
 
@@ -557,6 +558,10 @@ Goal: `POST /v1/analyze` on `eip155:10143` returns the same decisions as Metropo
 - [ ] **T5.1 Arc** — confirm chain ids; trace-capable RPC provider; USDC-as-gas in fee and loss maths; deploy PaymentGuard.
 - [ ] **T5.2 Base Sepolia / Base** — registry, RPC, deploy PaymentGuard.
 - [ ] **T5.3 ADR: non-custodial EVM spend limit** — session keys / ERC-7579 module vs. the current vault.
+- [ ] **T5.4 Arbitrum Sepolia** — registry entry (`eip155:421614`), contracts checked on chain, an RPC endpoint with trace. Done when: staging answers a check on it, docs updated.
+- [ ] **T5.5 `X402Vault` contract** — ADR-0039 points 1 to 7, with its factory; unit, fuzz and invariant tests, and a fork test with the real USDC. Done when: tests in CI, gas measured. Depends: D20.
+- [ ] **T5.6 Baret reads and the agent kit pays from the vault** — ADR-0039 point 8: the adapter reads `authorize` as an x402 payment; `payX402` can pay from a vault. Done when: benchmark cases for a normal payment, a wrong payee and an unknown vault. Depends: T5.5.
+- [ ] **T5.7 `X402Vault` on a testnet** — deploy with the owner's yes, addresses in `packages/chains/deployments`; an x402 payment settles from the vault, and one above the cap is refused with Baret skipped. Depends: T5.4 to T5.6.
 
 ## Phase 6 — Mainnet and revenue
 
