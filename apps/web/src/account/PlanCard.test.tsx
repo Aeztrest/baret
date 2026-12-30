@@ -99,7 +99,7 @@ describe("the plan card", () => {
     answers.change = { status: 402, body: {} };
     render(card({ plan: planRow("builder", 60_000), billing: billing(active) }));
     fireEvent.click(button("Change to Growth"));
-    expect(await screen.findByText(/You pay \$149\.50 now/)).toBeTruthy();
+    expect(await screen.findByText(/You pay \$149\.50 now, tax included/)).toBeTruthy();
     expect(calls).toEqual(['preview {"plan":"growth"}']);
     fireEvent.click(button(copy.confirm));
     expect((await screen.findByRole("alert")).textContent).toBe(copy.failures.declined);

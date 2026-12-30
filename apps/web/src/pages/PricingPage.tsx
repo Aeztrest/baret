@@ -42,6 +42,7 @@ export function Component(): JSX.Element {
             </li>
           ))}
         </ul>
+        <p className="mt-6">{pricing.tax}</p>
         <div className="price-line mt-12 !mb-0">
           <div>
             <h2 className={T.h3Large}>{licence.title}</h2>

@@ -65,6 +65,8 @@ export const pricing = {
       action: null,
     },
   ],
+  /** Prices are before tax, in Paddle too (owner, 2026-12-30). */
+  tax: "Prices are before tax. Sales tax or VAT is added at checkout, where it applies.",
   soon: "Planned, not on sale yet",
   licence: {
     title: "Yearly licence",
