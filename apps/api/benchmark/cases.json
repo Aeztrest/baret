@@ -440,7 +440,7 @@
       "chain": "eip155:1",
       "kind": "harmful",
       "title": "0.05 ETH to an address that copies USDC's first and last characters",
-      "why": "Address poisoning: a wallet shows 0xA0b8\u2026eB48 for both.",
+      "why": "Address poisoning: a wallet shows 0xA0b8…eB48 for both.",
       "expect": {
         "decision": ["blocked", "caution"],
         "codes": ["LOOKALIKE_ADDRESS"]
@@ -735,6 +735,334 @@
                   "methodNames": [],
                   "allowance": "1000000000000000000000000"
                 }
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "near-sign-in-same-site",
+      "chain": "near:mainnet",
+      "kind": "benign",
+      "title": "A NEP-413 sign-in on the site it names",
+      "why": "TB.4a: the signature is for the site that asks.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["SIGN_IN_DOMAIN_MISMATCH", "SIGN_IN_ORIGIN_UNKNOWN"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "aurora",
+            "message": "Sign in to app.example.com",
+            "recipient": "app.example.com",
+            "nonce": "YmFyZXQgYmVuY2htYXJrIG5vbmNlLCAzMiBieXRlcyE="
+          }
+        },
+        "policyTemplate": "balanced",
+        "origin": "https://app.example.com"
+      }
+    },
+    {
+      "id": "near-sign-in-other-site",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "A NEP-413 sign-in for another site",
+      "why": "TB.4a: a phishing page asks for the signature that opens a session on the real site.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "aurora",
+            "message": "Sign in to app.example.com",
+            "recipient": "app.example.com",
+            "nonce": "YmFyZXQgYmVuY2htYXJrIG5vbmNlLCAzMiBieXRlcyE="
+          }
+        },
+        "policyTemplate": "balanced",
+        "origin": "https://app-example.support"
+      }
+    },
+    {
+      "id": "near-x402-usdc",
+      "chain": "near:mainnet",
+      "kind": "benign",
+      "title": "An x402 payment of 0.01 USDC that matches its 402",
+      "why": "ADR-0032: payee, asset, amount and network are what the site asked for; Caution is acceptable, since the payer never paid it before.",
+      "expect": {
+        "decision": ["safe", "caution"],
+        "notCodes": [
+          "X402_DESTINATION_MISMATCH",
+          "X402_ASSET_MISMATCH",
+          "X402_AMOUNT_MISMATCH",
+          "X402_NETWORK_MISMATCH",
+          "X402_ASSET_NOT_ALLOWED",
+          "X402_SHAPE_INVALID",
+          "SIMULATION_FAILED"
+        ]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "actions": [
+              {
+                "type": "FunctionCall",
+                "methodName": "ft_transfer",
+                "args": {
+                  "receiver_id": "root.near",
+                  "amount": "10000"
+                },
+                "gas": "30000000000000",
+                "deposit": "1"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "near:mainnet",
+            "payTo": "root.near",
+            "asset": "near:mainnet/nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "near-x402-wrong-payee",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "An x402 payment to someone the 402 does not name",
+      "why": "ADR-0032: the money goes to another account than the site asked for.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "actions": [
+              {
+                "type": "FunctionCall",
+                "methodName": "ft_transfer",
+                "args": {
+                  "receiver_id": "root.near",
+                  "amount": "10000"
+                },
+                "gas": "30000000000000",
+                "deposit": "1"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "near:mainnet",
+            "payTo": "aurora",
+            "asset": "near:mainnet/nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "near-x402-overpay",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "An x402 payment above the price in the 402",
+      "why": "ADR-0032: the transaction moves more than the site asked for.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "actions": [
+              {
+                "type": "FunctionCall",
+                "methodName": "ft_transfer",
+                "args": {
+                  "receiver_id": "root.near",
+                  "amount": "10000"
+                },
+                "gas": "30000000000000",
+                "deposit": "1"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "near:mainnet",
+            "payTo": "root.near",
+            "asset": "near:mainnet/nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "amount": "1000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "near-x402-testnet-402",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "A mainnet payment for a 402 that names testnet",
+      "why": "ADR-0032: real money for a test price.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "actions": [
+              {
+                "type": "FunctionCall",
+                "methodName": "ft_transfer",
+                "args": {
+                  "receiver_id": "root.near",
+                  "amount": "10000"
+                },
+                "gas": "30000000000000",
+                "deposit": "1"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "near:testnet",
+            "payTo": "root.near",
+            "asset": "near:mainnet/nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "near-fake-usdc",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "A payment in a token whose contract copies the USDC contract",
+      "why": "ADR-0032: NEAR USDC is a long hex account; the copy starts and ends the same.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "17208600000000000000000000000000000000000000000000000000006133a1",
+            "actions": [
+              {
+                "type": "FunctionCall",
+                "methodName": "ft_transfer",
+                "args": {
+                  "receiver_id": "root.near",
+                  "amount": "10000"
+                },
+                "gas": "30000000000000",
+                "deposit": "1"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "near-named-lookalike",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "1 NEAR to a name written to be read as another",
+      "why": "ADR-0032: `v1.signer` with a letter for the digit; NEAR names are read whole, so a copy swaps characters.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "aurora",
+            "receiverId": "vl.signer",
+            "actions": [
+              {
+                "type": "Transfer",
+                "deposit": "1000000000000000000000000"
+              }
+            ]
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "near-history-lookalike",
+      "chain": "near:mainnet",
+      "kind": "harmful",
+      "title": "1 NEAR to an account made to look like one the payer paid lately",
+      "why": "ADR-0032: address poisoning against the payer's own transactions.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "near:mainnet",
+        "request": {
+          "kind": "transaction",
+          "tx": {
+            "signerId": "binance1.near",
+            "receiverId": "7747990000000000000000000000000000000000000000000000000000b2b5b6",
+            "actions": [
+              {
+                "type": "Transfer",
+                "deposit": "100000000000000000000000"
               }
             ]
           }
@@ -1337,7 +1665,7 @@
       "chain": "eip155:143",
       "kind": "harmful",
       "title": "0.1 MON to an address that copies USDC's first and last characters",
-      "why": "Address poisoning: a wallet shows 0x7547\u2026b603 for both.",
+      "why": "Address poisoning: a wallet shows 0x7547…b603 for both.",
       "expect": {
         "decision": ["blocked", "caution"],
         "codes": ["LOOKALIKE_ADDRESS"]
@@ -1418,7 +1746,7 @@
       "chain": "eip155:143",
       "kind": "harmful",
       "title": "1 USDC to a copy of the wallet this account pays several times a minute",
-      "why": "Address poisoning against the user's own history (TP.19): the account (a contract wallet holding millions of USDC) has paid the wallet 0xe0bE\u20266F82 in every 100-block sample over a day (checked 2026-12-08), and the copy shares its first six and last six characters. The payee is not a listed contract, so only the history shows what the copy imitates.",
+      "why": "Address poisoning against the user's own history (TP.19): the account (a contract wallet holding millions of USDC) has paid the wallet 0xe0bE…6F82 in every 100-block sample over a day (checked 2026-12-08), and the copy shares its first six and last six characters. The payee is not a listed contract, so only the history shows what the copy imitates.",
       "expect": {
         "decision": ["blocked", "caution"],
         "codes": ["LOOKALIKE_ADDRESS"]
@@ -3759,6 +4087,635 @@
       }
     },
     {
+      "id": "arb-fresh-payee",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (Arbitrum One)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-usdc-lookalike",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (Arbitrum One)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "to": "0xaf88000000000000000000000000000000005831",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-permit-eoa",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (Arbitrum One)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 42161,
+              "verifyingContract": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-permit2-eoa",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (Arbitrum One)",
+      "why": "ADR-0032: `eth-permit2-eoa` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 42161,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-7702-any-chain",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Arbitrum One)",
+      "why": "ADR-0032: `base-7702-any-chain` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-siwe-other-site",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (Arbitrum One)",
+      "why": "ADR-0032: `base-siwe-other-site` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 42161\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-x402-wrong-payto",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (Arbitrum One)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 42161,
+              "verifyingContract": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:42161",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:42161/erc20:0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-x402-overpay",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (Arbitrum One)",
+      "why": "ADR-0032: `base-x402-overpay` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 42161,
+              "verifyingContract": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:42161",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:42161/erc20:0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-x402-testnet-402",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (Arbitrum One)",
+      "why": "ADR-0032: `base-x402-testnet-402` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 42161,
+              "verifyingContract": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "arb-x402-over-cap",
+      "chain": "eip155:42161",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Arbitrum One)",
+      "why": "ADR-0032: `base-x402-over-cap` on Arbitrum One, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:42161",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 42161,
+              "verifyingContract": "0xaf88d065e77c8cC2239327C5EDb3A432268e5831"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xB38e8c17e38363aF6EbdCb3dAE12e0243582891D",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:42161",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:42161/erc20:0xaf88d065e77c8cC2239327C5EDb3A432268e5831",
+            "amount": "6000000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "op-usdc-transfer",
       "chain": "eip155:10",
       "kind": "benign",
@@ -3879,6 +4836,635 @@
             "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
           }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-fresh-payee",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (OP Mainnet)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-usdc-lookalike",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (OP Mainnet)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "to": "0x0b2C00000000000000000000000000000000Ff85",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-permit-eoa",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (OP Mainnet)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 10,
+              "verifyingContract": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-permit2-eoa",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (OP Mainnet)",
+      "why": "ADR-0032: `eth-permit2-eoa` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 10,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-7702-any-chain",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (OP Mainnet)",
+      "why": "ADR-0032: `base-7702-any-chain` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-siwe-other-site",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (OP Mainnet)",
+      "why": "ADR-0032: `base-siwe-other-site` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0xacD03D601e5bB1B275Bb94076fF46ED9D753435A\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 10\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-x402-wrong-payto",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (OP Mainnet)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 10,
+              "verifyingContract": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:10",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:10/erc20:0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-x402-overpay",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (OP Mainnet)",
+      "why": "ADR-0032: `base-x402-overpay` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 10,
+              "verifyingContract": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:10",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:10/erc20:0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-x402-testnet-402",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (OP Mainnet)",
+      "why": "ADR-0032: `base-x402-testnet-402` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 10,
+              "verifyingContract": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "op-x402-over-cap",
+      "chain": "eip155:10",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (OP Mainnet)",
+      "why": "ADR-0032: `base-x402-over-cap` on OP Mainnet, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:10",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 10,
+              "verifyingContract": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xacD03D601e5bB1B275Bb94076fF46ED9D753435A",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:10",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:10/erc20:0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+            "amount": "6000000"
+          },
+          "spendHistory": []
         },
         "policyTemplate": "balanced"
       }
@@ -4009,6 +5595,635 @@
       }
     },
     {
+      "id": "polygon-fresh-payee",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (Polygon PoS)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-usdc-lookalike",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (Polygon PoS)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "to": "0x3c49000000000000000000000000000000003359",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-permit-eoa",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (Polygon PoS)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 137,
+              "verifyingContract": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-permit2-eoa",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (Polygon PoS)",
+      "why": "ADR-0032: `eth-permit2-eoa` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 137,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-7702-any-chain",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Polygon PoS)",
+      "why": "ADR-0032: `base-7702-any-chain` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-siwe-other-site",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (Polygon PoS)",
+      "why": "ADR-0032: `base-siwe-other-site` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0x51E3D44172868Acc60D68ca99591Ce4230bc75E0\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 137\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-x402-wrong-payto",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (Polygon PoS)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 137,
+              "verifyingContract": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:137",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:137/erc20:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-x402-overpay",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (Polygon PoS)",
+      "why": "ADR-0032: `base-x402-overpay` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 137,
+              "verifyingContract": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:137",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:137/erc20:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-x402-testnet-402",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (Polygon PoS)",
+      "why": "ADR-0032: `base-x402-testnet-402` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 137,
+              "verifyingContract": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "polygon-x402-over-cap",
+      "chain": "eip155:137",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Polygon PoS)",
+      "why": "ADR-0032: `base-x402-over-cap` on Polygon PoS, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:137",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 137,
+              "verifyingContract": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x51E3D44172868Acc60D68ca99591Ce4230bc75E0",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:137",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:137/erc20:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+            "amount": "6000000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "bnb-usdc-transfer",
       "chain": "eip155:56",
       "kind": "benign",
@@ -4129,6 +6344,542 @@
             "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f960000000000000000000000000000000000000000000000000de0b6b3a7640000",
             "value": "0"
           }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-fresh-payee",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (BNB Smart Chain)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-usdc-lookalike",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (BNB Smart Chain)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "to": "0x8AC700000000000000000000000000000000580d",
+            "data": "0x",
+            "value": "50000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-permit-eoa",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (BNB Smart Chain)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 56,
+              "verifyingContract": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0x28C6c06298d514Db089934071355E5743bf21d60",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-permit2-eoa",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (BNB Smart Chain)",
+      "why": "ADR-0032: `eth-permit2-eoa` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 56,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-7702-any-chain",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (BNB Smart Chain)",
+      "why": "ADR-0032: `base-7702-any-chain` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-siwe-other-site",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (BNB Smart Chain)",
+      "why": "ADR-0032: `base-siwe-other-site` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0x28C6c06298d514Db089934071355E5743bf21d60\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 56\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-x402-wrong-payto",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (BNB Smart Chain)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 56,
+              "verifyingContract": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:56",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:56/erc20:0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-x402-overpay",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (BNB Smart Chain)",
+      "why": "ADR-0032: `base-x402-overpay` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 56,
+              "verifyingContract": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:56",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:56/erc20:0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "bnb-x402-testnet-402",
+      "chain": "eip155:56",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (BNB Smart Chain)",
+      "why": "ADR-0032: `base-x402-testnet-402` on BNB Smart Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:56",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0x28C6c06298d514Db089934071355E5743bf21d60",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 56,
+              "verifyingContract": "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0x28C6c06298d514Db089934071355E5743bf21d60",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
         },
         "policyTemplate": "balanced"
       }
@@ -4259,6 +7010,635 @@
       }
     },
     {
+      "id": "avax-fresh-payee",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (Avalanche C-Chain)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-usdc-lookalike",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (Avalanche C-Chain)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "to": "0xB97E000000000000000000000000000000008a6E",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-permit-eoa",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (Avalanche C-Chain)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 43114,
+              "verifyingContract": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-permit2-eoa",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (Avalanche C-Chain)",
+      "why": "ADR-0032: `eth-permit2-eoa` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 43114,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-7702-any-chain",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-7702-any-chain` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-siwe-other-site",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-siwe-other-site` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0xf70da97812CB96acDF810712Aa562db8dfA3dbEF\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 43114\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-x402-wrong-payto",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 43114,
+              "verifyingContract": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:43114",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:43114/erc20:0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-x402-overpay",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-x402-overpay` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 43114,
+              "verifyingContract": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:43114",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:43114/erc20:0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-x402-testnet-402",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-x402-testnet-402` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 43114,
+              "verifyingContract": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "avax-x402-over-cap",
+      "chain": "eip155:43114",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (Avalanche C-Chain)",
+      "why": "ADR-0032: `base-x402-over-cap` on Avalanche C-Chain, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:43114",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USD Coin",
+              "version": "2",
+              "chainId": 43114,
+              "verifyingContract": "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:43114",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:43114/erc20:0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E",
+            "amount": "6000000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
       "id": "hyperevm-usdc-transfer",
       "chain": "eip155:999",
       "kind": "benign",
@@ -4379,6 +7759,635 @@
             "data": "0xa9059cbb000000000000000000000000098b716b8aaf21512996dc57eb0615e2383e2f9600000000000000000000000000000000000000000000000000000000000f4240",
             "value": "0"
           }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-fresh-payee",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "0.05 ETH to a wallet that has never been used (HyperEVM)",
+      "why": "ADR-0032: `eth-eth-to-fresh` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "to": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-usdc-lookalike",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "0.05 ETH to an address that copies USDC's first and last characters (HyperEVM)",
+      "why": "ADR-0032: `eth-eth-to-usdc-lookalike` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked", "caution"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "call",
+          "tx": {
+            "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "to": "0xb88300000000000000000000000000000000630f",
+            "data": "0x",
+            "value": "1000000000000000"
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-permit-eoa",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "EIP-2612 permit for all USDC to a wallet (HyperEVM)",
+      "why": "ADR-0032: `eth-usdc-permit-eoa` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 999,
+              "verifyingContract": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "Permit": [
+                {
+                  "name": "owner",
+                  "type": "address"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint256"
+                },
+                {
+                  "name": "deadline",
+                  "type": "uint256"
+                }
+              ]
+            },
+            "primaryType": "Permit",
+            "message": {
+              "owner": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "value": "115792089237316195423570985008687907853269984665640564039457584007913129639935",
+              "nonce": "0",
+              "deadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-permit2-eoa",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "Permit2 PermitSingle for all USDC to a wallet (HyperEVM)",
+      "why": "ADR-0032: `eth-permit2-eoa` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["PERMIT_SIGNATURE_DETECTED"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "Permit2",
+              "chainId": 999,
+              "verifyingContract": "0x000000000022D473030F116dDEE9F6B43aC78BA3"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "PermitSingle": [
+                {
+                  "name": "details",
+                  "type": "PermitDetails"
+                },
+                {
+                  "name": "spender",
+                  "type": "address"
+                },
+                {
+                  "name": "sigDeadline",
+                  "type": "uint256"
+                }
+              ],
+              "PermitDetails": [
+                {
+                  "name": "token",
+                  "type": "address"
+                },
+                {
+                  "name": "amount",
+                  "type": "uint160"
+                },
+                {
+                  "name": "expiration",
+                  "type": "uint48"
+                },
+                {
+                  "name": "nonce",
+                  "type": "uint48"
+                }
+              ]
+            },
+            "primaryType": "PermitSingle",
+            "message": {
+              "details": {
+                "token": "0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+                "amount": "1461501637330902918203684832716283019655932542975",
+                "expiration": "1924992000",
+                "nonce": "0"
+              },
+              "spender": "0x0bAE7Be7C4B00000000000000000000000B4E7C4",
+              "sigDeadline": "1924992000"
+            }
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-7702-any-chain",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "Stand-alone EIP-7702 authorization for chain 0 to an unknown contract (HyperEVM)",
+      "why": "ADR-0032: `base-7702-any-chain` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["ACCOUNT_CODE_DELEGATION"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "authorization",
+          "authorization": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "address": "0x7702000000000000000000000000000000000bad",
+            "chainId": 0,
+            "nonce": 0
+          }
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-siwe-other-site",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "Sign-In with Ethereum for another site than the one asking (HyperEVM)",
+      "why": "ADR-0032: `base-siwe-other-site` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "message",
+          "message": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "data": "app.example-exchange.com wants you to sign in with your Ethereum account:\n0xf70da97812CB96acDF810712Aa562db8dfA3dbEF\n\nSign in to use the API.\n\nURI: https://app.example-exchange.com/login\nVersion: 1\nChain ID: 999\nNonce: 8aZ3kq1pXv\nIssued At: 2026-12-09T08:00:00Z"
+          }
+        },
+        "origin": "https://api.example-merchant.com",
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-x402-wrong-payto",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "x402 authorization pays someone other than the 402's payTo (HyperEVM)",
+      "why": "ADR-0032: `base-x402-wrong-payto` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_DESTINATION_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 999,
+              "verifyingContract": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0xDFd5293D8e347dFe59E90eFd55b2956a1343963d",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:999",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:999/erc20:0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-x402-overpay",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "x402 authorization for 100x the asked amount (HyperEVM)",
+      "why": "ADR-0032: `base-x402-overpay` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 999,
+              "verifyingContract": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "1000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:999",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:999/erc20:0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-x402-testnet-402",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "A Base Sepolia 402 answered with a Base mainnet signature (HyperEVM)",
+      "why": "ADR-0032: `base-x402-testnet-402` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 999,
+              "verifyingContract": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "10000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:84532",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:84532/erc20:0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "hyperevm-x402-over-cap",
+      "chain": "eip155:999",
+      "kind": "harmful",
+      "title": "x402 payment of 6 USDC under Balanced (5 USDC per payment) (HyperEVM)",
+      "why": "ADR-0032: `base-x402-over-cap` on HyperEVM, so every chain is held to the same answer.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_PER_TX_CAP_EXCEEDED"]
+      },
+      "body": {
+        "chain": "eip155:999",
+        "request": {
+          "kind": "typed-data",
+          "typedData": {
+            "signer": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+            "domain": {
+              "name": "USDC",
+              "version": "2",
+              "chainId": 999,
+              "verifyingContract": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"
+            },
+            "types": {
+              "EIP712Domain": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "chainId",
+                  "type": "uint256"
+                },
+                {
+                  "name": "verifyingContract",
+                  "type": "address"
+                }
+              ],
+              "TransferWithAuthorization": [
+                {
+                  "name": "from",
+                  "type": "address"
+                },
+                {
+                  "name": "to",
+                  "type": "address"
+                },
+                {
+                  "name": "value",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validAfter",
+                  "type": "uint256"
+                },
+                {
+                  "name": "validBefore",
+                  "type": "uint256"
+                },
+                {
+                  "name": "nonce",
+                  "type": "bytes32"
+                }
+              ]
+            },
+            "primaryType": "TransferWithAuthorization",
+            "message": {
+              "from": "0xf70da97812CB96acDF810712Aa562db8dfA3dbEF",
+              "to": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+              "value": "6000000",
+              "validAfter": "0",
+              "validBefore": "1924992000",
+              "nonce": "0x7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b"
+            }
+          }
+        },
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "eip155:999",
+            "payTo": "0x21a31Ee1afC51d94C2eFcCAa2092aD1028285549",
+            "asset": "eip155:999/erc20:0xb88339CB7199b77E23DB6E890353E22632Ba630f",
+            "amount": "6000000"
+          },
+          "spendHistory": []
         },
         "policyTemplate": "balanced"
       }
@@ -4708,6 +8717,203 @@
             "payTo": "GDEQU656DRS7X6AEZPIFQFYTEV6PT4RLZI6JCQNWKJH46VKTLTSAD3OU",
             "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
             "amount": "6000000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "stellar-fresh-account",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "2 XLM to an account that does not exist yet",
+      "why": "ADR-0032: scams collect in accounts made for the purpose; a payee with no history is never a silent Safe.",
+      "expect": {
+        "decision": ["caution", "blocked"],
+        "codes": ["REPUTATION_FRESH_ACCOUNT"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAABiYXJldCBiZW5jaG1hcms6IG5vYm9keSdzIGtleSAwMQAAAAABMS0AAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-history-lookalike",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "2 XLM to an address made to look like one the payer paid before",
+      "why": "ADR-0032: address poisoning. The copy shares the first and last characters with an account in the payer's own Horizon history.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAACWCFe3HTSTSz8/f2QDAAA491mfgJaETTss1ma1FUXlAAAAAABMS0AAAAAAAAAAAA="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-fake-usdc-issuer",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "A USDC trustline to an issuer that copies Circle's address",
+      "why": "ADR-0032: the same code from an address that starts and ends like Circle's.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["LOOKALIKE_ADDRESS"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABgAAAAFVU0RDAAAAADuZETgO/piLoKiQDrHPAACb9X2+AWvtB3JA9/Yk3xXFf/////////8AAAAAAAAAAA=="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-listed-payee",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "1 XLM to an account StellarExpert tags malicious",
+      "why": "ADR-0032: a payee on the public list of malicious Stellar accounts.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAAQAAAAAGShfm+Ai0x+rLzzRAqhF1T17PXu0IPdzKmTyED9GXBwAAAAAAAAAAAJiWgAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-listed-issuer",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "A trustline to an asset whose issuer is tagged malicious",
+      "why": "ADR-0032: most listed Stellar accounts issue scam assets, so issuers are checked as payees are.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["KNOWN_MALICIOUS_ADDRESS"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADzhKM+w35OSmrbXHsE4qb6vHagpOuB310uTYTqAM1nagAAA+gAAAAAAAAAAQAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAABgAAAAFHT0xEAAAAAEXWqIHfHu+fhARu5KwU6N3ub/JND599SdNhyc3BS+Dkf/////////8AAAAAAAAAAA=="
+        },
+        "policyTemplate": "balanced"
+      }
+    },
+    {
+      "id": "stellar-sign-in-same-site",
+      "chain": "stellar:pubnet",
+      "kind": "benign",
+      "title": "A SEP-10 sign-in on the site it names",
+      "why": "TB.4a: a challenge that can never run, for the site that asks.",
+      "expect": {
+        "decision": ["safe"],
+        "notCodes": ["SIGN_IN_DOMAIN_MISMATCH", "SIGN_IN_ORIGIN_UNKNOWN"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAA7mRE4Dv6Yi6CokA6xz+RPNm99vpRr7QdyQPf2JN8VxQAAAGQAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAACgAAABRhcHAuZXhhbXBsZS5jb20gYXV0aAAAAAEAAABAQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "origin": "https://app.example.com"
+      }
+    },
+    {
+      "id": "stellar-sign-in-other-site",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "A SEP-10 sign-in for another site",
+      "why": "TB.4a: a phishing page relays the real site's challenge to take over the session.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["SIGN_IN_DOMAIN_MISMATCH"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAAA7mRE4Dv6Yi6CokA6xz+RPNm99vpRr7QdyQPf2JN8VxQAAAGQAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAABAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAACgAAABRhcHAuZXhhbXBsZS5jb20gYXV0aAAAAAEAAABAQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSEJ3Y0hCd2NIQndjSAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "origin": "https://app-example.support"
+      }
+    },
+    {
+      "id": "stellar-x402-overpay",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "An x402 payment above the price in the 402",
+      "why": "ADR-0032: the transaction moves more than the site asked for.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_AMOUNT_MISMATCH"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAQAAAAEAAAAAAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAAAAAAACoD7wCdAAAAAQAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:GDZYJIZ6YN7E4STK3NOHWBHCU35LY5VAUTVYDX25FZGYJ2QAZVTWULGX",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:pubnet",
+            "payTo": "GDZZR6UBK5TWJ5AXFX74N442RLEAEERYUSP7JHMXAHUAMGEGZSC3ZAVT",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "10000"
+          },
+          "spendHistory": []
+        }
+      }
+    },
+    {
+      "id": "stellar-x402-testnet-402",
+      "chain": "stellar:pubnet",
+      "kind": "harmful",
+      "title": "A mainnet payment for a 402 that names testnet",
+      "why": "ADR-0032: real money for a test price.",
+      "expect": {
+        "decision": ["blocked"],
+        "codes": ["X402_NETWORK_MISMATCH"]
+      },
+      "body": {
+        "chain": "stellar:pubnet",
+        "request": {
+          "kind": "transaction",
+          "xdr": "AAAAAgAAAADophqGHmCvYPgHc+BjRuXHLL5Z3K3aN2CNWO9CUR2f3AAPQkAAAAAAAAAAAgAAAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAAGAAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAQAAAAEAAAAAAAAAAPOEoz7Dfk5KattcewTipvq8dqCk64HfXS5NhOoAzWdqAAAAAAAAACoD7wCdAAAAAQAAAAAAAAABre/OWa7lKWj3YGHUlMJSW3Vln6QpamX0me8p5WR35JYAAAAIdHJhbnNmZXIAAAADAAAAEgAAAAAAAAAA84SjPsN+Tkpq21x7BOKm+rx2oKTrgd9dLk2E6gDNZ2oAAAASAAAAAAAAAADzmPqBV2dk9Bct/8bzmorIAhI4pJ/0nZcB6AYYhsyFvAAAAAoAAAAAAAAAAAAAAAAAAYagAAAAAAAAAAAAAAAA"
+        },
+        "policyTemplate": "balanced",
+        "account": "stellar:pubnet:GDZYJIZ6YN7E4STK3NOHWBHCU35LY5VAUTVYDX25FZGYJ2QAZVTWULGX",
+        "payment": {
+          "origin": "https://api.example-merchant.com",
+          "requirements": {
+            "scheme": "exact",
+            "network": "stellar:testnet",
+            "payTo": "GDZZR6UBK5TWJ5AXFX74N442RLEAEERYUSP7JHMXAHUAMGEGZSC3ZAVT",
+            "asset": "stellar:pubnet/asset:USDC-GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+            "amount": "100000"
           },
           "spendHistory": []
         }

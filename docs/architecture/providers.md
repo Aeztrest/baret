@@ -22,7 +22,8 @@ External data and model services, all **optional** and behind interfaces in `pac
 | Baret `ReputationRegistry` (on chain) | Reputation | EVM | Metropolis | yes (EVM) |
 | Public threat feeds (e.g. ScamSniffer list) | Reputation | EVM | Metropolis (via CRE) | yes: lists whose licence allows it are committed in `packages/chains/reported` (OFAC SDN); others are fetched by the API into its store and served from memory (`apps/api/src/reported-feed.ts`, ADR-0025; ScamSniffer, GPL-3.0, since 2026-12-11); CRE oracle in backlog |
 | Nansen | Reputation | EVM (Nansen-covered chains) | Metropolis | yes, optional, daily budget |
-| Stellar expert / community lists | Reputation | Stellar | Baret-Stellar | research |
+| StellarExpert public directory (MIT) | Reputation | Stellar | Baret-Stellar | yes: the accounts tagged `malicious`, committed in `packages/chains/reported` (ADR-0032) |
+| Horizon (SDF, no key) | Payment history | Stellar | — | yes: the user's latest 200 payments, for the look-alike check (ADR-0032) |
 | Cleanverse | Compliance | EVM (Monad) | Metropolis | optional |
 | Envio HyperIndex | Indexer | EVM | Metropolis | yes (Monad first) |
 | KIMI (Moonshot) / Qwen / Claude | LLM | — | Metropolis (KIMI explain, Qwen reviewer) | explain + policy draft in Phase 2; model choice open |

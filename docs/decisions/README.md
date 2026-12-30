@@ -40,6 +40,7 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0029](0029-react-bits-components.md) | React Bits components in the web app, as copied source | Accepted |
 | [0030](0030-dashboard-on-app-subdomain.md) | The dashboard lives on app.usebaret.com | Accepted |
 | [0031](0031-integrations-and-chain-pages.md) | One integrations page, and a page for every chain | Accepted |
+| [0032](0032-same-counterparty-checks-everywhere.md) | The same counterparty checks on every family | Accepted |
 
 ## Template
 

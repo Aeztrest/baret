@@ -26,9 +26,13 @@ import {
   type ContractEvent,
   type ContractKind,
   createStellarAdapter,
+  FRESH_LEDGERS,
+  HorizonHistory,
+  looksAlike,
   predictRefusal,
   type Simulation,
   type StellarAccount,
+  type StellarDeps,
   type StellarRpc,
   type StellarTrustline,
 } from "./index.js";
@@ -51,6 +55,7 @@ function account(id: string, xlm: bigint, more: Partial<StellarAccount> = {}): S
   return {
     id,
     balance: xlm * XLM,
+    sequence: 1n << 32n,
     reserve: 2n * BASE_RESERVE,
     sellingLiabilities: 0n,
     subentries: 0,
@@ -107,7 +112,9 @@ async function analyze(
   rpc: StellarRpc,
   opts: {
     policy?: GuardPolicy;
-    flagged?: Map<string, string>;
+    flagged?: StellarDeps["flagged"];
+    history?: StellarDeps["history"];
+    known?: string[];
     account?: string;
     payment?: AdapterInput["payment"];
     spendPolicy?: string;
@@ -117,6 +124,8 @@ async function analyze(
     rpc,
     flagged: opts.flagged ?? new Map(),
     spendPolicy: opts.spendPolicy ?? null,
+    ...(opts.history ? { history: opts.history } : {}),
+    knownAddresses: opts.known ?? [],
   }));
   const input: AdapterInput = {
     chain,
@@ -157,7 +166,7 @@ describe("Stellar adapter", () => {
       Operation.payment({ destination: NOBODY, asset: Asset.native(), amount: "1" }),
     ]);
     const r = await analyze(xdr, people());
-    expect(r.codes).toEqual(["SIMULATION_FAILED"]);
+    expect(r.codes).toEqual(["SIMULATION_FAILED", "REPUTATION_FRESH_ACCOUNT"]);
     expect(r.drafts[0]?.details).toEqual({ reason: "op_no_destination" });
     expect(r.estimatedChanges).toEqual([]);
   });
@@ -178,7 +187,7 @@ describe("Stellar adapter", () => {
     const fresh = envelope([
       Operation.createAccount({ destination: NOBODY, startingBalance: "2" }),
     ]);
-    expect((await analyze(fresh, people())).codes).toEqual([]);
+    expect((await analyze(fresh, people())).codes).toEqual(["REPUTATION_FRESH_ACCOUNT"]);
   });
 
   it("a merge closes the account and moves its whole balance", async () => {
@@ -854,5 +863,142 @@ describe("predictRefusal", () => {
       "E_ASSET_NOT_ALLOWED",
     );
     expect(predictRefusal(t, VAULT, ALICE, key, ok, 0)).toBeNull();
+  });
+});
+
+describe("Stellar counterparties (ADR-0032)", () => {
+  const pay = (destination: string, asset = Asset.native()) =>
+    envelope([Operation.payment({ destination, asset, amount: "10" })]);
+  /** Valid addresses that share their ends: only the middle bytes and the checksum differ. */
+  const [REAL, COPY] = twins();
+  const history = (pastPayees: string[], marks: string[] = []) => ({
+    payments: async () => ({ pastPayees, marks }),
+  });
+  const world = (...ids: string[]) => fakeRpc([ALICE, SHOP, ...ids].map((id) => account(id, 100n)));
+
+  /** Two addresses whose checksums end alike, found by trying keys. */
+  function twins(): [string, string] {
+    const seen = new Map<string, string>();
+    for (let i = 0; ; i++) {
+      const raw = Buffer.alloc(32, 7);
+      raw.writeUInt32BE(i, 16);
+      const id = StrKey.encodeEd25519PublicKey(raw);
+      const end = id.slice(-3);
+      const other = seen.get(end);
+      if (other) return [other, id];
+      seen.set(end, id);
+    }
+  }
+
+  it("compares both ends of an address, not the letter every account starts with", () => {
+    expect(looksAlike(REAL, COPY)).toBe(true);
+    expect(looksAlike(REAL, REAL)).toBe(false);
+    expect(looksAlike(ALICE, SHOP)).toBe(false);
+  });
+
+  it("names a copy of an account the user paid, and says when it was planted", async () => {
+    const r = await analyze(pay(COPY), world(COPY), { history: history([REAL], [COPY]) });
+    expect(r.codes).toEqual(["LOOKALIKE_ADDRESS"]);
+    expect(r.drafts[0]).toMatchObject({
+      values: { address: COPY, expected: REAL },
+      details: { imitates: "history", planted: true },
+    });
+    expect(r.sources).toContainEqual({ name: "payment-history", status: "ok" });
+    const real = await analyze(pay(REAL), world(REAL), { history: history([REAL], [COPY]) });
+    expect(real.codes).toEqual([]);
+  });
+
+  it("names a copy of a known contract or account with no history configured", async () => {
+    const r = await analyze(pay(COPY), world(COPY), { known: [REAL] });
+    expect(r.drafts[0]?.details).toMatchObject({ imitates: "known" });
+    expect(r.sources).toContainEqual({ name: "payment-history", status: "skipped" });
+  });
+
+  it("is a caution, never a pass, when the history does not load", async () => {
+    const down = {
+      payments: async () => {
+        throw new Error("down");
+      },
+    };
+    const r = await analyze(pay(SHOP), people(), { history: down });
+    expect(r.codes).toEqual(["COUNTERPARTY_HISTORY_UNAVAILABLE"]);
+    expect(r.sources).toContainEqual({ name: "payment-history", status: "unavailable" });
+  });
+
+  it("dates a payee by its sequence number, and calls one that does not exist new", async () => {
+    const ledger = 123_456;
+    const aged = (ledgers: number) =>
+      fakeRpc([
+        account(ALICE, 100n),
+        account(SHOP, 5n, { sequence: (BigInt(ledger - ledgers) << 32n) + 9n }),
+      ]);
+    expect((await analyze(pay(SHOP), aged(FRESH_LEDGERS - 1))).codes).toEqual([
+      "REPUTATION_FRESH_ACCOUNT",
+    ]);
+    expect((await analyze(pay(SHOP), aged(FRESH_LEDGERS))).codes).toEqual([]);
+    const created = envelope([
+      Operation.createAccount({ destination: NOBODY, startingBalance: "5" }),
+    ]);
+    const r = await analyze(created, people());
+    expect(r.codes).toEqual(["REPUTATION_FRESH_ACCOUNT"]);
+    expect(r.drafts[0]?.details).toEqual({ createdAtLedger: null });
+  });
+
+  it("blocks a trustline to an asset whose issuer is on a list", async () => {
+    const xdr = envelope([Operation.changeTrust({ asset: new Asset("GIFT", DRAINER) })]);
+    const r = await analyze(xdr, people(), { flagged: () => new Map([[DRAINER, "LISTED"]]) });
+    expect(r.drafts).toContainEqual({
+      code: "KNOWN_MALICIOUS_ADDRESS",
+      values: { address: DRAINER },
+      details: { registry: { reasonCode: "LISTED" } },
+    });
+  });
+
+  it("fails closed when the fetched list is not there", async () => {
+    const r = await analyze(pay(SHOP), people(), {
+      flagged: () => {
+        throw new Error("not loaded");
+      },
+    });
+    expect(r.codes).toEqual(["REPUTATION_DATA_UNAVAILABLE"]);
+    expect(r.sources).toContainEqual({ name: "reported-list", status: "unavailable" });
+  });
+
+  it("names a classic asset whose code is a call to act", async () => {
+    const xdr = envelope([Operation.changeTrust({ asset: new Asset("CLAIM", SHOP) })]);
+    expect((await analyze(xdr, people())).codes).toContain("TOKEN_LABEL_INSTRUCTIONS");
+  });
+
+  it("applies the fee rule, and blocks on rules whose source it does not have", async () => {
+    const core = (more: object) => ({ ...balanced, core: { ...balanced.core, ...more } });
+    const codes = async (more: object) =>
+      (await analyze(pay(SHOP), people(), { policy: core(more) })).codes;
+    expect(await codes({ maxFee: "99" })).toEqual(["EXCESSIVE_FEE"]);
+    expect(await codes({ maxFee: "100" })).toEqual([]);
+    expect(await codes({ minReputationTrust: "known" })).toEqual(["REPUTATION_DATA_UNAVAILABLE"]);
+    expect(
+      await codes({ compliance: { required: false, allowedCountries: ["TR"], minTier: null } }),
+    ).toEqual(["COMPLIANCE_DATA_UNAVAILABLE"]);
+  });
+
+  it("reads payees and planted senders from Horizon's payments", async () => {
+    const records = [
+      { type: "payment", from: ALICE, to: SHOP, amount: "5.0" },
+      { type: "payment", from: COPY, to: ALICE, amount: "0.0000001" },
+      { type: "payment", from: SHOP, to: ALICE, amount: "1.0" },
+      { type: "create_account", funder: ALICE, account: NOBODY, starting_balance: "1.0" },
+      {
+        type: "invoke_host_function",
+        asset_balance_changes: [{ from: ALICE, to: REAL, amount: "2.0" }],
+      },
+    ];
+    const api = (res: Response) =>
+      new HorizonHistory("https://h.example", 1000, async () => res).payments(ALICE);
+    expect(await api(Response.json({ _embedded: { records } }))).toEqual({
+      pastPayees: [SHOP, NOBODY, REAL],
+      marks: [COPY],
+    });
+    expect(await api(new Response("", { status: 404 }))).toEqual({ pastPayees: [], marks: [] });
+    await expect(api(new Response("", { status: 429 }))).rejects.toThrow("429");
   });
 });

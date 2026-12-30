@@ -43,7 +43,16 @@ export {
 } from "./rpc.js";
 export { nearSignals } from "./signals.js";
 
-export const NEAR_ADAPTER_VERSION = "0.1.0";
+/**
+ * Public nodes that take over when a network's own endpoint is rate limited or down. Reads name
+ * their block by hash, so another node gives the same answer or none.
+ */
+export const NEAR_FALLBACK_RPC: Record<string, readonly string[]> = {
+  "near:testnet": ["https://near-testnet.drpc.org", "https://rpc.testnet.near.org"],
+  "near:mainnet": ["https://near.drpc.org", "https://rpc.mainnet.near.org"],
+};
+
+export const NEAR_ADAPTER_VERSION = "0.2.0";
 
 /** Archival NEAR RPC per network, for code-change reads (TN.14). */
 export const NEAR_ARCHIVAL_RPC: Record<string, string> = {

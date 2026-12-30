@@ -37,6 +37,7 @@ function deps(over: Partial<NearDeps> = {}): NearDeps {
               evidence: "tx1",
             }))
         : null,
+    gasPrice: async () => 100_000_000n,
     viewAccessKey: async () => null,
     chainId: async () => "testnet",
   };
@@ -45,6 +46,7 @@ function deps(over: Partial<NearDeps> = {}): NearDeps {
       id === "new.testnet"
         ? { transactions: 1, firstSeenMs: NOW - DAY }
         : { transactions: 50, firstSeenMs: NOW - 90 * DAY },
+    pastPayees: async () => [],
     dealtWith: async () => true,
   };
   return {
@@ -97,6 +99,7 @@ describe("nearSignals", () => {
         account: async () => {
           throw new Error("down");
         },
+        pastPayees: async () => [],
         dealtWith: async () => true,
       },
     });

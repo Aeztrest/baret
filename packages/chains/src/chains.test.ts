@@ -10,10 +10,9 @@ import {
   getShowcase,
   knownAddresses,
   policyContext,
-  REPORTED_LISTS,
-  reportedAddresses,
   wellKnownContracts,
 } from "./index.js";
+import { ADDRESS_LISTS, REPORTED_LISTS, reportedAddresses } from "./reported.js";
 
 const EVM_ADDRESS = /^0x[0-9a-fA-F]{40}$/;
 
@@ -161,5 +160,18 @@ describe("deployments", () => {
     expect(reportedAddresses("near:mainnet").has(first)).toBe(false);
     // Showcase reports keep their own reason.
     expect([...reportedAddresses("near:mainnet").values()]).not.toContain("SANCTIONED");
+  });
+
+  it("blocks StellarExpert's malicious accounts on Stellar, and nowhere else (ADR-0032)", () => {
+    const list = ADDRESS_LISTS.find((l) => l.id === "stellar-expert");
+    expect(list?.addresses.length).toBeGreaterThan(10_000);
+    const first = list?.addresses[0] as string;
+    expect(first).toMatch(/^[GC][A-Z2-7]{55}$/);
+    expect(reportedAddresses("stellar:pubnet").get(first)).toBe("STELLAR_EXPERT_MALICIOUS");
+    expect(reportedAddresses("eip155:1").has(first)).toBe(false);
+    // The issuer of the USDC Baret pays with must never end up on it.
+    const issuer = getChain("stellar:pubnet")?.usdc?.id.split("-")[1] as string;
+    expect(issuer).toMatch(/^G/);
+    expect(list?.addresses).not.toContain(issuer);
   });
 });

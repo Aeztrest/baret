@@ -2,11 +2,13 @@
  * Tests for the documentation and secret checks and the session doc-guard hook.
  * Each test builds a small scratch tree in the OS temp folder and runs the real script on it.
  */
+
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -281,5 +283,39 @@ describe("reported-refresh", () => {
   it("refuses a file without a publication date", async () => {
     const { parseSdn } = await import("./reported-refresh.mjs");
     expect(() => parseSdn("<sdnList></sdnList>")).toThrow(/Publish_Date/);
+  });
+});
+
+describe("the Stellar directory parser (ADR-0032)", () => {
+  const id = (c: string) => `G${c.repeat(55)}`;
+  const archive = (files: [string, unknown][], end = true) => {
+    const blocks = files.flatMap(([name, value]) => {
+      const body = Buffer.from(JSON.stringify(value));
+      const head = Buffer.alloc(512);
+      head.write(`public-directory-master/accounts/${name}.json`);
+      head.write(body.length.toString(8).padStart(11, "0"), 124);
+      head.write((1_798_502_400).toString(8).padStart(11, "0"), 136);
+      return [head, body, Buffer.alloc((512 - (body.length % 512)) % 512)];
+    });
+    return gzipSync(Buffer.concat([...blocks, Buffer.alloc(end ? 1024 : 0)]));
+  };
+
+  it("takes the accounts tagged malicious, and dates the list by its files", async () => {
+    const { parseDirectory } = await import("./reported-refresh.mjs");
+    const got = parseDirectory(
+      archive([
+        [id("B"), { address: id("B"), tags: ["malicious", "unsafe"] }],
+        [id("A"), { address: id("A"), tags: ["malicious"] }],
+        [id("C"), { address: id("C"), tags: ["exchange"] }],
+        [id("D"), { address: id("E"), tags: ["malicious"] }],
+      ]),
+    );
+    expect(got).toEqual({ published: "2026-12-29", addresses: [id("A"), id("B")] });
+  });
+
+  it("refuses an archive that was cut short", async () => {
+    const { parseDirectory } = await import("./reported-refresh.mjs");
+    const cut = archive([[id("A"), { address: id("A"), tags: ["malicious"] }]], false);
+    expect(() => parseDirectory(cut)).toThrow(/cut short/);
   });
 });

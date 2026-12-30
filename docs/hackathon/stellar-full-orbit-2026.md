@@ -34,7 +34,7 @@ pnpm stellar:verify
 
 - the owner's limit is on chain, active and bound to the agent's key;
 - 0.1 USDC to the allowed merchant is `safe`; 0.6 USDC is `blocked` (`E_PER_TRANSFER_LIMIT`); a payee named by a prompt is `blocked` (`E_RECEIVER_NOT_ALLOWED`);
-- the 14 Stellar cases of Baret's public benchmark (`apps/api/benchmark/cases.json`): payments, a trustline, an account merge, a signer takeover, an unlimited allowance, and x402 payments that do and do not match their 402.
+- the 23 Stellar cases of Baret's public benchmark (`apps/api/benchmark/cases.json`): payments, a trustline, an account merge, a signer takeover, an unlimited allowance, and x402 payments that do and do not match their 402.
 
 Result on 2026-12-29: 18 of 18. The API runs on a small instance; the first call can take up to a minute.
 

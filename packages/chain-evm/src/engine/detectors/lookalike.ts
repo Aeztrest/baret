@@ -1,5 +1,6 @@
+import { lookalikeFindings, sharedEnds } from "@baret/core";
 import { type Address, getAddress, isAddress } from "viem";
-import type { Detector, EvmContext, FindingDraft } from "../analysis/context.js";
+import type { Detector, EvmContext } from "../analysis/context.js";
 
 /**
  * Contracts every EVM chain shares at the same address (deterministic deployments). A copy of one of
@@ -24,10 +25,7 @@ export function looksAlike(a: Address, b: Address): boolean {
   const x = a.slice(2).toLowerCase();
   const y = b.slice(2).toLowerCase();
   if (x === y) return false;
-  let head = 0;
-  while (head < 40 && x[head] === y[head]) head++;
-  let tail = 0;
-  while (tail < 40 && x[39 - tail] === y[39 - tail]) tail++;
+  const { head, tail } = sharedEnds(x, y);
   return head >= MIN_END && tail >= MIN_END && head + tail >= MIN_TOTAL;
 }
 
@@ -39,44 +37,16 @@ export function looksAlike(a: Address, b: Address): boolean {
  * never on a listed contract. A wallet shows the first and last characters,
  * so the user cannot tell the two apart; Baret compares every character.
  */
-export const lookalike: Detector = (ctx) => {
-  const known = trusted(ctx);
-  const named = requestAddresses(ctx);
-  const pastPayees = new Set(ctx.history.pastPayees);
-  const marks = new Set(ctx.history.marks);
-  const references = [...new Set<Address>([...known, ctx.user, ...named, ...pastPayees])];
-  const out: FindingDraft[] = [];
-  const reported = new Set<string>();
-  for (const suspect of named) {
-    // An address the user really paid is the original, not the copy.
-    if (known.has(suspect) || suspect === ctx.user || pastPayees.has(suspect)) continue;
-    for (const expected of references) {
-      if (!looksAlike(suspect, expected)) continue;
-      // Two unknown addresses that copy each other: one finding for the pair.
-      const pair = [suspect, expected].sort().join();
-      if (reported.has(pair)) continue;
-      reported.add(pair);
-      out.push({
-        code: "LOOKALIKE_ADDRESS",
-        values: { address: suspect, expected },
-        details: {
-          imitates: known.has(expected)
-            ? "known"
-            : expected === ctx.user
-              ? "self"
-              : pastPayees.has(expected)
-                ? "history"
-                : expected === payee(ctx)
-                  ? "payee"
-                  : "request",
-          // The copy already sits in the user's history without ever being paid: planted.
-          planted: marks.has(suspect),
-        },
-      });
-    }
-  }
-  return out;
-};
+export const lookalike: Detector = (ctx) =>
+  lookalikeFindings({
+    named: requestAddresses(ctx),
+    known: trusted(ctx),
+    self: ctx.user,
+    payee: payee(ctx),
+    pastPayees: ctx.history.pastPayees,
+    marks: ctx.history.marks,
+    alike: (a, b) => looksAlike(a as Address, b as Address),
+  });
 
 const payee = (ctx: EvmContext): Address | null => {
   const payTo = ctx.payment?.requirements.payTo;

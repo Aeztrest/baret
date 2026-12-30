@@ -37,6 +37,19 @@ describe("JsonNearRpc", () => {
     expect(twice.calls()).toBe(3);
   });
 
+  it("asks the next endpoint at once when one is limited or has not seen the block", async () => {
+    const asked: string[] = [];
+    const unknown = { error: { cause: { name: "UNKNOWN_BLOCK" } } };
+    const f = (async (url: string) => {
+      asked.push(url);
+      if (url === "http://a") return new Response("", { status: 429 });
+      return Response.json(url === "http://b" ? unknown : block);
+    }) as unknown as typeof fetch;
+    const rpc = new JsonNearRpc(["http://a", "http://b", "http://c"], 1000, f, [60_000]);
+    expect(await rpc.pin()).toEqual({ height: 7n, hash: "h" });
+    expect(asked).toEqual(["http://a", "http://b", "http://c"]);
+  });
+
   it("gives up after the third failure, as unavailable (503), never a verdict", async () => {
     const { f, calls } = fetchSeq([503, 503, 503, 200]);
     await expect(new JsonNearRpc("http://rpc", 1000, f, FAST).pin()).rejects.toBeInstanceOf(
