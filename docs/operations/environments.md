@@ -54,6 +54,7 @@ Last verified: 2026-11-07
 | `BARET_ZEPTOMAIL_URL` | no | the send endpoint of the ZeptoMail account's region (default `https://api.zeptomail.eu/v1.1/email`; the Baret account is in the EU) |
 | `BARET_MAIL_FROM` | no | the sender, an address on a domain verified in ZeptoMail (default `approvals@usebaret.com`) |
 | `DATABASE_URL` | staging, production (managed keys need it) | the store (ADR-0016): a `postgres://` or `postgresql://` URL, secret. On Render use the database's **internal** URL (same region, no public hop). Set: the API opens the store and migrates at start-up; if the database does not answer it serves without it and retries (ADR-0017); `/health/ready` reports `store`. Empty: no store |
+| `SENTRY_DSN` | staging, production | the DSN of the Sentry project `baret-api` (ADR-0033), one project for both; `BARET_ENV` names the environment on each event. Empty: errors are only logged. Anything that is not a DSN stops the start |
 | `BARET_BENCHMARK_API_KEY` | no (owner's machine, GitHub secret) | read by `pnpm --filter @baret/api benchmark`, never by the server: a key for the target API, sent with each benchmark call. The calls carry the user agent `baret-benchmark`, which keeps them out of the threat feed with or without it; secret |
 | `BARET_REPLAY_API_KEY` | no (owner's machine only) | read by `pnpm --filter @baret/api review replay`, never by the server: an owner key (one of `BARET_API_KEYS` of the target API), sent with replayed checks so they count as Baret's own and stay out of the threat feed; secret |
 | `BARET_ATTESTATION_KEY` | no | the Ed25519 seed that signs verdicts (TB.7, ADR-0027): 32 bytes, base64 or hex. On staging Render generates it (`generateValue`), and nobody needs to see it; its public key is at `/.well-known/baret-keys.json`. Empty: `attest: true` answers 503 `attestation_unavailable`. Rotation: `docs/operations/security.md` §2 |
@@ -138,6 +139,7 @@ The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A
 |---|---|
 | RPC keys, provider keys, `BARET_API_KEYS` | Render dashboard (per service) |
 | `DATABASE_URL` | Render dashboard (per service; the value comes from the Render Postgres of the same environment) |
+| `SENTRY_DSN` | Render dashboard (per service; Sentry → `baret-api` → Client Keys). It can only send events, not read them |
 | `GITHUB_CLIENT_SECRET` (and its id) | Render dashboard (per service; from the GitHub OAuth App of that environment, owned by the owner's GitHub account) |
 | `GOOGLE_CLIENT_SECRET` (and its id) | Render dashboard (per service; from the Google OAuth client of that environment, in the owner's Google Cloud project) |
 | `NEAR_MARKET_TOKEN`, `NEAR_MARKET_WEBHOOK_SECRET` | Render dashboard (staging); the token also as the GitHub repository secret `NEAR_MARKET_TOKEN` (the fallback poller) |

@@ -26,7 +26,7 @@ export const legal = {
         "What Baret collects when you use its API, sign in or visit usebaret.com, why, where it is kept and how to ask for it to be deleted.",
     },
     title: "Privacy policy",
-    updated: "Last updated 29 December 2026",
+    updated: "Last updated 30 December 2026",
     intro:
       "Baret checks blockchain transactions before they are signed. This page says what data that takes, what Baret keeps and what it does with it.",
     sections: [
@@ -76,6 +76,7 @@ export const legal = {
         title: "Where it is kept",
         body: [
           "The API and its database run on Render, in Frankfurt. The website runs on Vercel. GitHub and Google handle the sign-in on their side. E-mail is sent through Zoho ZeptoMail, from its EU data centre.",
+          "When the API fails, a short report goes to Sentry: the kind of error, where in the code it happened, the chain and the request's id. It never holds your request, your addresses, your IP address or your key.",
           "These providers process data for Baret and keep their own server logs, under their own policies.",
         ],
       },
