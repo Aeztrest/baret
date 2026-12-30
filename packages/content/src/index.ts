@@ -32,6 +32,8 @@ export type { ChainPageKey, ChainPagesContent } from "./web/chains.content.js";
 export { chainPages } from "./web/chains.content.js";
 export type { DocsContent } from "./web/docs.content.js";
 export { API_BASE, docs } from "./web/docs.content.js";
+export type { Guide, GuideKey, GuidesContent } from "./web/guides.content.js";
+export { GUIDE_KEYS, guides } from "./web/guides.content.js";
 export type { HomeContent } from "./web/home.content.js";
 export { home } from "./web/home.content.js";
 export type { IntegrationsContent } from "./web/integrations.content.js";

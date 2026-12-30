@@ -6,6 +6,8 @@ import {
   brand,
   chainPages,
   docs,
+  GUIDE_KEYS,
+  guides,
   home,
   integrations,
   legal,
@@ -15,6 +17,7 @@ import {
   x402,
 } from "@baret/content";
 import { describe, expect, it } from "vitest";
+import { llmsFull } from "../scripts/llms-full.mjs";
 import { CARDS } from "../scripts/og-cards.mjs";
 import { indexedRoutes, unlistedRoutes } from "../scripts/route-heads.mjs";
 import { LAST_CHANGED, structuredData } from "../scripts/structured-data.mjs";
@@ -36,6 +39,7 @@ const DESCRIPTIONS: Record<string, string> = {
   ...Object.fromEntries(
     Object.entries(chainPages.pages).map(([key, page]) => [key, page.meta.description]),
   ),
+  ...Object.fromEntries(GUIDE_KEYS.map((key) => [key, guides[key].meta.description])),
   integrations: integrations.meta.description,
   x402: x402.meta.description,
   brand: brand.meta.description,
@@ -139,6 +143,14 @@ describe("files a crawler asks for", () => {
     const text = readFileSync(join(PUBLIC, "llms.txt"), "utf8");
     const linked = [...text.matchAll(/\]\(https:\/\/usebaret\.com(\/[^)#]*)/g)].map((m) => m[1]);
     expect(linked.sort()).toEqual(indexed.map((r) => r.path).sort());
+  });
+
+  it("writes every guide into llms-full.txt, with its address", () => {
+    const text = llmsFull("https://usebaret.com");
+    for (const key of GUIDE_KEYS) {
+      expect(text).toContain(`## ${guides[key].title}\n\nhttps://usebaret.com${routes[key].path} `);
+    }
+    expect(text).not.toContain("undefined");
   });
 
   it("does not block a noindex page in robots.txt, where the tag could not be read", () => {

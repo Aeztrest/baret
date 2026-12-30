@@ -18,7 +18,7 @@ export const docs = {
   meta: {
     // The page title is a literal in apps/web/src/routes.ts (scripts/route-heads.mjs reads it).
     description:
-      "One HTTP call before a wallet or an AI agent signs: send the transaction, get safe, caution or blocked with the reasons.",
+      "Send what your AI agent or wallet is about to sign in one HTTP call. Get safe, caution or blocked back with the reasons. Your first check in minutes.",
   },
 
   title: "Check a transaction before it is signed",

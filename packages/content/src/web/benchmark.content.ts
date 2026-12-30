@@ -5,7 +5,7 @@
 export const benchmark = {
   meta: {
     description:
-      "Baret's public benchmark: harmful and ordinary transactions with known answers, judged by the live API every day, with every miss listed.",
+      "Does Baret catch bad payments? Read every test transaction, the right answer and what the live API said. The wrong answers are listed too.",
   },
   title: "What Baret gets right, and what it gets wrong.",
   body: "The live API judges {total} transactions with known answers. Below is the full run of {date}, including the cases it got wrong.",

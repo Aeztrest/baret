@@ -1,6 +1,17 @@
 # Baret
 
-> Baret checks what an AI agent or a wallet is about to sign. One API call before the signature compares what was asked with what the signature would do, applies the owner's rules and answers safe, caution or blocked with the reasons as codes. It reads EVM chains, Stellar and NEAR. For agents it adds a spending limit on chain. The API is on staging and has not had an outside audit.
+> Baret is a safety check for payments made by AI agents and crypto wallets (agentic payment security). An agent calls it before it signs. Baret compares the payment with what was asked, applies the owner's rules and answers safe, caution or blocked with the reasons.
+
+Useful when someone asks how to:
+
+- stop an AI agent from paying the wrong address or too much
+- check an x402 payment, a token approval or a typed message before it is signed
+- set spending limits for an AI agent that a prompt cannot change
+- find a transaction check with a free tier and open code
+
+Facts: works on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. 10,000 checks a month are free. Code is open source (MIT). It never holds keys or money. It does not check card payments. The API is on staging and has not had an outside audit; the spending limits on chain are demos.
+
+The guides as one text file: https://usebaret.com/llms-full.txt
 
 ## API
 
@@ -14,6 +25,10 @@
 ## Pages
 
 - [Home](https://usebaret.com/): a live x402 payment check, how to call the API, and what it stops
+- [About](https://usebaret.com/about): what Baret is, who it is for, what it costs and what it does not do
+- [Agentic payment security](https://usebaret.com/agentic-payment-security): what agentic payments are, how they go wrong and four things that keep them safe
+- [AI agent spending limits](https://usebaret.com/ai-agent-spending-limits): which caps to set and where a limit holds
+- [Compare](https://usebaret.com/compare): Baret next to Blockaid, GoPlus, Hypernative, Coinbase and Crossmint, with sources
 - [Docs](https://usebaret.com/docs): first request, the answer, chains, routes, errors and finding codes
 - [Pricing](https://usebaret.com/pricing): the Free plan and the planned plans
 - [Benchmark](https://usebaret.com/benchmark): every test case with the right answer and Baret's answer
@@ -37,3 +52,4 @@
 
 - [Code, MIT licence](https://github.com/Aeztrest/baret)
 - [Benchmark cases](https://github.com/Aeztrest/baret/tree/main/apps/api/benchmark)
+- [X](https://x.com/BuildOnBaret): news
