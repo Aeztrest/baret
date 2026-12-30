@@ -1,6 +1,6 @@
 # Listings and texts for other sites
 
-Status: **in progress** (drafts, nothing submitted yet; TASKS.md TF.26)
+Status: **in progress** (drafts, nothing submitted yet; TASKS.md TF.28)
 Last verified: 2026-12-30
 
 Search engines and AI assistants repeat what several sites say about a product. This page holds the texts to give those sites, so every listing says the same true thing. The owner submits them: each needs an account, an agreement to terms or a statement only the owner can make.

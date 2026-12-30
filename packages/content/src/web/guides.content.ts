@@ -552,7 +552,7 @@ export const guides = {
         },
         {
           q: "How well does it work?",
-          a: "A public set of real transactions with known answers is run against the API every day. The benchmark page shows every case, the misses too.",
+          a: "A public set of transactions with known answers is run against the API every day. The benchmark page shows every case, the misses too.",
         },
       ],
     },

@@ -1,41 +1,66 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Aeztrest/baret/main/docs/assets/readme-hero.png" width="820" alt="Baret. Can you trust your agent with your money? The shop asked for one cent. Your agent is about to sign one cent to a thief. Baret says Blocked.">
+</p>
+
 # @baret/guard
 
-A pre-sign check for any chain Baret serves. Send Baret the transaction (or the signed message, or the x402 payment) before you sign it; it answers `safe`, `caution` or `blocked` with the reasons and the balance changes. Your code decides what to do with the answer. It never signs or sends anything.
+**Check a payment before your AI agent or wallet signs it.**
+
+Send Baret what is about to be signed: a transaction, a message or an x402 payment. It tells you who gets the money, what else would change, and answers `safe`, `caution` or `blocked` with the reasons. Your code decides what to do next. This package never signs, sends or holds anything.
+
+[Website](https://usebaret.com) · [Docs](https://usebaret.com/docs) · [Free key](https://usebaret.com/account) · [Code](https://github.com/Aeztrest/baret)
+
+## Install
 
 ```
 npm install @baret/guard
 ```
 
-Built JavaScript with type declarations, plain Node or any bundler. No chain library inside; the only dependencies are `@baret/core` (the shared contract) and `zod`.
+## Your first check
 
-## The smallest working call
+Here we try to send 0.05 ETH to an address from the Ronin bridge theft.
 
 ```ts
 import { TransactionGuard } from "@baret/guard";
 
-const guard = new TransactionGuard({ baseUrl: "https://<your Baret API>" });
+const guard = new TransactionGuard({
+  baseUrl: "https://api.usebaret.com",
+  apiKey: process.env.BARET_API_KEY, // free: https://usebaret.com/account
+});
 
 const verdict = await guard.evaluate({
-  chain: "eip155:10143", // Monad testnet (CAIP-2)
+  chain: "eip155:1", // Ethereum
   request: {
     kind: "call",
     tx: {
-      from: "0x306707be3CD50B1Cca5E27F838AfcfC4fD84C353",
-      to: "0xac9517a70c88480c9fA7E9a280DA485F7f552C29",
-      value: "100000000000000000", // 0.1 MON, in wei
+      from: "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+      to: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+      value: "50000000000000000", // 0.05 ETH, in wei
       data: "0x",
     },
   },
-  policyTemplate: "balanced", // or "strict" / "permissive", or a full `policy`
+  policyTemplate: "balanced", // or "strict", "permissive", or your own `policy`
 });
 
 verdict.decision; // "blocked"
 verdict.findings.map((f) => f.code); // ["KNOWN_MALICIOUS_ADDRESS"]
 ```
 
-Checked on 2026-11-07 with the packed tarballs installed in an empty project, against `apps/api` on Monad testnet (locally, then the staging API `https://baret-api-staging.onrender.com`): the address above (where the NovaSwap drainer sends what it takes, listed in Baret's on-chain registry) comes back `blocked` with `KNOWN_MALICIOUS_ADDRESS`; the same transfer to a plain wallet comes back `safe` with no findings, high confidence.
+What to do with the answer:
 
-## Fail-closed
+| Answer | What it means | Your agent |
+|---|---|---|
+| `safe` | No check found a problem | signs |
+| `caution` | Something is worth a look | asks a person |
+| `blocked` | It breaks a rule or looks like theft | does not sign |
+
+It works on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. The list your server reads is at [`/v1/chains`](https://api.usebaret.com/v1/chains).
+
+Good to know: the API is on staging and has not had an outside audit. `safe` means no check found a problem, not that nothing can go wrong.
+
+## When something goes wrong
+
+No clear answer means no. `evaluate` throws, and your agent does not sign.
 
 | Situation | What `evaluate` does |
 |---|---|

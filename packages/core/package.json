@@ -1,7 +1,15 @@
 {
   "name": "@baret/core",
   "version": "0.2.0",
-  "description": "Baret's shared contract: chain identifiers, effects, findings, the GuardPolicy v2 schema, the verdict and the chain adapter interfaces. No chain library inside.",
+  "description": "The shared types and rules behind @baret/guard: requests, answers, policies and finding codes.",
+  "keywords": [
+    "baret",
+    "x402",
+    "wallet-security",
+    "ai-agents"
+  ],
+  "homepage": "https://usebaret.com",
+  "bugs": "https://github.com/Aeztrest/baret/issues",
   "license": "MIT",
   "repository": {
     "type": "git",
