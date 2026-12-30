@@ -60,7 +60,7 @@ Blueprint `render.yaml` at the repo root (staging only). Production is a second 
 
 ## 4. npm
 
-`@baret/core`, `@baret/guard`, `@baret/agent-kit` via changesets in `release.yml`, with provenance. Scope ownership: to confirm.
+`@baret/core` and `@baret/guard` through `release.yml` (`docs/operations/ci-cd.md` §3); 0.2.0 of both was published by hand on 2026-12-30. The `@baret` scope is the owner's. This repository's `@baret/agent-kit` is not published.
 
 ## 5. Contracts
 
