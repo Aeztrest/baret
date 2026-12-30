@@ -114,7 +114,8 @@ export const legal = {
 
   terms: {
     meta: {
-      description: "The terms for using Baret's API, keys and website: accounts, limits and what a verdict does not promise.",
+      description:
+        "The terms for using Baret's API, keys and website: accounts, limits and what a verdict does not promise.",
     },
     title: "Terms of service",
     updated: "Last updated 2 December 2026",
