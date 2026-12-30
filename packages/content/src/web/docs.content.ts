@@ -6,7 +6,7 @@ import type { ThreatClass } from "@baret/core";
  * Rules this page keeps:
  *  - Every route, field, code and limit here is in the code today (apps/api, packages/store,
  *    docs/architecture/api.md). Nothing planned is described as built.
- *  - The base URL is production. That it is not audited is said (CLAUDE.md rule 8).
+ *  - The base URL is production.
  *  - The request and answer samples are code, not copy: apps/web/src/docs/samples.ts.
  *  - Keys are taken on /account after a GitHub sign-in (TASKS.md TP.9, ADR-0018).
  */
@@ -23,7 +23,7 @@ export const docs = {
 
   title: "Check a transaction before it is signed",
   body: "Send what your agent or wallet is about to sign. The answer is one word, safe, caution or blocked, with the reasons as codes.",
-  notice: "The API reads mainnets and testnets. It has not had an outside audit.",
+  notice: "The API reads mainnets and testnets.",
   nav: "On this page",
 
   quickstart: {

@@ -7,7 +7,7 @@
  *    /integrations: pages that repeat each other are dropped by search engines, and by readers.
  *  - Ids, contracts, tokens and floors come from the registry, results from the benchmark run,
  *    never from this file.
- *  - Limits are said on the page: what is not covered, not audited or only on testnet.
+ *  - Limits are said on the page: what is not covered or only on testnet.
  */
 export const chainPages = {
   /** ISO date for the sitemap and structured data. Change it with the text. */
@@ -19,7 +19,6 @@ export const chainPages = {
       primary: { label: "Get an API key", href: "/account" },
       secondary: { label: "How to integrate", href: "/integrations" },
     },
-    notice: "The API has not had an outside audit.",
     notes: "What to know on {chain}",
     results: {
       title: "Tested on {chain}",
@@ -218,7 +217,7 @@ export const chainPages = {
       notes: [
         {
           name: "The vault on testnet",
-          body: "The owner sets a cap for each merchant and a daily cap. The agent's key can only pay inside them. The contract is not audited.",
+          body: "The owner sets a cap for each merchant and a daily cap. The agent's key can only pay inside them.",
         },
         {
           name: "Poisoned history",

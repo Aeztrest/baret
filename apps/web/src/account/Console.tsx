@@ -290,7 +290,6 @@ export function Console({
         </header>
         <div className="page-body">{children}</div>
         <footer className="page-foot">
-          <p>{common.app.status}</p>
           <ul>
             {common.app.legal.map((l) => (
               <li key={l.href}>

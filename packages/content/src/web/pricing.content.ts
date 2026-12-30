@@ -92,7 +92,7 @@ export const pricing = {
       },
       {
         q: "Is it ready for production?",
-        a: "The API reads mainnets today. It has no uptime promise and has not had an outside audit. Test with it first.",
+        a: "The API reads mainnets today. It has no uptime promise. Test with it first.",
       },
     ],
   },

@@ -82,13 +82,12 @@ export function SiteMenu({
           </div>
         </div>
 
-        <div className="mx-3 mt-2 flex flex-wrap items-center justify-between gap-x-6 border-t border-[color:var(--rule)] pt-1.5">
-          <p className="py-2 text-sm text-[color:var(--fg-muted)]">{menu.status}</p>
+        <div className="mx-3 mt-2 flex items-center border-t border-[color:var(--rule)] pt-1.5 lg:hidden">
           <Link
             to={common.nav.signIn.href}
             viewTransition
             onClick={onFollow}
-            className="menu-small font-medium lg:hidden"
+            className="menu-small font-medium"
           >
             {common.nav.signIn.label}
           </Link>

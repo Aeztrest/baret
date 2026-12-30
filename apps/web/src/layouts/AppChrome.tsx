@@ -38,9 +38,8 @@ export function AppFooter(): JSX.Element {
   return (
     <footer className="night border-t border-[color:var(--rule)]">
       <div
-        className={`mx-auto flex w-full flex-wrap items-center justify-between gap-x-8 gap-y-2 py-6 text-sm text-[color:var(--fg-muted)] ${ROW}`}
+        className={`mx-auto flex w-full flex-wrap items-center justify-end gap-x-8 gap-y-2 py-6 text-sm text-[color:var(--fg-muted)] ${ROW}`}
       >
-        <p>{app.status}</p>
         <ul className="flex flex-wrap gap-x-6">
           {app.legal.map((l) => (
             <li key={l.href}>

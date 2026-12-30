@@ -136,10 +136,6 @@ export const x402 = {
         name: "A site that was always dishonest",
         body: "With no pins, no history and no report against it, a new payee looks new, not bad. Caps keep that loss small.",
       },
-      {
-        name: "Where Baret itself stands",
-        body: "The API has not had an outside audit. Test with it first.",
-      },
     ],
   },
 

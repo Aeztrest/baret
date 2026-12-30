@@ -104,7 +104,7 @@ Deployed on Vercel; `/api/*` rewrites to the API of the environment (`docs/opera
 | Shape | What can be picked up has round corners (buttons 12 px, cards and panels 20 px, the check's sheet 24 px, the limit tank 28 px, the header 14 px). Tables and lists keep plain 1 px rules. No chamfer or numbered eyebrow. |
 | Pictures | No stock or generated pictures and no drawn mascot. The picture is the board and the hex field (`src/site/HexField.tsx`): the characters an address is made of. |
 | Motion | From React Bits (table below). What moves on its own for more than five seconds has a pause button (the first screen); the hex field elsewhere answers the pointer only. Off with reduced motion. No intro, custom cursor or smooth scroll. |
-| Proof | A number comes from a data file or the registry, with its date. Testnet, staging and "not audited" are said where the claim is made. |
+| Proof | A number comes from a data file or the registry, with its date. Testnet and staging are said where the claim is made. Nothing says or suggests that an audit was done; that there has been none is stated in the terms and is not repeated on other pages (owner, 2026-12-30). |
 
 **React Bits** (ADR-0029). The components are copied unchanged into `apps/web/src/reactbits` and used through our own wrappers:
 

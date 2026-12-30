@@ -9,7 +9,7 @@ Useful when someone asks how to:
 - set spending limits for an AI agent that a prompt cannot change
 - find a transaction check with a free tier and open code
 
-Facts: works on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. 10,000 checks a month are free. Code is open source (MIT). It never holds keys or money. It does not check card payments. The API has not had an outside audit; the spending limits on chain are demos.
+Facts: works on Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Smart Chain, Avalanche, HyperEVM, Monad, Stellar and NEAR. 10,000 checks a month are free. Code is open source (MIT). It never holds keys or money. It does not check card payments. The spending limits on chain are demos.
 
 The guides as one text file: https://usebaret.com/llms-full.txt
 

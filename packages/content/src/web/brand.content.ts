@@ -136,12 +136,12 @@ export const brand = {
       },
       {
         name: "One paragraph",
-        text: "Baret checks what an AI agent or a wallet is about to sign. One API call before the signature compares what was asked with what the signature would do, applies the owner's rules and answers Safe, Caution or Blocked with the reasons. It reads EVM chains, Stellar and NEAR. For agents it adds a spending limit on chain. Neither the API nor the contracts have had an outside audit.",
+        text: "Baret checks what an AI agent or a wallet is about to sign. One API call before the signature compares what was asked with what the signature would do, applies the owner's rules and answers Safe, Caution or Blocked with the reasons. It reads EVM chains, Stellar and NEAR. For agents it adds a spending limit on chain.",
       },
     ],
     name: "Write Baret, with one capital. All capitals belong to the logo. Packages and addresses are lowercase: @baret/guard, usebaret.com.",
     promise:
-      "Say what Baret checked. Do not say that it makes anyone safe, that it is audited or that a chain endorses it.",
+      "Say what Baret checked. Do not say that it makes anyone safe or that a chain endorses it.",
   },
 
   rules: {

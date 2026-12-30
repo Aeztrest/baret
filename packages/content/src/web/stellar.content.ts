@@ -6,7 +6,7 @@
  *
  * Rules this page keeps:
  *  - Mainnet is said where the wallet is shown, with what is at stake: a few USDC, small
- *    caps, a limit contract that is not audited.
+ *    caps.
  *  - The recorded runs are the ones on chain (2026-10-07 and 2026-10-11 on mainnet, the
  *    2026-12-15 renewal, the 2026-12-15 rehearsal on testnet), with their hashes and the
  *    CAIP-2 chain each one is on. They were made with the spend-limit tool, which does not
@@ -29,7 +29,7 @@ export const stellar = {
       secondary: { label: "Read the wallet", href: "#wallet" },
     },
     notice:
-      "The wallet on this page is on Stellar mainnet and holds a few real USDC. Its limits are small on purpose, and the limit contract is not audited. The page only reads; it never signs.",
+      "The wallet on this page is on Stellar mainnet and holds a few real USDC. Its limits are small on purpose. The page only reads; it never signs.",
   },
 
   layers: {
