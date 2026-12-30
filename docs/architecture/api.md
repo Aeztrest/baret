@@ -101,6 +101,8 @@ Clients treat any non-2xx as **Blocked** ("Can't reach Baret").
 
 Every answer carries `x-request-id` (Fastify's request id; the same value is the verdict's `meta.requestId` and the check log's `request_id`), so a customer can name one call to support. Rate-limited routes carry `x-ratelimit-limit`, `x-ratelimit-remaining`, `x-ratelimit-reset` (seconds). CORS exposes all of them.
 
+**Error tracking (ADR-0033).** With `SENTRY_DSN` set, whatever the API logs at `warn` or above with an `err`, and a crash, is also sent to Sentry (`apps/api/src/error-tracking.ts`), at most once a minute per kind of error. Sent: the error's class, code and stack frames, the fixed log text, and the tags `chain`, `route`, `method`, `source`, `provider` and `request_id`. Never sent: the error's own message, the request's body, URL or headers, addresses, IPs or keys.
+
 ## 4. Auth and limits
 
 - Development: open. Staging: open with IP limits. Production: `x-api-key` (required; refused at start-up without `BARET_API_KEYS`). Two keyless calls are let through where keys are required: `POST /v1/analyze` and `POST /v1/explain` marked by the site's edge (`BARET_EDGE_SECRET`), so the live check on the site works; 20 a minute each per visitor.

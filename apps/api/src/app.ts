@@ -40,6 +40,7 @@ import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth
 import { type CapAlertDeps, sendCapAlert } from "./cap-alert.js";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
+import { type ErrorTracker, trackLogged } from "./error-tracking.js";
 import { EXPLAIN_PATH, type Explainer, registerExplain } from "./explain.js";
 import { KeyTurns } from "./key-turns.js";
 import { MARKET_WEBHOOK_PATH, type MarketWebhookDeps, registerMarketWebhook } from "./market.js";
@@ -58,6 +59,8 @@ export interface ApiDeps {
   engine: Engine;
   /** Health of one served chain (the family adapter's `health`). */
   health: (chain: ChainConfig) => Promise<ChainHealth>;
+  /** Where logged errors also go (ADR-0033); absent: only the log has them. */
+  tracker?: ErrorTracker | null;
   /** The commit this build came from, when the host says (Render: RENDER_GIT_COMMIT). */
   commit?: string | null;
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
@@ -147,7 +150,10 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   const { config, engine } = deps;
   const keyTurns = new KeyTurns();
   const app = Fastify({
-    logger: { level: config.logLevel },
+    logger: {
+      level: config.logLevel,
+      ...(deps.tracker ? { hooks: { logMethod: trackLogged(deps.tracker) } } : {}),
+    },
     bodyLimit: 256 * 1024,
     // The API sits behind its host's proxy and the sites' rewrites: without this every
     // visitor shares one rate-limit bucket (Metropolis G-01). Which X-Forwarded-For entry
@@ -218,7 +224,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
     if ((err as { statusCode?: number }).statusCode === 429) {
       return reply.code(429).send({ error: (err as unknown as { error: unknown }).error });
     }
-    req.log.error({ err }, "unhandled error");
+    req.log.error({ err, method: req.method, route: req.routeOptions.url }, "unhandled error");
     // Never forward an internal message to a client.
     return sendError(reply, 500, "internal_error", "the request could not be completed");
   });
@@ -798,7 +804,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
       }
       if (err instanceof ChainUnavailableError) {
         // Fail closed: no verdict. Clients show "Can't reach Baret" (Blocked).
-        req.log.warn({ err }, "chain unavailable");
+        const { chain } = req.body as { chain?: unknown };
+        req.log.warn({ err, chain }, "chain unavailable");
         return sendError(reply, 503, "rpc_unavailable", "the chain could not be read");
       }
       throw err;

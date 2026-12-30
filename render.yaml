@@ -89,6 +89,9 @@ services:
       # owner creates by hand (a paid service, so it is not declared in this blueprint).
       - key: DATABASE_URL
         sync: false
+      # Error tracking (ADR-0033): the DSN of the Sentry project `baret-api`.
+      - key: SENTRY_DSN
+        sync: false
       # Public lists fetched into the store (TB.19, ADR-0025); needs DATABASE_URL.
       - key: BARET_REPORTED_FEEDS
         value: scamsniffer
