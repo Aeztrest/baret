@@ -351,6 +351,16 @@ export const common = {
    * The footer keys each link by its href, so one group never lists the same
    * href twice.
    */
+  /** The cookie question (apps/web, src/consent). What it says is optional must match /privacy. */
+  cookies: {
+    title: "Cookies on Baret",
+    body: "Necessary cookies keep you signed in and remember this choice. Optional cookies show us how the site is used, with a recording of your visit that hides what you type. They stay off unless you accept all.",
+    more: { label: "Privacy policy", href: "/privacy" },
+    choices: { all: "Accept all", necessary: "Necessary only", none: "Reject all" },
+    /** The footer button that opens the question again. */
+    settings: "Cookie settings",
+  },
+
   footer: {
     tagline,
     note: "Code is open source under the MIT licence.",

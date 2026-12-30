@@ -295,11 +295,11 @@ body:has(.console-wait) :is(.app-bar, #main ~ footer) {
   display: flex;
   gap: 1.25rem;
 }
-.page-foot a {
+.page-foot :is(a, button) {
   display: inline-block;
   min-height: 1.5rem;
 }
-.page-foot a:hover {
+.page-foot :is(a, button):hover {
   color: var(--fg);
   text-decoration: underline;
 }

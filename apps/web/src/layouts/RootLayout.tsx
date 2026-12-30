@@ -9,6 +9,8 @@ import {
   useOutlet,
   useRouteError,
 } from "react-router";
+import { useAnalytics } from "../analytics/analytics.js";
+import { CookieConsent } from "../consent/CookieConsent.js";
 import { routes } from "../routes.js";
 import { isAppPath, SITE_HOST } from "../site/hosts.js";
 import { AppFooter, AppHeader } from "./AppChrome.js";
@@ -127,6 +129,7 @@ function Chrome() {
   // the footer waits for the page instead of jumping down when it lands.
   const outlet = useOutlet();
   const inApp = isAppPath(pathname);
+  useAnalytics();
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -140,6 +143,7 @@ function Chrome() {
         <link rel="canonical" href={`https://${SITE_HOST}${pathname}`} />
       )}
       <SkipLink />
+      <CookieConsent />
       {inApp ? <AppHeader /> : <SiteHeader pathname={pathname} />}
       <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">
         {outlet}

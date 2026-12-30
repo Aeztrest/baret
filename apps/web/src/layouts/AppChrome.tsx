@@ -2,6 +2,7 @@ import { common } from "@baret/content";
 import { Mark } from "@baret/ui";
 import type { JSX } from "react";
 import { Link } from "react-router";
+import { CookieSettings } from "../consent/CookieConsent.js";
 import { ROW } from "./nav.js";
 
 /**
@@ -51,6 +52,9 @@ export function AppFooter(): JSX.Element {
               </Link>
             </li>
           ))}
+          <li>
+            <CookieSettings className="inline-flex min-h-11 items-center hover:text-[color:var(--fg)]" />
+          </li>
         </ul>
       </div>
     </footer>

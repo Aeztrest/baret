@@ -1,0 +1,57 @@
+/* The cookie question: over the page's foot, under the skip link. */
+@layer components {
+  .consent {
+    position: fixed;
+    z-index: 40;
+    inset-inline: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    display: grid;
+    gap: 1rem 2rem;
+    align-items: center;
+    max-width: 1180px;
+    max-height: calc(100dvh - 2rem);
+    margin-inline: auto;
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 1px solid var(--rule);
+    border-radius: 16px;
+    background: var(--ground);
+    color: var(--fg);
+    box-shadow: 0 12px 40px rgb(0 0 0 / 0.28);
+  }
+  .consent:focus {
+    outline: none;
+  }
+  .consent-text {
+    max-width: 68ch;
+  }
+  .consent-actions {
+    display: grid;
+    gap: 0.5rem;
+  }
+  @media (min-width: 640px) {
+    .consent-actions {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1100px) {
+    .consent {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+  }
+  /* Room to scroll the page's end, and what has the focus, clear of the question. */
+  html:has(.consent) {
+    scroll-padding-bottom: 20rem;
+  }
+  body:has(.consent) {
+    padding-bottom: 20rem;
+  }
+  @media (min-width: 640px) {
+    html:has(.consent) {
+      scroll-padding-bottom: 13rem;
+    }
+    body:has(.consent) {
+      padding-bottom: 13rem;
+    }
+  }
+}

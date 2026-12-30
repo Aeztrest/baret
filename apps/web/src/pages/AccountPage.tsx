@@ -15,6 +15,7 @@ import {
   signOut,
 } from "../account/api.js";
 import { Dashboard } from "../account/Dashboard.js";
+import { customer, track } from "../analytics/analytics.js";
 import { HexField } from "../site/HexField.js";
 
 /**
@@ -89,6 +90,7 @@ function useRememberSignIn(): void {
     const provider = signedInWith(window.location.search);
     if (!provider) return;
     rememberProvider(provider);
+    track("signed_in", { provider });
     const url = new URL(window.location.href);
     url.searchParams.delete("signedin");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
@@ -126,6 +128,12 @@ export function Component(): JSX.Element {
     reload();
     return () => current.current?.abort();
   }, [reload]);
+
+  // An answer that says neither (an error) changes nothing.
+  useEffect(() => {
+    if (state?.kind === "signedIn") customer(state.account.account.name);
+    if (state?.kind === "signedOut") customer(null);
+  }, [state]);
 
   if (state?.kind === "signedIn") {
     return (

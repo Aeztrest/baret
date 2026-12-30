@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { type JSX, type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { CookieSettings } from "../consent/CookieConsent.js";
 import type { Live } from "./useLive.js";
 import { timeOf } from "./when.js";
 
@@ -296,6 +297,9 @@ export function Console({
                 <Link to={l.href}>{l.label}</Link>
               </li>
             ))}
+            <li>
+              <CookieSettings className="" />
+            </li>
           </ul>
         </footer>
       </div>
