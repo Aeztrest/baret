@@ -22,13 +22,7 @@ export function Legal({
         id={id}
         title={page.title}
         body={page.intro}
-        after={
-          <p className={T.small}>
-            {page.updated}
-            <br />
-            {legal.draft}
-          </p>
-        }
+        after={<p className={T.small}>{page.updated}</p>}
       />
       <article className="wrap legal">
         {page.sections.map((s) => (
