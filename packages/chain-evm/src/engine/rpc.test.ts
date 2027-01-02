@@ -61,6 +61,43 @@ describe("a node that is busy", () => {
   }, 15_000);
 });
 
+describe("a sender without the funds", () => {
+  // The nodes' own words, read on 2027-01-02: reth (Base, OP Mainnet), Nitro (Arbitrum One).
+  it.each([
+    [-32003, "EVM error: OutOfFunds"],
+    [-32000, "err: insufficient funds for gas * price + value: address 0x1 have 1 want 2"],
+  ])("is a failed call, not a node that is down (%i %s)", async (code, message) => {
+    server = createServer((req, res) => {
+      let body = "";
+      req.on("data", (chunk) => {
+        body += chunk;
+      });
+      req.on("end", () => {
+        const parsed = JSON.parse(body);
+        const answer = (r: { id: number }) => ({
+          jsonrpc: "2.0",
+          id: r.id,
+          error: { code, message },
+        });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify(Array.isArray(parsed) ? parsed.map(answer) : answer(parsed)));
+      });
+    });
+    await new Promise<void>((resolve) => server?.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address() as AddressInfo;
+    const outcome = await rpcFor(`http://127.0.0.1:${port}`).call(
+      {
+        from: "0x0000000000000000000000000000000000000001",
+        to: "0x0000000000000000000000000000000000000002",
+        data: "0x",
+        value: 5n,
+      },
+      1n,
+    );
+    expect(outcome).toMatchObject({ ok: false });
+  });
+});
+
 describe("tokenTransfers", () => {
   /** A node that refuses log queries over `limit` blocks, as Monad's public RPC does over 100. */
   async function logNode(
