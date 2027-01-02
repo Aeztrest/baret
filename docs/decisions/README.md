@@ -48,7 +48,8 @@ One file per decision: `NNNN-short-title.md`. An ADR is never edited to reverse 
 | [0037](0037-terms-acceptance-and-check-log-limits.md) | Accounts accept the terms, and production keeps the check log with limits | Accepted (supersedes ADR-0016 point 5) |
 | [0038](0038-visitor-analytics-with-posthog.md) | Visitor analytics with PostHog, only after a yes | Accepted |
 | [0039](0039-x402-from-the-evm-vault.md) | x402 payments out of the EVM vault, within its limits | Accepted |
-| [0040](0040-plans-are-sold-through-paddle.md) | How plans are sold through Paddle | Accepted |
+| [0040](0040-adjustable-rules-and-live-checks.md) | A softer Strict, single rules by name, and a live view of the agents | Accepted |
+| [0041](0041-plans-are-sold-through-paddle.md) | How plans are sold through Paddle | Accepted |
 
 ## Template
 

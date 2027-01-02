@@ -164,7 +164,7 @@ const envSchema = z.object({
         .regex(/^pdl_(live|sdbx)_apikey_/, "must be a Paddle API key (pdl_…_apikey_…)")
         .nullable(),
     ),
-  /** Sandbox only: the sign-in identities that may buy with a test card (ADR-0040). */
+  /** Sandbox only: the sign-in identities that may buy with a test card (ADR-0041). */
   PADDLE_TESTERS: list.pipe(
     z.array(z.string().regex(/^(github|google):\d+$/, "must be github:<id> or google:<id>")),
   ),

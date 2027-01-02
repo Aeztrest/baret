@@ -3,10 +3,23 @@
  * that reads a site's text instead of its pages (llmstxt.org). Made from the same copy at build
  * time, so it cannot say anything the pages do not.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { guides } from "../../../packages/content/src/web/guides.content.ts";
 import { pricing } from "../../../packages/content/src/web/pricing.content.ts";
 import { x402 } from "../../../packages/content/src/web/x402.content.ts";
 
+/** The sample files of a guide for an agent framework (src/docs/agent-samples.ts). */
+const code = (key) =>
+  [
+    ["Python", "py"],
+    ["TypeScript", "ts"],
+  ]
+    .map(([label, ext]) => {
+      const file = join(import.meta.dirname, `../src/docs/agents/${key}.${ext}.txt`);
+      return `${label}:\n\n\`\`\`${ext}\n${readFileSync(file, "utf8").trimEnd()}\n\`\`\``;
+    })
+    .join("\n\n");
 const items = (list) => list.map((i) => `- ${i.name}: ${i.body}`).join("\n");
 const questions = ({ title, items: list }) =>
   `### ${title}\n\n${list.map(({ q, a }) => `Q: ${q}\nA: ${a}`).join("\n\n")}`;
@@ -18,7 +31,13 @@ const table = ({ columns, rows }) =>
     })
     .join("\n");
 const section = (s) =>
-  [`### ${s.title}`, s.body, s.items && items(s.items), s.table && table(s.table)]
+  [
+    `### ${s.title}`,
+    s.body,
+    s.code && code(s.code),
+    s.items && items(s.items),
+    s.table && table(s.table),
+  ]
     .filter(Boolean)
     .join("\n\n");
 
@@ -51,5 +70,5 @@ export function llmsFull(site) {
     plans,
     questions(pricing.questions),
   ].join("\n\n");
-  return `${["# Baret", guide("about"), guide("security"), guide("limits"), x, guide("compare"), price].join("\n\n")}\n`;
+  return `${["# Baret", guide("about"), guide("security"), guide("limits"), guide("langchain"), x, guide("compare"), price].join("\n\n")}\n`;
 }

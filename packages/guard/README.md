@@ -40,6 +40,7 @@ const verdict = await guard.evaluate({
     },
   },
   policyTemplate: "balanced", // or "strict", "permissive", or your own `policy`
+  // policyChanges: { "core.maxLossPercent": 25 }, // change single rules by name
 });
 
 verdict.decision; // "blocked"

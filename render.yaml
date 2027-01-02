@@ -107,7 +107,7 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
-      # Paid plans (ADR-0040): the live Paddle account's API key and webhook secret, both or
+      # Paid plans (ADR-0041): the live Paddle account's API key and webhook secret, both or
       # neither; without them no plan can be bought.
       - key: PADDLE_API_KEY
         sync: false

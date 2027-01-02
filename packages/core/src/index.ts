@@ -10,6 +10,7 @@ export * from "./lookalike.js";
 export * from "./metadata.js";
 export * from "./migrate.js";
 export * from "./policy.js";
+export * from "./policy-changes.js";
 export * from "./policy-templates.js";
 export * from "./sign-in.js";
 export * from "./threats.js";

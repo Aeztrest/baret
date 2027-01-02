@@ -173,7 +173,7 @@ export const guides = {
         },
       ],
     },
-    related: ["limits", "x402", "compare"],
+    related: ["limits", "langchain", "x402", "compare"],
   },
 
   limits: {
@@ -559,6 +559,132 @@ export const guides = {
     related: ["security", "compare", "docs"],
   },
 
+  langchain: {
+    meta: {
+      description:
+        "Let a LangChain agent pay without letting it pay a thief. Working Python and TypeScript code that checks every payment before the wallet signs it.",
+    },
+    published: "2026-12-30",
+    updated: "2026-12-30",
+    title: "Secure payments for a LangChain agent",
+    body: "Put the check inside the tool that pays. The agent asks to send money, your code asks Baret, and the wallet signs only when the answer is safe.",
+    sections: [
+      {
+        id: "code",
+        title: "A payment tool that checks first",
+        body: "This agent can send ETH on Base. It is the whole program, except for your wallet: bring your own address and your own function that signs and sends.",
+        code: "langchain",
+        items: [
+          {
+            name: "Install for Python",
+            body: "pip install langchain langchain-openai httpx",
+          },
+          {
+            name: "Install for TypeScript",
+            body: "npm install langchain @langchain/openai @baret/guard viem zod",
+          },
+          {
+            name: "Keys",
+            body: "Put your free Baret key in BARET_API_KEY and your model's key where LangChain expects it, such as OPENAI_API_KEY.",
+          },
+        ],
+        link: { label: "Get a free Baret key", href: "/account" },
+      },
+      {
+        id: "why",
+        title: "Why the check goes inside the tool",
+        items: [
+          {
+            name: "The model cannot skip it",
+            body: "A separate tool called check_payment is only a suggestion. A model that was tricked by a web page can pay without calling it. Code inside the paying tool always runs.",
+          },
+          {
+            name: "What is checked is what is signed",
+            body: "The tool builds the transaction once, sends it to Baret and signs that same transaction. Do not build it again after the check.",
+          },
+          {
+            name: "The agent learns why",
+            body: "A refused payment comes back as text with the reasons. The agent can tell you about it or look for another way to do its job.",
+          },
+        ],
+      },
+      {
+        id: "try",
+        title: "See it refuse a payment",
+        body: "Ask your agent to send 0.001 ETH to each of these. Use a test wallet: the first one is really sent.",
+        table: {
+          columns: ["Send to", "What the tool returns", "Is it signed?"],
+          rows: [
+            {
+              name: "An address of yours that is already in use",
+              cells: [
+                "Sent, with the transaction's hash. A brand-new address can get caution.",
+                "Yes, when the answer is safe",
+              ],
+            },
+            {
+              name: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96, from the Ronin bridge theft",
+              cells: [
+                "Not sent. Baret says blocked, with KNOWN_MALICIOUS_ADDRESS among the reasons",
+                "No",
+              ],
+            },
+            {
+              name: "Any address, with a wrong Baret key",
+              cells: ["Not sent. Baret says blocked: CHECK_FAILED", "No"],
+            },
+          ],
+        },
+        link: { label: "What each code means", href: "/docs#codes" },
+      },
+      {
+        id: "next",
+        title: "Before you give it real money",
+        items: [
+          {
+            name: "Set your own rules",
+            body: "Bind caps and allowed addresses to the API key in the dashboard, then leave policyTemplate out. The agent cannot change them from a prompt.",
+          },
+          {
+            name: "Decide what caution does",
+            body: "Here caution is not sent. To let a person decide, use LangChain's human-in-the-loop middleware. It pauses the tool until someone approves, and it needs a checkpointer.",
+          },
+          {
+            name: "Keep the wallet small",
+            body: "Give the agent its own wallet with only what you can lose. The check does not help if someone steals the key.",
+          },
+          {
+            name: "Other payments",
+            body: "The same call reads token transfers, approvals, typed messages and x402 payments. Only the request field changes.",
+          },
+        ],
+        link: { label: "Which limits to set", href: "/ai-agent-spending-limits" },
+      },
+    ],
+    questions: {
+      title: "Common questions",
+      items: [
+        {
+          q: "How do I stop a LangChain agent from sending money to the wrong address?",
+          a: "Check the transaction inside the tool that sends it, before it is signed. Refuse when the check does not say safe, and also when it does not answer.",
+        },
+        {
+          q: "Is a rule in the system prompt enough?",
+          a: "No. The model reads the prompt and the web page with the same eyes, and a page can talk it out of the rule. Code and server rules cannot be talked to.",
+        },
+        {
+          q: "Does it work with LangGraph?",
+          a: "Yes. The check lives in the tool, so any graph that calls the tool gets it.",
+        },
+        {
+          q: "Does Baret see my wallet's key?",
+          a: "No. It gets the transaction before it is signed and gives an answer. Your own code signs and sends.",
+        },
+      ],
+    },
+    related: ["security", "limits", "x402"],
+  },
+
   /** The names of the pages a guide may point to at its end. */
   more: {
     title: "Read next",
@@ -572,8 +698,11 @@ export const guides = {
       benchmark: { label: "Every test and its result", href: "/benchmark" },
       pricing: { label: "What it costs", href: "/pricing" },
       docs: { label: "Send your first request", href: "/docs" },
+      langchain: { label: "A payment tool for LangChain", href: "/guides/langchain" },
     },
   },
+  /** The bar over a guide's code. */
+  code: { label: "Language", copy: { label: "Copy", done: "Copied" } },
   source: "Its own page",
   actions: {
     primary: { label: "Get an API key", href: "/account" },
@@ -586,7 +715,7 @@ export const guides = {
 } as const;
 
 export type GuidesContent = typeof guides;
-export const GUIDE_KEYS = ["security", "limits", "compare", "about"] as const;
+export const GUIDE_KEYS = ["security", "limits", "compare", "about", "langchain"] as const;
 export type GuideKey = (typeof GUIDE_KEYS)[number];
 
 type Item = { readonly name: string; readonly body: string };
@@ -602,6 +731,8 @@ export interface Guide {
     readonly id: string;
     readonly title: string;
     readonly body?: string;
+    /** Code tabs, by their key in apps/web/src/docs/agent-samples.ts. */
+    readonly code?: "langchain";
     readonly items?: readonly Item[];
     readonly table?: {
       readonly columns: readonly string[];

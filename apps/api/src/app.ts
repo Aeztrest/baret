@@ -380,7 +380,8 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
 
   if (deps.market) await registerMarketWebhook(app, deps.market, sendError);
   if (deps.billing) await registerBillingWebhook(app, deps.billing, sendError);
-  if (deps.auth) await registerAuth(app, deps.auth, sendError);
+  if (deps.auth)
+    await registerAuth(app, deps.auth, sendError, (req) => clientOf(req, config.proxyTrust));
   if (deps.threats) await registerThreats(app, deps.threats, sendError);
   if (deps.approvals) await registerApprovals(app, deps.approvals, sendError);
 
@@ -666,7 +667,12 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
           req.log.error({ issues: policy.error.issues }, "stored key policy is invalid");
           return sendError(reply, 503, "store_unavailable", "the key's policy could not be read");
         }
-        const { policyTemplate: _t, policy: _p, ...rest } = body as Record<string, unknown>;
+        const {
+          policyTemplate: _t,
+          policy: _p,
+          policyChanges: _c,
+          ...rest
+        } = body as Record<string, unknown>;
         input = { ...rest, policy: policy.data };
         bound = true;
       }

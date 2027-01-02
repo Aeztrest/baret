@@ -3,8 +3,8 @@ import type { GuardPolicy } from "./policy.js";
 import { toBaseUnits } from "./units.js";
 
 /**
- * The three starting rule sets, carried over from Metropolis (v1) into v2:
- * Strict blocks the most and turns every caution into a block; Balanced is the default;
+ * The three starting rule sets. Strict has the lowest limits and blocks contracts nobody
+ * knows; it asks for nothing that an ordinary payment cannot meet (ADR-0040). Balanced is the default;
  * Permissive still blocks known-malicious addresses, failing transactions and the
  * account-destroying operations (selfdestruct, account merge).
  *
@@ -32,7 +32,7 @@ const base = (name: PolicyTemplateName): GuardPolicy => {
     version: 2,
     core: {
       requireSuccessfulSimulation: true,
-      allowWarnings: !strict,
+      allowWarnings: true,
       blockKnownMalicious: true,
       blockRiskyContracts: !permissive,
       blockUnknownContractExposure: strict,
@@ -40,11 +40,13 @@ const base = (name: PolicyTemplateName): GuardPolicy => {
       blockAuthorityChanges: !permissive,
       maxLossPercent: strict ? 10 : permissive ? null : 50,
       minPostBalances: [],
-      minReputationTrust: strict ? "known" : "new",
+      // Anything above "new" needs a reputation provider; with none connected it blocks every payment.
+      minReputationTrust: "new",
       maxFee: null,
       compliance: { required: false, allowedCountries: [], minTier: null },
       x402: {
-        requireMemo: strict,
+        // Most 402s carry no memo, so asking for one blocks honest payments.
+        requireMemo: false,
         blockMismatch: !permissive,
         allowedAssets: [],
         allowedMerchantOrigins: [],

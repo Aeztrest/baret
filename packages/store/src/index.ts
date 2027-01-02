@@ -5,6 +5,7 @@ export {
   type KeySpending,
   MAX_PAYMENTS_PAGE,
 } from "./account-activity.js";
+export { type AccountCheck, MAX_CHECKS_PAGE } from "./account-checks.js";
 export {
   type AccountRow,
   accountRow,

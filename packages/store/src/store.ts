@@ -10,6 +10,7 @@ import {
   type KeySpending,
   latestPaymentId,
 } from "./account-activity.js";
+import { type AccountCheck, accountChecks } from "./account-checks.js";
 import {
   type AccountRow,
   acceptTerms,
@@ -338,6 +339,14 @@ export class Store {
 
   keyOwnerEmail(keyId: string): Promise<string | null> {
     return keyOwnerEmail(this.sql, keyId);
+  }
+
+  /** What the account's agents asked just now (ADR-0040). */
+  accountChecks(
+    accountId: string,
+    page: Parameters<typeof accountChecks>[2],
+  ): Promise<{ checks: AccountCheck[]; more: boolean }> {
+    return accountChecks(this.sql, accountId, page);
   }
 
   /** One `/v1/analyze` call for the check log (TP.5). */

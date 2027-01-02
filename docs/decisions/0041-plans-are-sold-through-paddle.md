@@ -1,4 +1,4 @@
-# 0040 — How plans are sold through Paddle
+# 0041 — How plans are sold through Paddle
 
 Status: Accepted (built by the owner's order to set Paddle up, 2026-12-30)
 Date: 2026-12-30

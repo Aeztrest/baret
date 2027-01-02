@@ -377,6 +377,12 @@ export const MIGRATIONS: readonly Migration[] = [
   },
   {
     id: 22,
+    name: "check_log_by_key",
+    // The dashboard's live view asks for an account's newest checks every few seconds (ADR-0040).
+    sql: "CREATE INDEX check_log_key_id ON check_log (key_id, id) WHERE key_id IS NOT NULL;",
+  },
+  {
+    id: 23,
     name: "subscriptions",
     // What an account pays for (TP.10), as the payment provider last told it. No name, card or
     // address: the provider keeps those. The account's plan is set from these rows.

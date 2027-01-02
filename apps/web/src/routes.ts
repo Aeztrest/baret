@@ -136,6 +136,13 @@ export const routes = defineRoutes({
     load: () => import("./pages/GuidePage.js"),
   },
 
+  langchain: {
+    path: "/guides/langchain",
+    title: "LangChain agent payments, checked before signing · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+
   // The guide to checking an x402 payment (TF.21).
   x402: {
     path: "/x402",

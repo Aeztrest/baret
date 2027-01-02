@@ -163,7 +163,10 @@ export function Component(): JSX.Element {
               tabs={[{ id: "ts", label: agent.tabs.ts, code: sampleTs }]}
             />
             <Defs items={named(agent.fields)} code />
-            <TextLink href={agent.guide.href} label={agent.guide.label} />
+            <div className="grid justify-items-start gap-1">
+              <TextLink href={agent.guide.href} label={agent.guide.label} />
+              <TextLink href={agent.langchain.href} label={agent.langchain.label} />
+            </div>
           </Part>
 
           <Part id="answer" title={answer.title} body={answer.body}>

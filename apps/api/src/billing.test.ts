@@ -247,7 +247,7 @@ describe("Paddle's webhook", () => {
   });
 });
 
-describe("a sandbox in production (ADR-0040)", () => {
+describe("a sandbox in production (ADR-0041)", () => {
   const restart = async (testers: Testers) => {
     await app.close();
     await store.close();

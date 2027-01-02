@@ -383,6 +383,7 @@ export const common = {
         links: [
           { label: "Docs", href: "/docs" },
           { label: "Integrations", href: "/integrations" },
+          { label: "LangChain guide", href: "/guides/langchain" },
           { label: "API keys", href: "/account" },
           { label: "GitHub", href: "https://github.com/Aeztrest/baret" },
         ],
