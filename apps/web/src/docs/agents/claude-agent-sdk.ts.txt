@@ -1,0 +1,52 @@
+import { createSdkMcpServer, query, tool } from "@anthropic-ai/claude-agent-sdk";
+import { TransactionGuard } from "@baret/guard";
+import { parseEther } from "viem";
+import { z } from "zod";
+
+import { address, signAndSend } from "./my-wallet.js"; // your own wallet code
+
+const guard = new TransactionGuard({
+  baseUrl: "https://api.usebaret.com",
+  apiKey: process.env.BARET_API_KEY,
+});
+
+const sendEth = tool(
+  "send_eth",
+  "Send ETH on Base. The amount is in ETH, for example 0.01.",
+  { to: z.string(), amount: z.string() },
+  async ({ to, amount }) => {
+    const value = parseEther(amount).toString();
+    const tx = { from: address, to, value, data: "0x" };
+
+    // No clear answer throws, and then nothing is sent
+    const verdict = await guard
+      .evaluate({
+        chain: "eip155:8453", // Base
+        request: { kind: "call", tx },
+        policyTemplate: "balanced",
+      })
+      .catch(() => null);
+
+    const say = (text: string) => ({ content: [{ type: "text" as const, text }] });
+    if (verdict?.decision !== "safe") {
+      const reasons = verdict?.findings.map((f) => f.code).join(", ");
+      return say(
+        `Not sent. Baret says ${verdict?.decision ?? "blocked"}: ${reasons ?? "CHECK_FAILED"}`,
+      );
+    }
+    return say(`Sent: ${await signAndSend(tx)}`); // the same tx that was checked
+  },
+);
+
+const messages = query({
+  prompt: process.argv[2] ?? "",
+  options: {
+    mcpServers: { wallet: createSdkMcpServer({ name: "wallet", tools: [sendEth] }) },
+    allowedTools: ["mcp__wallet__send_eth"],
+    tools: [], // no shell and no files: they could reach your keys
+    settingSources: [], // nothing from settings files on this machine
+  },
+});
+for await (const message of messages) {
+  if (message.type === "result" && message.subtype === "success") console.log(message.result);
+}

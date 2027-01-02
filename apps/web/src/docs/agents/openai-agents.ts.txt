@@ -1,0 +1,38 @@
+import { TransactionGuard } from "@baret/guard";
+import { Agent, tool } from "@openai/agents";
+import { parseEther } from "viem";
+import { z } from "zod";
+
+import { address, signAndSend } from "./my-wallet.js"; // your own wallet code
+
+const guard = new TransactionGuard({
+  baseUrl: "https://api.usebaret.com",
+  apiKey: process.env.BARET_API_KEY,
+});
+
+const sendEth = tool({
+  name: "send_eth",
+  description: "Send ETH on Base. The amount is in ETH, for example 0.01.",
+  parameters: z.object({ to: z.string(), amount: z.string() }),
+  execute: async ({ to, amount }) => {
+    const value = parseEther(amount).toString();
+    const tx = { from: address, to, value, data: "0x" };
+
+    // No clear answer throws, and then nothing is sent
+    const verdict = await guard
+      .evaluate({
+        chain: "eip155:8453", // Base
+        request: { kind: "call", tx },
+        policyTemplate: "balanced",
+      })
+      .catch(() => null);
+
+    if (verdict?.decision !== "safe") {
+      const reasons = verdict?.findings.map((f) => f.code).join(", ");
+      return `Not sent. Baret says ${verdict?.decision ?? "blocked"}: ${reasons ?? "CHECK_FAILED"}`;
+    }
+    return `Sent: ${await signAndSend(tx)}`; // the same tx that was checked
+  },
+});
+
+const agent = new Agent({ name: "Payer", tools: [sendEth] });

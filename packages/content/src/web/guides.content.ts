@@ -682,7 +682,383 @@ export const guides = {
         },
       ],
     },
-    related: ["security", "limits", "x402"],
+    related: ["security", "openaiAgents", "agentkit"],
+  },
+
+  openaiAgents: {
+    meta: {
+      description:
+        "Let an agent built with the OpenAI Agents SDK pay without letting it pay a thief. Python and TypeScript code that checks each payment before it is signed.",
+    },
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    title: "Secure payments with the OpenAI Agents SDK",
+    body: "Give the agent one function tool that pays, and put the check inside it. Your code asks Baret first, and the wallet signs only when the answer is safe.",
+    sections: [
+      {
+        id: "code",
+        title: "A function tool that checks first",
+        body: "This agent can send ETH on Base. Bring your own address and your own function that signs and sends, then start it with Runner.run in Python or run in TypeScript.",
+        code: "openai-agents",
+        items: [
+          { name: "Install for Python", body: "pip install openai-agents httpx" },
+          {
+            name: "Install for TypeScript",
+            body: "npm install @openai/agents @baret/guard viem zod",
+          },
+          {
+            name: "Keys",
+            body: "Put your free Baret key in BARET_API_KEY and your OpenAI key in OPENAI_API_KEY.",
+          },
+        ],
+        link: { label: "Get a free Baret key", href: "/account" },
+      },
+      {
+        id: "why",
+        title: "Why the check goes inside the tool",
+        items: [
+          {
+            name: "The model cannot skip it",
+            body: "A second tool that only checks is a suggestion. A model that was tricked by a web page can pay without calling it. Code inside the paying tool always runs.",
+          },
+          {
+            name: "Handoffs keep it",
+            body: "When one agent hands the work to another, the check goes along with the tool. Every agent that gets send_eth gets the check too.",
+          },
+          {
+            name: "What is checked is what is signed",
+            body: "The tool builds the transaction once, sends it to Baret and signs that same transaction. Do not build it again after the check.",
+          },
+        ],
+      },
+      {
+        id: "try",
+        title: "See it refuse a payment",
+        body: "Ask your agent to send 0.001 ETH to each of these. Use a test wallet: the first one is really sent.",
+        table: {
+          columns: ["Send to", "What comes back", "Is it signed?"],
+          rows: [
+            {
+              name: "An address of yours that is already in use",
+              cells: [
+                "Sent, with the transaction's hash. A brand-new address can get caution.",
+                "Yes, when the answer is safe",
+              ],
+            },
+            {
+              name: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96, from the Ronin bridge theft",
+              cells: [
+                "Not sent. Baret says blocked, with KNOWN_MALICIOUS_ADDRESS among the reasons",
+                "No",
+              ],
+            },
+            {
+              name: "Any address, with a wrong Baret key",
+              cells: ["Not sent. Baret says blocked: CHECK_FAILED", "No"],
+            },
+          ],
+        },
+        link: { label: "What each code means", href: "/docs#codes" },
+      },
+      {
+        id: "next",
+        title: "Before you give it real money",
+        items: [
+          {
+            name: "Set your own rules",
+            body: "Bind caps and allowed addresses to the API key in the dashboard, then leave policyTemplate out. The agent cannot change them from a prompt.",
+          },
+          {
+            name: "Ask a person first",
+            body: "Set needs_approval in Python or needsApproval in TypeScript on the tool. The run then stops and waits until someone approves the payment.",
+          },
+          {
+            name: "Keep the wallet small",
+            body: "Give the agent its own wallet with only what you can lose. The check does not help if someone steals the key.",
+          },
+          {
+            name: "Other payments",
+            body: "The same call reads token transfers, approvals, typed messages and x402 payments. Only the request field changes.",
+          },
+        ],
+        link: { label: "Which limits to set", href: "/ai-agent-spending-limits" },
+      },
+    ],
+    questions: {
+      title: "Common questions",
+      items: [
+        {
+          q: "How do I let an OpenAI agent make payments safely?",
+          a: "Give it one tool that pays and check the transaction inside that tool, before it is signed. Refuse when the answer is not safe, and also when there is no answer.",
+        },
+        {
+          q: "Is a guardrail on the agent's input or output enough?",
+          a: "Not for money. Those read text. What matters is what the transaction would do, and only a check of the transaction itself can tell you that.",
+        },
+        {
+          q: "Does it work with other models?",
+          a: "Yes. The check is plain code in the tool, so it does not matter which model calls it.",
+        },
+        {
+          q: "Does Baret see my wallet's key?",
+          a: "No. It gets the transaction before it is signed and gives an answer. Your own code signs and sends.",
+        },
+      ],
+    },
+    related: ["security", "langchain", "claudeAgent"],
+  },
+
+  claudeAgent: {
+    meta: {
+      description:
+        "Let an agent built with the Claude Agent SDK pay safely. Python and TypeScript code for a wallet tool that checks each payment before it is signed.",
+    },
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    title: "Secure payments with the Claude Agent SDK",
+    body: "Give Claude one wallet tool over MCP and put the check inside it. Your code asks Baret first, and the wallet signs only when the answer is safe.",
+    sections: [
+      {
+        id: "code",
+        title: "A wallet tool that checks first",
+        body: "This is the whole program, except for your wallet: bring your own address and your own function that signs and sends. Give it the job as its first argument.",
+        code: "claude-agent-sdk",
+        items: [
+          { name: "Install for Python", body: "pip install claude-agent-sdk httpx" },
+          {
+            name: "Install for TypeScript",
+            body: "npm install @anthropic-ai/claude-agent-sdk @baret/guard viem zod",
+          },
+          {
+            name: "Keys",
+            body: "Put your free Baret key in BARET_API_KEY and your Claude key in ANTHROPIC_API_KEY.",
+          },
+        ],
+        link: { label: "Get a free Baret key", href: "/account" },
+      },
+      {
+        id: "why",
+        title: "Why it is built this way",
+        items: [
+          {
+            name: "The model cannot skip the check",
+            body: "A second tool that only checks is a suggestion. A model that was tricked by a web page can pay without calling it. Code inside the paying tool always runs.",
+          },
+          {
+            name: "No shell, no files",
+            body: "The SDK can give Claude a shell and your files. An agent with those could read a wallet key and pay around the check. The empty tools list turns them off.",
+          },
+          {
+            name: "allowedTools is not a fence",
+            body: "That list only says which tools run without asking. The tools list is what decides which built-in tools are there at all.",
+          },
+        ],
+      },
+      {
+        id: "try",
+        title: "See it refuse a payment",
+        body: "Ask your agent to send 0.001 ETH to each of these. Use a test wallet: the first one is really sent.",
+        table: {
+          columns: ["Send to", "What comes back", "Is it signed?"],
+          rows: [
+            {
+              name: "An address of yours that is already in use",
+              cells: [
+                "Sent, with the transaction's hash. A brand-new address can get caution.",
+                "Yes, when the answer is safe",
+              ],
+            },
+            {
+              name: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96, from the Ronin bridge theft",
+              cells: [
+                "Not sent. Baret says blocked, with KNOWN_MALICIOUS_ADDRESS among the reasons",
+                "No",
+              ],
+            },
+            {
+              name: "Any address, with a wrong Baret key",
+              cells: ["Not sent. Baret says blocked: CHECK_FAILED", "No"],
+            },
+          ],
+        },
+        link: { label: "What each code means", href: "/docs#codes" },
+      },
+      {
+        id: "next",
+        title: "Before you give it real money",
+        items: [
+          {
+            name: "Set your own rules",
+            body: "Bind caps and allowed addresses to the API key in the dashboard, then leave policyTemplate out. The agent cannot change them from a prompt.",
+          },
+          {
+            name: "Ask a person first",
+            body: "Take the tool off the allowed list and answer in canUseTool, or can_use_tool in Python. Each payment then waits for your yes or no.",
+          },
+          {
+            name: "Keep the wallet small",
+            body: "Give the agent its own wallet with only what you can lose. The check does not help if someone steals the key.",
+          },
+          {
+            name: "If the agent needs a shell",
+            body: "Keep the wallet key where that shell cannot reach it, such as a separate service that checks and signs.",
+          },
+        ],
+        link: { label: "Which limits to set", href: "/ai-agent-spending-limits" },
+      },
+    ],
+    questions: {
+      title: "Common questions",
+      items: [
+        {
+          q: "How do I let a Claude agent make payments safely?",
+          a: "Give it one tool that pays and check the transaction inside that tool, before it is signed. Refuse when the answer is not safe, and also when there is no answer.",
+        },
+        {
+          q: "Can I use this in my own MCP server?",
+          a: "Yes. Put the same check in the handler of the tool that pays, in the server that holds the wallet. Every app that connects to the server then gets it.",
+        },
+        {
+          q: "Is asking for permission on each payment enough?",
+          a: "It helps, but a person sees an address and an amount. The check also looks at what the transaction would do and whether the address is a known thief's.",
+        },
+        {
+          q: "Does Baret see my wallet's key?",
+          a: "No. It gets the transaction before it is signed and gives an answer. Your own code signs and sends.",
+        },
+      ],
+    },
+    related: ["security", "openaiAgents", "x402"],
+  },
+
+  agentkit: {
+    meta: {
+      description:
+        "Add a check to Coinbase AgentKit: a wallet class in Python and TypeScript that asks Baret before every transaction and signs only what is safe.",
+    },
+    published: "2027-01-02",
+    updated: "2027-01-02",
+    title: "Secure payments with Coinbase AgentKit",
+    body: "Put the check in the wallet itself. AgentKit's actions all pay through one wallet object, so one small class covers transfers, tokens and swaps.",
+    sections: [
+      {
+        id: "code",
+        title: "A wallet that checks before it signs",
+        body: "This wallet works on Base with a key of your own. Pass the agentkit object to your framework the way you do today: nothing else in your agent changes.",
+        code: "agentkit",
+        items: [
+          { name: "Install for Python", body: 'pip install coinbase-agentkit "solana<0.37" httpx' },
+          {
+            name: "Install for TypeScript",
+            body: "npm install @coinbase/agentkit @baret/guard viem@2.38.3",
+          },
+          {
+            name: "Why the fixed versions",
+            body: "AgentKit 0.7.4 for Python does not start with newer solana packages. AgentKit 0.10.4 for TypeScript brings viem 2.38.3, and two versions of viem do not fit together.",
+          },
+          {
+            name: "Keys",
+            body: "Put your free Baret key in BARET_API_KEY and the key of a test wallet in AGENT_PRIVATE_KEY.",
+          },
+        ],
+        link: { label: "Get a free Baret key", href: "/account" },
+      },
+      {
+        id: "why",
+        title: "Why the check goes in the wallet",
+        items: [
+          {
+            name: "Every action gets it",
+            body: "Sending ETH, moving a token and approving a contract all end in the wallet's send method. An action you add next month is checked too.",
+          },
+          {
+            name: "The other doors are closed",
+            body: "A wallet can also sign messages and typed data, and a signed message can move money. This class refuses those until you check them as well.",
+          },
+          {
+            name: "The agent learns why",
+            body: "A refused payment comes back to the agent as an error with the reasons. It can tell you about it or look for another way to do its job.",
+          },
+        ],
+      },
+      {
+        id: "try",
+        title: "See it refuse a payment",
+        body: "Ask your agent to send 0.001 ETH to each of these. Use a test wallet: the first one is really sent.",
+        table: {
+          columns: ["Send to", "What comes back", "Is it signed?"],
+          rows: [
+            {
+              name: "An address of yours that is already in use",
+              cells: [
+                "Sent, with the transaction's hash. A brand-new address can get caution.",
+                "Yes, when the answer is safe",
+              ],
+            },
+            {
+              name: "0x098B716B8Aaf21512996dC57EB0615e2383E2f96, from the Ronin bridge theft",
+              cells: [
+                "Not signed. Baret says blocked, with KNOWN_MALICIOUS_ADDRESS among the reasons",
+                "No",
+              ],
+            },
+            {
+              name: "Any address, with a wrong Baret key",
+              cells: [
+                "Not signed. Python returns CHECK_FAILED, TypeScript says what Baret answered",
+                "No",
+              ],
+            },
+          ],
+        },
+        link: { label: "What each code means", href: "/docs#codes" },
+      },
+      {
+        id: "next",
+        title: "Before you give it real money",
+        items: [
+          {
+            name: "Set your own rules",
+            body: "Bind caps and allowed addresses to the API key in the dashboard, then leave policyTemplate out. The agent cannot change them from a prompt.",
+          },
+          {
+            name: "Turning on x402",
+            body: "AgentKit's x402 actions sign typed data, so this class stops them. To allow them, send the typed data to Baret first, as the x402 guide shows.",
+          },
+          {
+            name: "Using another wallet provider",
+            body: "Extend that class the same way. First read which of its methods sign or send, and put the check in every one of them.",
+          },
+          {
+            name: "Keep the wallet small",
+            body: "Give the agent its own wallet with only what you can lose. The check does not help if someone steals the key.",
+          },
+        ],
+        link: { label: "Which limits to set", href: "/ai-agent-spending-limits" },
+      },
+    ],
+    questions: {
+      title: "Common questions",
+      items: [
+        {
+          q: "Does AgentKit have spending limits of its own?",
+          a: "Its x402 actions have a maximum payment. For plain transfers its README says it sets no spending caps, asks no person and keeps no list of allowed addresses.",
+        },
+        {
+          q: "Does it work with LangChain or the Vercel AI SDK?",
+          a: "Yes. The check is in the wallet, under the framework. Any framework that AgentKit works with gets it.",
+        },
+        {
+          q: "Does it check swaps and approvals?",
+          a: "Yes, when they go out as a transaction. Baret runs the transaction on a copy of the chain and looks at what would leave the wallet.",
+        },
+        {
+          q: "Does Baret see my wallet's key?",
+          a: "No. It gets the transaction before it is signed and gives an answer. Your own code signs and sends.",
+        },
+      ],
+    },
+    related: ["security", "langchain", "x402"],
   },
 
   /** The names of the pages a guide may point to at its end. */
@@ -699,6 +1075,15 @@ export const guides = {
       pricing: { label: "What it costs", href: "/pricing" },
       docs: { label: "Send your first request", href: "/docs" },
       langchain: { label: "A payment tool for LangChain", href: "/guides/langchain" },
+      openaiAgents: {
+        label: "A payment tool for the OpenAI Agents SDK",
+        href: "/guides/openai-agents",
+      },
+      claudeAgent: {
+        label: "A wallet tool for the Claude Agent SDK",
+        href: "/guides/claude-agent-sdk",
+      },
+      agentkit: { label: "A checked wallet for Coinbase AgentKit", href: "/guides/agentkit" },
     },
   },
   /** The bar over a guide's code. */
@@ -715,7 +1100,16 @@ export const guides = {
 } as const;
 
 export type GuidesContent = typeof guides;
-export const GUIDE_KEYS = ["security", "limits", "compare", "about", "langchain"] as const;
+export const GUIDE_KEYS = [
+  "security",
+  "limits",
+  "compare",
+  "about",
+  "langchain",
+  "openaiAgents",
+  "claudeAgent",
+  "agentkit",
+] as const;
 export type GuideKey = (typeof GUIDE_KEYS)[number];
 
 type Item = { readonly name: string; readonly body: string };
@@ -732,7 +1126,7 @@ export interface Guide {
     readonly title: string;
     readonly body?: string;
     /** Code tabs, by their key in apps/web/src/docs/agent-samples.ts. */
-    readonly code?: "langchain";
+    readonly code?: "langchain" | "openai-agents" | "claude-agent-sdk" | "agentkit";
     readonly items?: readonly Item[];
     readonly table?: {
       readonly columns: readonly string[];

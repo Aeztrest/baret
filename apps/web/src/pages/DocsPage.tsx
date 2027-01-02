@@ -165,7 +165,9 @@ export function Component(): JSX.Element {
             <Defs items={named(agent.fields)} code />
             <div className="grid justify-items-start gap-1">
               <TextLink href={agent.guide.href} label={agent.guide.label} />
-              <TextLink href={agent.langchain.href} label={agent.langchain.label} />
+              {agent.frameworks.map((f) => (
+                <TextLink key={f.href} href={f.href} label={f.label} />
+              ))}
             </div>
           </Part>
 

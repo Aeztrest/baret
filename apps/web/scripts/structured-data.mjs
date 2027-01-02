@@ -144,6 +144,9 @@ function own(key, { site, url, description }) {
     case "limits":
     case "compare":
     case "langchain":
+    case "openaiAgents":
+    case "claudeAgent":
+    case "agentkit":
     case "about": {
       const guide = guides[key];
       return [

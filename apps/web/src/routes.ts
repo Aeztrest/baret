@@ -143,6 +143,27 @@ export const routes = defineRoutes({
     load: () => import("./pages/GuidePage.js"),
   },
 
+  openaiAgents: {
+    path: "/guides/openai-agents",
+    title: "OpenAI Agents SDK payments, checked before signing · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+
+  claudeAgent: {
+    path: "/guides/claude-agent-sdk",
+    title: "Claude Agent SDK payments, checked before signing · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+
+  agentkit: {
+    path: "/guides/agentkit",
+    title: "Coinbase AgentKit with a check before signing · Baret",
+    group: "page",
+    load: () => import("./pages/GuidePage.js"),
+  },
+
   // The guide to checking an x402 payment (TF.21).
   x402: {
     path: "/x402",
