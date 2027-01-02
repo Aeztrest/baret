@@ -41,6 +41,7 @@ export const docs = {
     body: "Put the call between building the payment and signing it. Sign only when the answer is safe.",
     tabs: { label: "In your agent", ts: "TypeScript" },
     guide: { label: "How x402 payments are checked", href: "/x402" },
+    langchain: { label: "The same check in a LangChain agent", href: "/guides/langchain" },
     fields: [
       {
         name: "chain",

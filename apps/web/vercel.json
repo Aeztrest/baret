@@ -76,6 +76,17 @@
       "permanent": false
     },
     {
+      "source": "/guides/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.usebaret.com"
+        }
+      ],
+      "destination": "https://usebaret.com/guides/:path*",
+      "permanent": false
+    },
+    {
       "source": "/:page(docs|pricing|benchmark|integrations|agentic-payment-security|ai-agent-spending-limits|compare|about|x402|near|stellar|brand|privacy|kvkk|terms|refunds)",
       "has": [
         {

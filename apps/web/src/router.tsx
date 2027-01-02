@@ -55,6 +55,7 @@ const HEAD: Partial<Record<keyof typeof routes, () => Promise<Head>>> = {
   security: guideHead("security"),
   limits: guideHead("limits"),
   compare: guideHead("compare"),
+  langchain: guideHead("langchain"),
   about: guideHead("about"),
   x402: () =>
     import("../../../packages/content/src/web/x402.content.js").then(({ x402 }) => ({
