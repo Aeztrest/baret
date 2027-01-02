@@ -4,8 +4,8 @@
  *
  *   1. Reads the demo vault on NEAR testnet: version, policy, and that its account holds
  *      no access key (nobody can redeploy it around the rules).
- *   2. Sends the agent's requests to Baret's API (staging by default, BARET_API_URL to
- *      change it) and compares each verdict with what the README says.
+ *   2. Sends the agent's requests to Baret's API (production by default, BARET_API_URL
+ *      to change it) and compares each verdict with what the README says.
  *   3. NEAR Intents on mainnet: asks 1Click for real quotes (no funds move) and checks
  *      an honest, a hostile and a forged one.
  *
@@ -17,7 +17,7 @@ import { depositFor, forge, getQuote, type IntentsQuote } from "../src/intents.j
 import { buildAction, type ScenarioName } from "../src/scenarios.js";
 import { demoAccounts, demoAnalyzeBody, demoRpcUrl, formatNear, readVault } from "../src/view.js";
 
-const API = process.env.BARET_API_URL ?? "https://baret-api-staging.onrender.com";
+const API = process.env.BARET_API_URL ?? "https://usebaret.com/api";
 const a = demoAccounts();
 const results: { check: string; ok: boolean; got: string }[] = [];
 const record = (check: string, ok: boolean, got: string) => {
@@ -32,8 +32,8 @@ interface Verdict {
 }
 
 async function analyze(body: object): Promise<Verdict | null> {
-  // The free staging instance sleeps when idle: the first call can take a minute.
-  for (let attempt = 0; attempt < 2; attempt++) {
+  // Without a key the API answers 20 checks a minute: a 429 says how long to wait.
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(`${API}/v1/analyze`, {
         method: "POST",
@@ -42,10 +42,16 @@ async function analyze(body: object): Promise<Verdict | null> {
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(120_000),
       });
+      if (res.status === 429) {
+        const seconds = Math.min(Number(res.headers.get("retry-after")) || 60, 60);
+        console.log(`      (waiting ${seconds} s for the API's limit)`);
+        await new Promise((resolve) => setTimeout(resolve, seconds * 1000 + 500));
+        continue;
+      }
       const v = (await res.json()) as Verdict;
       if (v.decision) return v;
     } catch {
-      // retried once
+      // tried again
     }
   }
   return null;

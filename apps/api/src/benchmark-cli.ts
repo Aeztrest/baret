@@ -61,8 +61,23 @@ const headers: Record<string, string> = {
   ...(key ? { "x-api-key": key } : {}),
 };
 
-// A sleeping free instance can take a minute to answer the first call.
-const served = await fetch(`${api}/v1/chains`, { headers, signal: AbortSignal.timeout(120_000) })
+/** Without a key, production answers 20 checks a minute: wait as long as it asks, then go on. */
+async function ask(body: unknown): Promise<Response> {
+  for (let waits = 0; ; waits++) {
+    const res = await fetch(`${api}/v1/analyze`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(90_000),
+    });
+    if (res.status !== 429 || waits === 3) return res;
+    const seconds = Number(res.headers.get("retry-after")) || 60;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(seconds, 60) * 1000 + 500));
+  }
+}
+
+// Readiness lists the chains without a key. A sleeping free instance can take a minute.
+const served = await fetch(`${api}/health/ready`, { headers, signal: AbortSignal.timeout(120_000) })
   .then((r) => r.json() as Promise<{ chains: { chain: string }[] }>)
   .then((b) => new Set(b.chains.map((c) => c.chain)));
 
@@ -88,12 +103,7 @@ for (const c of cases) {
     });
     continue;
   }
-  const res = await fetch(`${api}/v1/analyze`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(c.body),
-    signal: AbortSignal.timeout(90_000),
-  }).catch(() => null);
+  const res = await ask(c.body).catch(() => null);
   const body = res
     ? ((await res.json().catch(() => null)) as {
         decision?: BenchDecision;

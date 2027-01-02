@@ -79,7 +79,7 @@ export async function registerMarketWebhook(
           req.log.info({ assignment: hire.assignmentId, outcome }, "market hire handled");
         },
         (err: unknown) => {
-          // The poller (keep-warm workflow) picks up a started job left undelivered.
+          // The poller (`pnpm market-agent`) picks up a started job left undelivered.
           req.log.error({ err, assignment: hire.assignmentId }, "market hire failed");
         },
       );
