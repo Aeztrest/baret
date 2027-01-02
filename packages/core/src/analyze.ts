@@ -4,6 +4,7 @@ import { allowanceSchema, balanceChangeSchema } from "./effects.js";
 import { FINDING_CODES, SEVERITIES } from "./findings.js";
 import { caip2Schema, caip10Schema, caip19Schema } from "./ids.js";
 import { guardPolicySchema, POLICY_FIELDS } from "./policy.js";
+import { policyChangesSchema } from "./policy-changes.js";
 import { POLICY_TEMPLATE_NAMES } from "./policy-templates.js";
 import { baseUnitsSchema } from "./units.js";
 
@@ -88,6 +89,8 @@ export const analyzeRequestSchema = z
     request: z.unknown(),
     policy: guardPolicySchema.optional(),
     policyTemplate: z.enum(POLICY_TEMPLATE_NAMES).optional(),
+    /** Single rules changed on top of the template (Balanced when none is named). */
+    policyChanges: policyChangesSchema.optional(),
     /** Whose balances the loss rules protect. Defaults to the signer. */
     account: caip10Schema.optional(),
     payment: paymentContextSchema.optional(),
@@ -110,6 +113,9 @@ export const analyzeRequestSchema = z
   })
   .refine((r) => r.policy === undefined || r.policyTemplate === undefined, {
     message: "send `policy` or `policyTemplate`, not both",
+  })
+  .refine((r) => r.policy === undefined || r.policyChanges === undefined, {
+    message: "`policyChanges` go with a template; change the full `policy` itself",
   });
 
 /**

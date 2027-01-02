@@ -375,4 +375,10 @@ export const MIGRATIONS: readonly Migration[] = [
       WHERE best.account_id = a.id;
     `,
   },
+  {
+    id: 22,
+    name: "check_log_by_key",
+    // The dashboard's live view asks for an account's newest checks every few seconds (ADR-0040).
+    sql: "CREATE INDEX check_log_key_id ON check_log (key_id, id) WHERE key_id IS NOT NULL;",
+  },
 ];

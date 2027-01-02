@@ -1,4 +1,4 @@
-import { createPolicy, POLICY_TEMPLATES } from "@baret/core";
+import { applyPolicyChanges, createPolicy, POLICY_TEMPLATES } from "@baret/core";
 import { describe, expect, it } from "vitest";
 import { decide, policyValue } from "./decide.js";
 
@@ -21,7 +21,9 @@ describe("decide", () => {
   it("a warning blocks only when allowWarnings is off", () => {
     const draft = { code: "LOW_CONFIDENCE_INCOMPLETE_DATA" as const, values: {} };
     expect(decide(balanced, [draft]).decision).toBe("caution");
-    expect(decide(strict, [draft]).firedRules[0]?.rule).toBe("core.allowWarnings");
+    expect(decide(strict, [draft]).decision).toBe("caution");
+    const noCautions = applyPolicyChanges(strict, { "core.allowWarnings": false });
+    expect(decide(noCautions, [draft]).firedRules[0]?.rule).toBe("core.allowWarnings");
   });
 
   it("a threshold finding names the rule that produced it", () => {
@@ -64,7 +66,7 @@ describe("decide", () => {
 describe("policyValue", () => {
   it("reads a rule by its dotted path", () => {
     const p = createPolicy("strict", { paymentAssets: [] });
-    expect(policyValue(p, "core.x402.requireMemo")).toBe(true);
+    expect(policyValue(p, "core.x402.requireMemo")).toBe(false);
     expect(policyValue(p, "evm.maxGas")).toBe(2_000_000);
   });
 });

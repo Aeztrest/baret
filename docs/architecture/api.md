@@ -42,10 +42,11 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
 | DELETE | `/v1/account/keys/:id` | Revokes one of the account's own keys; another account's key → 404 — **built** | P |
 | GET | `/v1/account/keys/:id/usage?days=` | One own key's usage: `{ days, total, usedThisMonth, resetsAt, usage }` — **built** | P |
 | GET | `/v1/account/keys/:id/policies` | The policies bound to one own key: `{ policies: [{ chain, policy, updatedAt }] }` (TB.3c, ADR-0024) — **built** | B |
-| PUT | `/v1/account/keys/:id/policy` | Binds a policy to one own key on a chain: `{ chain, template }` or `{ chain, policy }` (a full GuardPolicy; `null` unbinds) → `{ chain, policy }`; a bad body 400, an unknown chain 400 `chain_unsupported`, another account's key 404. Needs the site's Origin, like the other writes (TB.3c, ADR-0024) — **built** | B |
+| PUT | `/v1/account/keys/:id/policy` | Binds a policy to one own key on a chain: `{ chain, template, changes? }` (`changes`: single rules by name, ADR-0040) or `{ chain, policy }` (a full GuardPolicy; `null` unbinds) → `{ chain, policy }`; a bad body 400, an unknown chain 400 `chain_unsupported`, another account's key 404. Needs the site's Origin, like the other writes (TB.3c, ADR-0024) — **built** | B |
 | GET | `/v1/account/overview` | What the account's agents (its keys) did: `{ now, agents: [{ keyId, lastCheckAt, lastCheckDay, checksToday, checksMonth, checks30d, cautions30d, blocked30d, budgets, rules }], approvals, latestPayment }`; §6 "Dashboard reads" (TF.25) — **built** | F |
 | GET | `/v1/account/spending?days=` | Allowed x402 payments per UTC day, key, chain and asset: `{ days, spending: [{ day, keyId, chain, asset, amount, payments }] }`; `days` 1 to 90, default 30 (TF.25) — **built** | F |
 | GET | `/v1/account/payments?key=&before=&limit=` | The x402 payments Baret allowed the account's keys, newest first: `{ payments: [{ id, keyId, chain, asset, payTo, amount, origin, decision, at }], next }`; `before` is the `next` of the page before, `limit` 1 to 100, default 25. Another account's `key` gives an empty list (TF.25) — **built** | F |
+| GET | `/v1/account/checks?key=&after=&before=&limit=` | What the account's agents ask now (ADR-0040): `{ checks: [{ id, keyId, label, at, chain, status, error, decision, durationMs, kind, origin, findings: [{ code, severity, blocking, values }], payment: { payTo, asset, amount } \| null, changes: [{ account, asset, delta }] \| null }], more, next }`, newest first, blocked and refused ones too. `after`: only newer than that id; `more` then means a gap, ask again without it. `limit` 1 to 100, default 50; 240 requests a minute per client, apart from every other limit — **built** | F |
 | POST | `/v1/account/approvals/:id` | `{ decision: "approve" \| "reject" }`: the signed-in owner answers a waiting approval of their own live key; 404 not theirs, 409 `approval_closed` decided or expired. Needs the site's Origin (ADR-0035) — **built** | F |
 | GET | `/v1/policy/templates?chain=` | Templates filled for one chain — **built** | 1 |
 | POST | `/v1/market/webhook` | NEAR Agent Market events (ADR-0013): only when `NEAR_MARKET_TOKEN` and `NEAR_MARKET_WEBHOOK_SECRET` are set. Authenticated by the market's HMAC signature (`X-Market-Signature` over `<timestamp>.<raw body>`, timestamp within 5 min), not by API key; 401 otherwise. `hire.created` → 202 at once, then the brief is analysed in process and the verdict delivered; a repeated `X-Market-Delivery` → 200 `duplicate`; other events → 200 `ignored` — **built** | NEAR |
@@ -61,6 +62,7 @@ Fastify + TypeScript, Zod for every request and response, pino logs (JSON), `@fa
   "chain": "eip155:10143",
   "request": { "kind": "transaction", "tx": { "from": "0x…", "to": "0x…", "data": "0x…", "value": "0" } },
   "policyTemplate": "balanced",
+  "policyChanges": { "core.maxLossPercent": 25 },
   "account": "eip155:10143:0x…",
   "payment": { "origin": "https://…", "requirements": { } , "spendHistory": [] },
   "origin": "https://app.example",

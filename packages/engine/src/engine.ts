@@ -4,6 +4,7 @@ import {
   type AddressSignals,
   type AnalyzeRequest,
   analyzeRequestSchema,
+  applyPolicyChanges,
   type ChainConfig,
   ChainUnsupportedError,
   createPolicy,
@@ -185,12 +186,14 @@ export function createEngine(options: EngineOptions): Engine {
   return { analyze, signals, chains: options.chains };
 }
 
-/** The policy a request is judged under: its own, or the template it names for this chain. */
+/** The policy a request is judged under: its own, or a template for this chain with its changes. */
 export function appliedPolicy(
-  req: Pick<AnalyzeRequest, "policy" | "policyTemplate">,
+  req: Pick<AnalyzeRequest, "policy" | "policyTemplate" | "policyChanges">,
   chain: ChainConfig,
 ): GuardPolicy {
-  return req.policy ?? createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
+  if (req.policy) return req.policy;
+  const template = createPolicy(req.policyTemplate ?? "balanced", policyContext(chain));
+  return req.policyChanges ? applyPolicyChanges(template, req.policyChanges) : template;
 }
 
 /**

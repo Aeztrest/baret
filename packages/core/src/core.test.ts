@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
   analyzeRequestSchema,
+  applyPolicyChanges,
   chainConfigSchema,
   createPolicy,
   FINDING_CODES,
@@ -9,6 +10,7 @@ import {
   familyOf,
   findingCodeFromV1,
   fromBaseUnits,
+  type GuardPolicy,
   type GuardPolicyV1,
   guardPolicySchema,
   migratePolicyV1,
@@ -226,6 +228,12 @@ describe("migratePolicyV1", () => {
       // stricter than the v2 Permissive template (ADR-0022).
       expect(migrated.core.x402.blockMismatch).toBe(true);
       expected.core.x402.blockMismatch = true;
+      // v2's Strict is softer than v1's on purpose (ADR-0040); a migrated one keeps its rules.
+      if (name === "strict") {
+        expected.core.allowWarnings = false;
+        expected.core.minReputationTrust = "known";
+        expected.core.x402.requireMemo = true;
+      }
       expect(migrated.core).toEqual(expected.core);
       expect(migrated.evm).toEqual(expected.evm);
       expect(() => guardPolicySchema.parse(migrated)).not.toThrow();
@@ -262,6 +270,66 @@ describe("analyze request", () => {
     ).toBe(false);
     expect(analyzeRequestSchema.safeParse({ chain: MONAD_TESTNET }).success).toBe(false);
     expect(analyzeRequestSchema.safeParse({ ...base, chain: "10143" }).success).toBe(false);
+  });
+});
+
+describe("policy changes (ADR-0040)", () => {
+  const base = { chain: MONAD_TESTNET, request: { kind: "raw", raw: "0x01" } };
+  const ok = (body: object) => analyzeRequestSchema.safeParse({ ...base, ...body }).success;
+
+  it("changes only the rules it names, on a copy", () => {
+    const from = createPolicy("strict", CHAIN);
+    const to = applyPolicyChanges(from, { "core.maxLossPercent": 25, "evm.blockPermit": false });
+    expect(to.core.maxLossPercent).toBe(25);
+    expect(to.evm.blockPermit).toBe(false);
+    expect({
+      ...to,
+      core: { ...to.core, maxLossPercent: 10 },
+      evm: { ...to.evm, blockPermit: true },
+    }).toEqual(from);
+    expect(from.core.maxLossPercent).toBe(10);
+  });
+
+  it("every rule of the policy can be named", () => {
+    const p = createPolicy("balanced", CHAIN);
+    for (const field of POLICY_FIELDS) {
+      const value = field
+        .split(".")
+        .reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], p);
+      expect(applyPolicyChanges(p, { [field]: value }), field).toEqual(p);
+    }
+  });
+
+  it("refuses an unknown rule, a value the rule does not take, and a full policy beside it", () => {
+    expect(ok({ policyTemplate: "strict", policyChanges: { "evm.maxGas": null } })).toBe(true);
+    expect(ok({ policyChanges: { "evm.maxGas": 21000 } })).toBe(true);
+    expect(ok({ policyChanges: { "core.nope": true } })).toBe(false);
+    expect(ok({ policyChanges: { "core.maxLossPercent": 101 } })).toBe(false);
+    expect(ok({ policyChanges: { "core.blockKnownMalicious": "off" } })).toBe(false);
+    expect(ok({ policyChanges: { __proto__: null, "core.__proto__": {} } })).toBe(false);
+    const policy = createPolicy("balanced", CHAIN);
+    expect(ok({ policy, policyChanges: { "evm.maxGas": null } })).toBe(false);
+  });
+});
+
+describe("Strict (ADR-0040)", () => {
+  it("asks for nothing that no source can answer, and is never looser than Balanced", () => {
+    const { strict, balanced } = POLICY_TEMPLATES;
+    expect(strict.core).toMatchObject({
+      allowWarnings: true,
+      minReputationTrust: "new",
+      blockKnownMalicious: true,
+      blockUnknownContractExposure: true,
+      maxLossPercent: 10,
+    });
+    expect(strict.core.x402.requireMemo).toBe(false);
+    for (const field of POLICY_FIELDS) {
+      const read = (p: GuardPolicy) =>
+        field.split(".").reduce<unknown>((at, key) => (at as Record<string, unknown>)[key], p);
+      if (read(balanced) === true && field !== "core.allowWarnings") {
+        expect(read(strict), field).toBe(true);
+      }
+    }
   });
 });
 

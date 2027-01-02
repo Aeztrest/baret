@@ -73,6 +73,7 @@ beforeEach(async () => {
     }),
     health: async () => ({ reachable: true, rightChain: true, simulation: "trace" }),
     store,
+    checkLog: true,
     approvals: { store, notifier: { notify: async () => {} } },
     auth: {
       store,
@@ -138,6 +139,61 @@ const ask = async (p: Person, amount: string): Promise<string> =>
       payload: { payment: payment(amount) },
     })
   ).json().id;
+
+describe("live checks (ADR-0040)", () => {
+  it("shows an allowed, a blocked and a refused check, newest first", async () => {
+    await analyze(ann, "400000");
+    await analyze(ann, "2000000");
+    await app.inject({
+      method: "POST",
+      url: "/v1/analyze",
+      headers: { "x-api-key": ann.key },
+      payload: { chain: "eip155:999999", request: { kind: "call" } },
+    });
+    const res = await read(ann, "checks");
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["cache-control"]).toBe("private, no-store");
+    const { checks, more, next } = res.json();
+    expect([more, next]).toEqual([false, null]);
+    expect(checks).toHaveLength(3);
+    expect(checks[0]).toMatchObject({ status: 400, error: "chain_unsupported", decision: null });
+    expect(checks[1]).toMatchObject({
+      keyId: ann.id,
+      label: "ann's agent",
+      decision: "blocked",
+      origin: "https://shop.example/report",
+      payment: { asset: USDC, amount: "2000000" },
+    });
+    expect(checks[1].findings).toContainEqual(
+      expect.objectContaining({ code: "X402_APPROVAL_REQUIRED", blocking: true }),
+    );
+    expect(checks[2].decision).not.toBe("blocked");
+
+    await analyze(ann, "300000");
+    const newer = (await read(ann, `checks?after=${checks[0].id}`)).json();
+    expect(newer.checks.map((c: { payment: { amount: string } }) => c.payment.amount)).toEqual([
+      "300000",
+    ]);
+    const page = (await read(ann, "checks?limit=2")).json();
+    expect(page).toMatchObject({ more: true, next: page.checks[1].id });
+  });
+
+  it("is one account's own, and refuses a bad query", async () => {
+    await analyze(ann, "400000");
+    expect((await read(bob, "checks")).json().checks).toEqual([]);
+    expect((await read(bob, `checks?key=${ann.id}`)).json().checks).toEqual([]);
+    expect((await app.inject({ url: "/v1/account/checks" })).statusCode).toBe(401);
+    for (const q of ["after=x", "before=-1", "limit=101", "key=1"]) {
+      expect((await read(ann, `checks?${q}`)).statusCode, q).toBe(400);
+    }
+  });
+
+  it("has a limit of its own, so watching does not use up the account's other reads", async () => {
+    for (let i = 0; i < 240; i++) await app.inject({ url: "/v1/account/checks" });
+    expect((await read(ann, "checks")).statusCode).toBe(429);
+    expect((await read(ann, "overview")).statusCode).toBe(200);
+  });
+});
 
 describe("overview", () => {
   it("shows what an agent spent beside its limits, and how its checks ended", async () => {

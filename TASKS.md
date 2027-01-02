@@ -54,7 +54,8 @@ What has to be true before customers are invited. Everything else in this file c
 - [x] **L.5a The same checks on every chain** (owner, 2026-12-30; ADR-0032) — look-alikes, new payees, reported lists, token labels and the fee rule on NEAR and Stellar as on EVM.
   → 2026-12-30: built, with 77 new benchmark cases (188), each EVM mainnet on the same attacks. Cannot be equal by code: BNB has no Circle USDC, so x402 there is refused; the on-chain spending limit is on EVM only on Monad testnet until the contracts are deployed elsewhere (not audited).
   → 2026-12-30, on staging (`fc16b8c`): benchmark 188 of 188, no harmful case `safe`; `near:verify` 21 of 21 (5 to 11 before the fallback nodes); `stellar:verify` passes. The site shows that run.
-- [ ] **L.5b Strict needs a reputation source** (T1.7) — Strict asks for a known payee, no provider is connected, so it blocks every payment on every chain. Connect one, or change the template (owner).
+- [x] **L.5b Strict needs a reputation source** (T1.7) — Strict asks for a known payee, no provider is connected, so it blocks every payment on every chain. Connect one, or change the template (owner).
+  → done 2027-01-02 (owner; ADR-0040): Strict no longer asks for a known payee or a memo and lets cautions through. Ordinary benchmark transactions it blocks: 42 of 46 before, 10 after. Live with the next release.
   → 2026-12-30: `v0.2.0` (8c72fe9) is on production through `release.yml`, smoke test passed; `api.usebaret.com` moved to it (certificate valid, `forwardedHops` 2). Found in the first run: Render waited for every check on the commit and the release job waited for Render; the deploy was started by hand, and `autoDeployTrigger` is `commit` now. The npm job of that run is not approved (L.7).
 - [~] **L.6 The new site** **[F]** — PR #195, after the owner's yes; then the `/api` rewrite to production.
   → 2026-12-29: live on usebaret.com and app.usebaret.com; pages, redirects and four live checks tried there. `BARET_PUBLIC_URL` moved in `render.yaml`. Left: a sign-in with both providers (owner), words for a 429, the rewrite once production exists.
@@ -72,6 +73,8 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-30: the page and the box are live (#242) and production serves v0.2.1. The notice now also covers the optional analytics (#243 had changed `/privacy` alone).
   → 2026-12-30: `TERMS_VERSION` is `2026-12-30.2`, because the texts now cover the optional analytics; whoever accepted the first version is asked again from `v0.2.2`.
   → 2026-12-30: the owner signed in on production and made a key, which production refuses before an acceptance. Left: a check with that key and the second sign-in provider (owner).
+- [~] **L.11 Rules people can set, and agents watched live** (owner, 2027-01-02; ADR-0040) — every rule adjustable from the API and the dashboard; what connected agents do, as it happens.
+  → 2027-01-02: the API side is built: `policyChanges`, `changes` on a key's policy, `GET /v1/account/checks`. Left: the form and the live feed **[F]**, the release, `@baret/core` and `@baret/guard` in a new version.
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)
