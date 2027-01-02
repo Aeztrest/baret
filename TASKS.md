@@ -80,7 +80,7 @@ What has to be true before customers are invited. Everything else in this file c
   → 2027-01-02: the daily benchmark, `pnpm near:verify`, `pnpm stellar:verify`, the demo agent and the reviewer guides ask production through `https://usebaret.com/api`, which needs no key. `keep-warm.yml` is removed (it did nothing since 2026-11-30). The 6-hourly chain check moves on its own branch (`chore/chain-check-production`), with a key. Staging stays as the place `main` is tried before a release.
   → Left **[H]**: the NEAR Agent Market listing's webhook still goes to staging. Set `NEAR_MARKET_TOKEN` and `NEAR_MARKET_WEBHOOK_SECRET` on Render's `baret-api-production`, then change the webhook address on the listing's Edit page.
 - [x] **L.13 First full benchmark on production** (2027-01-02, v0.2.2) — 139 of 139 harmful cases flagged, none called safe; 9 ordinary ones blocked and 3 cases without a verdict.
-  → The 9: the exchange wallets that send in the Base, Arbitrum and OP cases had been emptied, so Baret was right. They now send from funded wallets; the 56 cases of those chains are 56/56 on staging.
+  → The 9: the exchange wallets that send in the Base, Arbitrum and OP cases had been emptied, so Baret was right. They now send from funded wallets; the 56 cases of those chains are 56/56 on staging. The site's live payment example and three chain samples used the same wallets and are moved too.
   → The 3: a real fault. OP Mainnet's node says `OutOfFunds` for a sender that cannot pay, which was read as a node that is down (503). It is a failed call now, so the answer is `blocked` with the reason. Live with the next release.
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
 

@@ -91,6 +91,7 @@ describe("a sender without the funds", () => {
         to: "0x0000000000000000000000000000000000000002",
         data: "0x",
         value: 5n,
+        gas: null,
       },
       1n,
     );
