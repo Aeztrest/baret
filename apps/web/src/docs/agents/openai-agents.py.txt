@@ -1,0 +1,43 @@
+import os
+from decimal import Decimal
+
+import httpx
+from agents import Agent, function_tool
+
+from my_wallet import address, sign_and_send  # your own wallet code
+
+
+def check(request: dict) -> dict:
+    """Ask Baret before signing. No clear answer means blocked."""
+    try:
+        res = httpx.post(
+            "https://api.usebaret.com/v1/analyze",
+            headers={"x-api-key": os.environ["BARET_API_KEY"]},
+            json={
+                "chain": "eip155:8453",  # Base
+                "request": request,
+                "policyTemplate": "balanced",
+            },
+            timeout=20,
+        )
+        res.raise_for_status()
+        return res.json()
+    except (httpx.HTTPError, ValueError):
+        return {"decision": "blocked", "findings": [{"code": "CHECK_FAILED"}]}
+
+
+@function_tool
+def send_eth(to: str, amount: str) -> str:
+    """Send ETH on Base. The amount is in ETH, for example 0.01."""
+    wei = int(Decimal(amount) * 10**18)
+    tx = {"from": address, "to": to, "value": str(wei), "data": "0x"}
+
+    verdict = check({"kind": "call", "tx": tx})
+    if verdict["decision"] != "safe":
+        reasons = ", ".join(f["code"] for f in verdict["findings"])
+        return f"Not sent. Baret says {verdict['decision']}: {reasons}"
+
+    return f"Sent: {sign_and_send(tx)}"  # the same tx that was checked
+
+
+agent = Agent(name="Payer", tools=[send_eth])

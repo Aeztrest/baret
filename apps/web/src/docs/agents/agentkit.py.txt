@@ -1,0 +1,75 @@
+import os
+
+import httpx
+from coinbase_agentkit import (
+    AgentKit,
+    AgentKitConfig,
+    EthAccountWalletProvider,
+    EthAccountWalletProviderConfig,
+    erc20_action_provider,
+    wallet_action_provider,
+)
+from eth_account import Account
+
+
+def check(request: dict) -> dict:
+    """Ask Baret before signing. No clear answer means blocked."""
+    try:
+        res = httpx.post(
+            "https://api.usebaret.com/v1/analyze",
+            headers={"x-api-key": os.environ["BARET_API_KEY"]},
+            json={
+                "chain": "eip155:8453",  # Base
+                "request": request,
+                "policyTemplate": "balanced",
+            },
+            timeout=20,
+        )
+        res.raise_for_status()
+        return res.json()
+    except (httpx.HTTPError, ValueError):
+        return {"decision": "blocked", "findings": [{"code": "CHECK_FAILED"}]}
+
+
+class CheckedWallet(EthAccountWalletProvider):
+    """A wallet that signs only what Baret calls safe."""
+
+    def _require_safe(self, request: dict) -> None:
+        verdict = check(request)
+        if verdict["decision"] != "safe":
+            reasons = ", ".join(f["code"] for f in verdict["findings"])
+            raise PermissionError(f"Not signed. Baret says {verdict['decision']}: {reasons}")
+
+    def send_transaction(self, transaction):
+        tx = {
+            "from": self.get_address(),
+            "to": transaction["to"],
+            "value": str(int(transaction.get("value", 0))),
+            "data": transaction.get("data", "0x"),
+        }
+        self._require_safe({"kind": "call", "tx": tx})
+        return super().send_transaction(transaction)
+
+    # Other ways to sign stay closed until you check them too
+    def sign_typed_data(self, typed_data):
+        raise PermissionError("Not signed: typed data is off")
+
+    def sign_transaction(self, transaction):
+        raise PermissionError("Not signed: use send_transaction")
+
+    def sign_message(self, message):
+        raise PermissionError("Not signed: messages are off")
+
+
+wallet = CheckedWallet(
+    EthAccountWalletProviderConfig(
+        account=Account.from_key(os.environ["AGENT_PRIVATE_KEY"]),
+        chain_id="8453",  # Base
+    )
+)
+agentkit = AgentKit(
+    AgentKitConfig(
+        wallet_provider=wallet,
+        action_providers=[wallet_action_provider(), erc20_action_provider()],
+    )
+)

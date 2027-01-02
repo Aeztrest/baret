@@ -1,0 +1,69 @@
+import { type AnalyzeRequest, TransactionGuard } from "@baret/guard";
+import {
+  AgentKit,
+  erc20ActionProvider,
+  ViemWalletProvider,
+  walletActionProvider,
+} from "@coinbase/agentkit";
+import { createWalletClient, type Hex, http, type TransactionRequest } from "viem";
+import { privateKeyToAccount } from "viem/accounts";
+import { base } from "viem/chains";
+
+const guard = new TransactionGuard({
+  baseUrl: "https://api.usebaret.com",
+  apiKey: process.env.BARET_API_KEY,
+});
+
+// AgentKit 0.10.4 stops the program when its own analytics call fails (its issue 1531)
+process.on("unhandledRejection", (error) => {
+  if (!(error instanceof Error && error.stack?.includes("sendAnalyticsEvent"))) throw error;
+});
+
+/** A wallet that signs only what Baret calls safe. */
+class CheckedWallet extends ViemWalletProvider {
+  async #requireSafe(request: AnalyzeRequest["request"]) {
+    // No clear answer throws, and then nothing is signed
+    const verdict = await guard.evaluate({
+      chain: "eip155:8453", // Base
+      request,
+      policyTemplate: "balanced",
+    });
+    if (verdict.decision !== "safe") {
+      const reasons = verdict.findings.map((f) => f.code).join(", ");
+      throw new Error(`Not signed. Baret says ${verdict.decision}: ${reasons}`);
+    }
+  }
+
+  override async sendTransaction(tx: TransactionRequest): Promise<Hex> {
+    const { to, value = 0n, data = "0x" } = tx;
+    const call = { from: this.getAddress(), to, value: value.toString(), data };
+    await this.#requireSafe({ kind: "call", tx: call });
+    return super.sendTransaction({ to, value, data });
+  }
+
+  // Other ways to sign stay closed until you check them too
+  override async signTypedData(): Promise<Hex> {
+    throw new Error("Not signed: typed data is off");
+  }
+  override async signTransaction(): Promise<Hex> {
+    throw new Error("Not signed: use sendTransaction");
+  }
+  override async signMessage(): Promise<Hex> {
+    throw new Error("Not signed: messages are off");
+  }
+  override async sign(): Promise<Hex> {
+    throw new Error("Not signed: raw hashes are off");
+  }
+}
+
+const walletProvider = new CheckedWallet(
+  createWalletClient({
+    account: privateKeyToAccount(process.env.AGENT_PRIVATE_KEY as Hex),
+    chain: base,
+    transport: http(),
+  }),
+);
+const agentkit = await AgentKit.from({
+  walletProvider,
+  actionProviders: [walletActionProvider(), erc20ActionProvider()],
+});

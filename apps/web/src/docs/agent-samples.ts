@@ -1,5 +1,16 @@
+import agentkitPython from "./agents/agentkit.py.txt?raw";
+import agentkitTs from "./agents/agentkit.ts.txt?raw";
+import claudePython from "./agents/claude-agent-sdk.py.txt?raw";
+import claudeTs from "./agents/claude-agent-sdk.ts.txt?raw";
 import langchainPython from "./agents/langchain.py.txt?raw";
 import langchainTs from "./agents/langchain.ts.txt?raw";
+import openaiPython from "./agents/openai-agents.py.txt?raw";
+import openaiTs from "./agents/openai-agents.ts.txt?raw";
+
+const tabs = (python: string, ts: string) => [
+  { id: "python", label: "Python", code: python.trimEnd() },
+  { id: "ts", label: "TypeScript", code: ts.trimEnd() },
+];
 
 /**
  * The code on the guides for agent frameworks. Text files, because it is shown and not part of
@@ -10,8 +21,8 @@ import langchainTs from "./agents/langchain.ts.txt?raw";
  * not. Run them again when a framework's major version changes.
  */
 export const agentSamples = {
-  langchain: [
-    { id: "python", label: "Python", code: langchainPython.trimEnd() },
-    { id: "ts", label: "TypeScript", code: langchainTs.trimEnd() },
-  ],
-} as const;
+  langchain: tabs(langchainPython, langchainTs),
+  "openai-agents": tabs(openaiPython, openaiTs),
+  "claude-agent-sdk": tabs(claudePython, claudeTs),
+  agentkit: tabs(agentkitPython, agentkitTs),
+};

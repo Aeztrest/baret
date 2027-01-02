@@ -70,5 +70,5 @@ export function llmsFull(site) {
     plans,
     questions(pricing.questions),
   ].join("\n\n");
-  return `${["# Baret", guide("about"), guide("security"), guide("limits"), guide("langchain"), x, guide("compare"), price].join("\n\n")}\n`;
+  return `${["# Baret", guide("about"), guide("security"), guide("limits"), guide("langchain"), guide("openaiAgents"), guide("claudeAgent"), guide("agentkit"), x, guide("compare"), price].join("\n\n")}\n`;
 }

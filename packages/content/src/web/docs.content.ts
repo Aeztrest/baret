@@ -41,7 +41,12 @@ export const docs = {
     body: "Put the call between building the payment and signing it. Sign only when the answer is safe.",
     tabs: { label: "In your agent", ts: "TypeScript" },
     guide: { label: "How x402 payments are checked", href: "/x402" },
-    langchain: { label: "The same check in a LangChain agent", href: "/guides/langchain" },
+    frameworks: [
+      { label: "The same check in a LangChain agent", href: "/guides/langchain" },
+      { label: "With the OpenAI Agents SDK", href: "/guides/openai-agents" },
+      { label: "With the Claude Agent SDK", href: "/guides/claude-agent-sdk" },
+      { label: "With Coinbase AgentKit", href: "/guides/agentkit" },
+    ],
     fields: [
       {
         name: "chain",
