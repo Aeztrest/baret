@@ -1,8 +1,10 @@
-import { guardPolicySchema } from "@baret/core";
+import { balanceChangeSchema, guardPolicySchema, paymentRequirementsSchema } from "@baret/core";
 import {
+  type AccountCheck,
   type AccountRow,
   type Approval,
   type KeySpending,
+  MAX_CHECKS_PAGE,
   MAX_PAYMENTS_PAGE,
   MAX_USAGE_DAYS,
   type Store,
@@ -24,6 +26,7 @@ export type DashboardStore = Pick<
   | "accountSpending"
   | "accountSpendingByDay"
   | "accountPayments"
+  | "accountChecks"
   | "latestPaymentId"
   | "accountPolicies"
   | "accountApprovals"
@@ -36,6 +39,8 @@ interface Deps {
   signedIn(req: FastifyRequest, reply: FastifyReply): Promise<AccountRow | null>;
   /** Whether a change comes from the site; false with the refusal already sent. */
   fromSite(req: FastifyRequest, reply: FastifyReply): boolean;
+  /** The client a limit counts, as the API resolves it behind its proxies. */
+  clientOf(req: FastifyRequest): string;
 }
 
 type SendError = (reply: FastifyReply, status: number, code: string, message: string) => unknown;
@@ -118,10 +123,48 @@ const paymentsQuery = z.object({
     .optional(),
   limit: z.coerce.number().int().min(1).max(MAX_PAYMENTS_PAGE).default(25),
 });
+const id = z.string().regex(/^\d{1,18}$/);
+const checksQuery = z.object({
+  key: z.uuid().optional(),
+  after: id.optional(),
+  before: id.optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_CHECKS_PAGE).default(50),
+});
+/** The live view asks every few seconds, from every open tab: its own budget per client. */
+const LIVE_PER_MINUTE = 240;
+/** Read loosely: a record may be older than the codes this build knows. */
+const loggedFinding = z.object({
+  code: z.string(),
+  severity: z.string(),
+  blocking: z.boolean(),
+  values: z.record(z.string(), z.string()),
+});
+const MAX_CHANGES = 10;
+
+/** One check as the owner sees it. What does not parse is left out, never guessed. */
+function checkOf({ findings, changes, requirements, ...c }: AccountCheck) {
+  const payment = paymentRequirementsSchema.safeParse(requirements);
+  const moved = z.array(balanceChangeSchema).safeParse(changes);
+  return {
+    ...c,
+    at: c.at.toISOString(),
+    findings: z.array(loggedFinding).safeParse(findings).data ?? [],
+    payment: payment.success
+      ? { payTo: payment.data.payTo, asset: payment.data.asset, amount: payment.data.amount }
+      : null,
+    changes: moved.success
+      ? moved.data.slice(0, MAX_CHANGES).map(({ account, asset, delta }) => ({
+          account,
+          asset,
+          delta,
+        }))
+      : null,
+  };
+}
 const decisionBody = z.object({ decision: z.enum(["approve", "reject"]) }).strict();
 
 export function registerDashboard(app: FastifyInstance, deps: Deps, sendError: SendError): void {
-  const { store, signedIn, fromSite } = deps;
+  const { store, signedIn, fromSite, clientOf } = deps;
   /** Personal data behind a cookie: no cache on the way keeps it. */
   const own = (reply: FastifyReply) => reply.header("cache-control", "private, no-store");
 
@@ -188,6 +231,41 @@ export function registerDashboard(app: FastifyInstance, deps: Deps, sendError: S
       next: page.next,
     };
   });
+
+  // What the agents are doing now (ADR-0040): every check, the blocked and refused ones too.
+  app.get(
+    `${PREFIX}/checks`,
+    {
+      config: {
+        rateLimit: {
+          max: LIVE_PER_MINUTE,
+          keyGenerator: (req: FastifyRequest) => `live:${clientOf(req)}`,
+        },
+      },
+    },
+    async (req, reply) => {
+      const account = await signedIn(req, reply);
+      if (!account) return;
+      const query = checksQuery.safeParse(req.query);
+      if (!query.success) {
+        return sendError(
+          reply,
+          400,
+          "invalid_request",
+          `key is a key's id, after and before a check's id, limit 1..${MAX_CHECKS_PAGE}`,
+        );
+      }
+      const { key, ...page } = query.data;
+      // Another account's key gives an empty list: the query starts from this account.
+      const { checks, more } = await store.accountChecks(account.id, { keyId: key, ...page });
+      own(reply);
+      return {
+        checks: checks.map(checkOf),
+        more,
+        next: more ? (checks.at(-1)?.id ?? null) : null,
+      };
+    },
+  );
 
   app.post<{ Params: { id: string } }>(`${PREFIX}/approvals/:id`, async (req, reply) => {
     if (!fromSite(req, reply)) return;

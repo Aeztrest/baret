@@ -414,6 +414,27 @@ describe("a policy bound to an account's key (TB.3c)", () => {
     });
     expect(check.json().sources).toContainEqual({ name: "key-policy", status: "ok" });
 
+    const changed = await write("PUT", `/v1/account/keys/${id}/policy`, session, {
+      chain: "eip155:10143",
+      template: "strict",
+      changes: { "core.maxLossPercent": 25, "evm.blockPermit": false },
+    });
+    expect(changed.json().policy).toMatchObject({
+      core: { maxLossPercent: 25, blockUnknownContractExposure: true },
+      evm: { blockPermit: false },
+    });
+    for (const bad of [
+      { template: "strict", changes: { "core.maxLossPercent": 900 } },
+      { template: "strict", changes: { "core.nope": true } },
+      { policy: null, changes: { "evm.blockPermit": false } },
+    ]) {
+      const res = await write("PUT", `/v1/account/keys/${id}/policy`, session, {
+        chain: "eip155:10143",
+        ...bad,
+      });
+      expect(res.statusCode).toBe(400);
+    }
+
     const off = await write("PUT", `/v1/account/keys/${id}/policy`, session, {
       chain: "eip155:10143",
       policy: null,

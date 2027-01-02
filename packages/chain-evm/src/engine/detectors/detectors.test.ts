@@ -1,5 +1,5 @@
 import { getChain, policyContext } from "@baret/chains";
-import { type ChainConfig, createPolicy, type GuardPolicy } from "@baret/core";
+import { applyPolicyChanges, type ChainConfig, createPolicy, type GuardPolicy } from "@baret/core";
 import { type Address, getAddress } from "viem";
 import { describe, expect, it } from "vitest";
 import type { EvmContext } from "../analysis/context.js";
@@ -276,6 +276,9 @@ describe("fees", () => {
 });
 
 describe("reputation", () => {
+  const withKnownPayee = applyPolicyChanges(createPolicy("strict", policyContext(chain)), {
+    "core.minReputationTrust": "known",
+  });
   const rated = (trustLevel: "new" | "known" | "trusted") =>
     ctx(
       {
@@ -287,19 +290,16 @@ describe("reputation", () => {
           ]),
         },
       },
-      createPolicy("strict", policyContext(chain)),
+      withKnownPayee,
     );
 
-  it("Strict asks for at least `known`", () => {
+  it("a policy that asks for `known` refuses a new address", () => {
     expect(codes(reputation(rated("new")))).toEqual(["REPUTATION_TRUST_BELOW_MINIMUM"]);
     expect(codes(reputation(rated("known")))).toEqual([]);
   });
 
   it("fails closed when the provider a rule needs is down", () => {
-    const c = ctx(
-      { reputation: { status: "unavailable", data: null } },
-      createPolicy("strict", policyContext(chain)),
-    );
+    const c = ctx({ reputation: { status: "unavailable", data: null } }, withKnownPayee);
     expect(reputation(c)[0]).toMatchObject({
       code: "REPUTATION_DATA_UNAVAILABLE",
       rule: "core.minReputationTrust",

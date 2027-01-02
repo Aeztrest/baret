@@ -21,7 +21,7 @@ The same request got a weaker look on some chains. Measured on 2026-12-30:
 7. **Fallback nodes for NEAR and Stellar** are constants in the adapters (`NEAR_FALLBACK_RPC`, `STELLAR_FALLBACK_RPC`): public nodes that answer when the configured one is limited or down.
 
 ## Consequences
-- The Strict template asks for a known payee (`minReputationTrust: "known"`). No reputation provider is connected, so Strict now blocks every payment on NEAR and Stellar, as it already did on EVM. It opens up when a provider is connected (T1.7).
+- The Strict template asks for a known payee (`minReputationTrust: "known"`). No reputation provider is connected, so Strict now blocks every payment on NEAR and Stellar, as it already did on EVM. It opens up when a provider is connected (T1.7). Superseded by ADR-0040: Strict no longer asks for it.
 - `COUNTERPARTY_FIRST_PAYMENT` stays on NEAR only. It makes every first payment to anyone a Caution. On EVM and Stellar the history read is a window (24 hours; 200 payments), so "first" could not be claimed truthfully.
 - What a chain does not have is not invented: Stellar has no unlimited token permits, EVM has no account merge. The table of codes per family is in `docs/architecture/engine.md` §4.
 - The benchmark grew from 111 to 188 cases, so each EVM mainnet, NEAR and Stellar is held to the same attacks.

@@ -67,11 +67,11 @@ export const policy = {
   templates: {
     strict: {
       name: "Strict",
-      body: "For an account that holds more than you want to lose. Of the three sets, it blocks the most.",
+      body: "For an account that holds more than you want to lose. Of the three sets, it has the tightest limits.",
       highlights: [
         "Blocks unknown contracts as well as reported ones",
-        "Blocks every finding, so a Caution stops the request too",
-        "The lowest loss limit and payment caps of the three",
+        "The lowest loss limit, gas limit and payment caps of the three",
+        "An ordinary payment inside the limits still goes through",
       ],
     },
     balanced: {

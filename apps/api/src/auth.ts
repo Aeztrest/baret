@@ -2,10 +2,12 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { getChain, policyContext } from "@baret/chains";
 import { TERMS_VERSION } from "@baret/content";
 import {
+  applyPolicyChanges,
   type ChainConfig,
   createPolicy,
   guardPolicySchema,
   POLICY_TEMPLATE_NAMES,
+  policyChangesSchema,
 } from "@baret/core";
 import {
   type AccountRow,
@@ -85,11 +87,16 @@ const policyBody = z
   .object({
     chain: z.string(),
     template: z.enum(POLICY_TEMPLATE_NAMES).optional(),
+    /** Single rules changed on top of `template` (ADR-0040). */
+    changes: policyChangesSchema.optional(),
     policy: guardPolicySchema.nullable().optional(),
   })
   .strict()
   .refine((b) => (b.template === undefined) !== (b.policy === undefined), {
     message: "send `template` or `policy` (null to unbind), not both",
+  })
+  .refine((b) => b.changes === undefined || b.template !== undefined, {
+    message: "`changes` go with a `template`",
   });
 const publicKey = (k: ApiKeyRow) => ({
   id: k.id,
@@ -106,7 +113,12 @@ function sameText(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendError: SendError) {
+export async function registerAuth(
+  app: FastifyInstance,
+  deps: AuthDeps,
+  sendError: SendError,
+  clientOf: (req: FastifyRequest) => string,
+) {
   const { store, secureCookies } = deps;
   const publicUrl = deps.publicUrl;
   const providers = new Map(publicUrl ? deps.providers.map((p) => [p.name as string, p]) : []);
@@ -420,11 +432,14 @@ export async function registerAuth(app: FastifyInstance, deps: AuthDeps, sendErr
       return sendError(reply, 404, "not_found", "no key of yours has this id");
     }
     const policy = body.data.template
-      ? createPolicy(body.data.template, policyContext(chain))
+      ? applyPolicyChanges(
+          createPolicy(body.data.template, policyContext(chain)),
+          body.data.changes ?? {},
+        )
       : (body.data.policy ?? null);
     await store.setKeyPolicy(req.params.id, chain.id, policy);
     return { chain: chain.id, policy };
   });
 
-  if (store) registerDashboard(app, { store, signedIn, fromSite }, sendError);
+  if (store) registerDashboard(app, { store, signedIn, fromSite, clientOf }, sendError);
 }

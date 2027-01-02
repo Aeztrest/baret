@@ -663,6 +663,22 @@ describe("the owner's policy bound to a managed key (TB.3c)", () => {
     expect(res.json().sources).toContainEqual({ name: "key-policy", status: "ok" });
   });
 
+  it("ignores the single rules the agent changes too (ADR-0040)", async () => {
+    const { a, policies, strict } = await bound("strict");
+    const send = (key: string) =>
+      a.inject({
+        method: "POST",
+        url: "/v1/analyze",
+        payload: { ...body, policyChanges: { "evm.maxGas": 7 } },
+        headers: { "x-api-key": key },
+      });
+    expect((await send(MANAGED)).statusCode).toBe(200);
+    expect(policies[0]).toEqual(strict);
+    // An owner key has no bound policy, so its changes count.
+    expect((await send("k1")).statusCode).toBe(200);
+    expect(policies[1]).toMatchObject({ evm: { maxGas: 7, blockPermit: false } });
+  });
+
   it("leaves the request's policy when none is bound, and owner keys alone", async () => {
     const { a, policies } = await bound(null);
     await post(a, MANAGED);
