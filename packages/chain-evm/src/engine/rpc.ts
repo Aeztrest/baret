@@ -171,7 +171,11 @@ function isRevert(err: unknown): boolean {
   const msg = `${err.shortMessage} ${err.details ?? ""}`.toLowerCase();
   return (
     err instanceof CallExecutionError &&
-    (msg.includes("revert") || msg.includes("out of gas") || msg.includes("insufficient"))
+    (msg.includes("revert") ||
+      msg.includes("out of gas") ||
+      msg.includes("insufficient") ||
+      // reth's words for a sender that cannot pay the value (Base and OP Mainnet, 2027-01-02).
+      msg.includes("outoffunds"))
   );
 }
 
