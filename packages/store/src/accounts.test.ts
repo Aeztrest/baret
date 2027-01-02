@@ -25,6 +25,13 @@ describe("accounts and sessions", () => {
     expect((await store.signIn("google", "1090", "dev@example.com")).id).toBe(g.id);
   });
 
+  it("knows which identity an account is reached through", async () => {
+    const a = await store.signIn("github", "42", "octo");
+    expect(await store.hasIdentity(a.id, ["github:7", "github:42"])).toBe(true);
+    expect(await store.hasIdentity(a.id, ["google:42", "github:4"])).toBe(false);
+    expect(await store.hasIdentity(a.id, [])).toBe(false);
+  });
+
   it("refuses a provider it does not know", async () => {
     await expect(store.signIn("gitlab" as never, "1", "x")).rejects.toThrow();
   });

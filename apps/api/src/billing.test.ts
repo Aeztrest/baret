@@ -8,7 +8,8 @@ import { pgliteSql } from "@baret/store/testing";
 import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.js";
-import { BILLING_WEBHOOK_PATH } from "./billing.js";
+import { BILLING_WEBHOOK_PATH, type Testers } from "./billing.js";
+import { loadConfig } from "./config.js";
 import { PaddleClient, PaddleError, verifyPaddle } from "./paddle.js";
 import { PADDLE_CATALOG, type PaddleCatalog } from "./paddle-catalog.js";
 
@@ -35,7 +36,7 @@ const paddle = {
   keep: vi.fn(async () => {}),
 };
 
-beforeEach(async () => {
+const start = async (testers: Testers) => {
   vi.clearAllMocks();
   store = new Store(await pgliteSql());
   await store.migrate();
@@ -62,11 +63,12 @@ beforeEach(async () => {
       providers: [{ name: "github", authorizeUrl: () => "", signIn: async () => ({}) as never }],
       publicUrl: SITE,
       secureCookies: true,
-      billing: { paddle, environment: "sandbox", catalog },
+      billing: { paddle, environment: "sandbox", catalog, testers },
     },
-    billing: { secret: SECRET, catalog, store, now: () => NOW },
+    billing: { secret: SECRET, catalog, store, testers, now: () => NOW },
   });
-});
+};
+beforeEach(() => start(null));
 afterEach(async () => {
   await app.close();
   await store.close();
@@ -242,6 +244,53 @@ describe("Paddle's webhook", () => {
     expect((await webhook({ event_type: "transaction.paid" })).json()).toEqual({
       status: "ignored",
     });
+  });
+});
+
+describe("a sandbox in production (ADR-0040)", () => {
+  const restart = async (testers: Testers) => {
+    await app.close();
+    await store.close();
+    await start(testers);
+    await store.acceptTerms(accountId, TERMS_VERSION);
+  };
+
+  it("sells to a tester", async () => {
+    await restart(["github:1"]);
+    expect((await account()).billing.environment).toBe("sandbox");
+    expect((await post("checkout", { plan: "builder" })).statusCode).toBe(201);
+    await webhook(event());
+    expect((await account()).plan.name).toBe("builder");
+  });
+
+  it("sells nothing to anyone else, not even through a checkout they opened themselves", async () => {
+    await restart(["github:2"]);
+    expect((await account()).billing).toBeNull();
+    for (const step of ["checkout", "preview", "change", "keep", "portal"]) {
+      expect((await post(step, { plan: "builder" })).statusCode).toBe(404);
+    }
+    expect(paddle.createCheckout).not.toHaveBeenCalled();
+    expect((await webhook(event())).json()).toEqual({ status: "ignored" });
+    expect((await account()).plan.name).toBe("free");
+  });
+
+  it("does not start without named testers, nor a live key with them", () => {
+    const env = {
+      BARET_ENV: "production",
+      BARET_API_KEYS: "k".repeat(40),
+      DATABASE_URL: "postgres://u:p@localhost/x",
+      PADDLE_WEBHOOK_SECRET: SECRET,
+    };
+    const sandbox = { ...env, PADDLE_API_KEY: "pdl_sdbx_apikey_x" };
+    const live = { ...env, PADDLE_API_KEY: "pdl_live_apikey_x" };
+    expect(() => loadConfig(sandbox)).toThrow("PADDLE_TESTERS");
+    expect(() => loadConfig({ ...sandbox, PADDLE_TESTERS: "octo" })).toThrow("PADDLE_TESTERS");
+    expect(loadConfig({ ...sandbox, PADDLE_TESTERS: "github:1" }).paddle?.testers).toEqual([
+      "github:1",
+    ]);
+    expect(loadConfig(live).paddle).toMatchObject({ environment: "live", testers: null });
+    expect(() => loadConfig({ ...live, PADDLE_TESTERS: "github:1" })).toThrow("PADDLE_TESTERS");
+    expect(() => loadConfig({ ...live, BARET_ENV: "staging" })).toThrow("only production");
   });
 });
 

@@ -15,7 +15,7 @@ ADR-0036 chose Paddle as the seller of the monthly plans. What was open is who d
 3. **Baret keeps ids, not people:** the subscription's and the customer's id at Paddle, the plan, the status and two dates. The card, the name, the address and the invoices stay at Paddle, and its portal shows them.
 4. **A change of plan is settled at once**, for the rest of the month, after the owner has seen the amount. A declined card changes nothing. A failed renewal keeps the plan while Paddle retries.
 5. **Paddle's script is loaded from Paddle**, because it handles card details and may not be bundled; only on the dashboard and only when an owner goes to pay.
-6. **The sandbox and the live account never mix.** Production refuses a sandbox key, since anyone can pay there with a published test card; every other environment refuses a live one.
+6. **A test card never opens a plan to the public.** Anyone can pay in the sandbox with a published test card. So production takes a sandbox key only with `PADDLE_TESTERS`, the sign-in identities that may buy; the webhook checks them too, because Paddle's client token is public and anyone can open a checkout that names any account. Only production takes a live key, which sells to everyone.
 7. **Prices are before tax** (owner, 2026-12-30; `tax_mode: external` on every Paddle price). Paddle adds the buyer's tax at the checkout. The amount shown before a change of plan is Paddle's own and includes the tax.
 
 ## Consequences

@@ -17,6 +17,7 @@ import {
   createSession,
   deleteSession,
   findSession,
+  hasIdentity,
   listAccountKeys,
   ownsKey,
   type Provider,
@@ -395,6 +396,10 @@ export class Store {
     email: string | null = null,
   ): Promise<AccountRow & { created: boolean }> {
     return signIn(this.sql, provider, subject, name, email);
+  }
+
+  hasIdentity(accountId: string, identities: readonly string[]): Promise<boolean> {
+    return hasIdentity(this.sql, accountId, identities);
   }
 
   createSession(accountId: string, now: Date = new Date()): Promise<string> {

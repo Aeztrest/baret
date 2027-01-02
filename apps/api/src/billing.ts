@@ -15,7 +15,7 @@ const PREFIX = "/v1/account/billing";
 
 export type BillingStore = Pick<
   Store,
-  "applySubscription" | "accountSubscription" | "termsAcceptedAt"
+  "applySubscription" | "accountSubscription" | "termsAcceptedAt" | "hasIdentity"
 >;
 
 export interface Billing {
@@ -25,6 +25,18 @@ export interface Billing {
   >;
   environment: "sandbox" | "live";
   catalog: PaddleCatalog;
+  testers: Testers;
+}
+
+/** Sign-in identities (`github:<numeric id>`) plans are on sale to; null: everyone. */
+export type Testers = readonly string[] | null;
+
+async function onSaleTo(
+  testers: Testers,
+  store: Pick<Store, "hasIdentity">,
+  accountId: string,
+): Promise<boolean> {
+  return testers === null || store.hasIdentity(accountId, testers);
 }
 
 type SendError = (reply: FastifyReply, status: number, code: string, message: string) => unknown;
@@ -32,8 +44,9 @@ type SendError = (reply: FastifyReply, status: number, code: string, message: st
 const isPaid = (status: string) =>
   status === "active" || status === "trialing" || status === "past_due";
 
-/** What the dashboard shows and opens the checkout with. */
+/** What the dashboard shows and opens the checkout with; null: nothing is on sale to it. */
 export async function billingView(billing: Billing, store: BillingStore, accountId: string) {
+  if (!(await onSaleTo(billing.testers, store, accountId))) return null;
   const s = await store.accountSubscription(accountId);
   return {
     provider: "paddle",
@@ -63,8 +76,16 @@ export function registerBilling(
   },
   sendError: SendError,
 ): void {
-  const { store, signedIn, fromSite } = deps;
+  const { store, fromSite } = deps;
   const { paddle, catalog } = deps.billing;
+
+  /** The signed-in account, if plans are on sale to it; else a reply already sent. */
+  async function buyer(req: FastifyRequest, reply: FastifyReply): Promise<AccountRow | null> {
+    const account = await deps.signedIn(req, reply);
+    if (!account || (await onSaleTo(deps.billing.testers, store, account.id))) return account;
+    sendError(reply, 404, "not_found", "no plan is on sale to this account");
+    return null;
+  }
 
   /** The price of the plan the body names, or a reply already sent (400). */
   function priceOf(req: FastifyRequest, reply: FastifyReply): string | null {
@@ -86,7 +107,7 @@ export function registerBilling(
 
   app.post(`${PREFIX}/checkout`, async (req, reply) => {
     if (!fromSite(req, reply)) return;
-    const account = await signedIn(req, reply);
+    const account = await buyer(req, reply);
     if (!account) return;
     const price = priceOf(req, reply);
     if (!price) return;
@@ -108,7 +129,7 @@ export function registerBilling(
 
   app.post(`${PREFIX}/portal`, async (req, reply) => {
     if (!fromSite(req, reply)) return;
-    const account = await signedIn(req, reply);
+    const account = await buyer(req, reply);
     if (!account) return;
     const current = await store.accountSubscription(account.id);
     if (!current) return sendError(reply, 404, "not_found", "this account has no subscription");
@@ -142,7 +163,7 @@ export function registerBilling(
   for (const step of ["preview", "change"] as const) {
     app.post(`${PREFIX}/${step}`, async (req, reply) => {
       if (!fromSite(req, reply)) return;
-      const account = await signedIn(req, reply);
+      const account = await buyer(req, reply);
       if (!account) return;
       const price = priceOf(req, reply);
       if (!price) return;
@@ -164,7 +185,7 @@ export function registerBilling(
 
   app.post(`${PREFIX}/keep`, async (req, reply) => {
     if (!fromSite(req, reply)) return;
-    const account = await signedIn(req, reply);
+    const account = await buyer(req, reply);
     if (!account) return;
     const current = await store.accountSubscription(account.id);
     if (!current?.ends_at || !isPaid(current.status)) {
@@ -182,7 +203,8 @@ export function registerBilling(
 export interface BillingWebhookDeps {
   secret: string;
   catalog: PaddleCatalog;
-  store: Pick<Store, "applySubscription">;
+  store: Pick<Store, "applySubscription" | "hasIdentity">;
+  testers: Testers;
   /** Unix seconds; the clock the signature's timestamp is compared with. */
   now?: () => number;
 }
@@ -253,6 +275,11 @@ export async function registerBillingWebhook(
         return sendError(reply, 422, "event_not_understood", "the event could not be read");
       }
       const s = event.data.data;
+      // The client token is public, so anyone can open a checkout that names any account.
+      if (!(await onSaleTo(deps.testers, deps.store, s.custom_data.account_id))) {
+        req.log.warn({ event: event.data.event_id, type }, "Paddle event for a non-tester");
+        return { status: "ignored" };
+      }
       const change = s.scheduled_change;
       const outcome = await deps.store.applySubscription({
         id: s.id,

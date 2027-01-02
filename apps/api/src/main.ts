@@ -257,12 +257,18 @@ const app = await buildApp({
             paddle: new PaddleClient(config.paddle, config.requestTimeoutMs),
             environment: config.paddle.environment,
             catalog,
+            testers: config.paddle.testers,
           }
         : null,
   },
   billing:
     config.paddle && catalog && gate
-      ? { secret: config.paddle.webhookSecret, catalog, store: gate.guarded<BillingStore>() }
+      ? {
+          secret: config.paddle.webhookSecret,
+          catalog,
+          store: gate.guarded<BillingStore>(),
+          testers: config.paddle.testers,
+        }
       : null,
   // The data product (TP.12). Calls from Baret's own sites are demos, not threat intelligence.
   threats: {
