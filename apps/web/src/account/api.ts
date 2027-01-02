@@ -22,6 +22,22 @@ const key = z.object({
 });
 export type AccountKey = z.infer<typeof key>;
 
+/** Paid plans, where this deployment sells them (TP.10). */
+const billing = z.object({
+  environment: z.enum(["sandbox", "live"]),
+  clientToken: z.string(),
+  plans: z.array(z.string()),
+  subscription: z
+    .object({
+      plan: z.string(),
+      status: z.string(),
+      renewsAt: z.string().nullable(),
+      endsAt: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type Billing = z.infer<typeof billing>;
+
 const accountAnswer = z.object({
   account: z.object({
     name: z.string(),
@@ -39,6 +55,8 @@ const accountAnswer = z.object({
       usedThisMonth: z.number().int().nonnegative(),
     })
     .optional(),
+  /** Null, or left out by an older API: no plan is sold here. */
+  billing: billing.nullable().default(null),
   /** The current terms and when this account accepted them; an older API sends none. */
   terms: z.object({ version: z.string(), acceptedAt: z.string().nullable() }).optional(),
 });
@@ -431,3 +449,60 @@ export function decideApproval(
 ): Promise<OwnerApproval | "closed"> {
   return ownerCall("decide", { token, decision });
 }
+
+const planChange = z.object({
+  action: z.enum(["charge", "credit"]),
+  amount: z.string().regex(/^\d+$/),
+  currency: z.string().length(3),
+});
+export type PlanChange = z.infer<typeof planChange>;
+
+/** Why a billing step did not work; each has its own sentence in the content. */
+export type BillingFailure = "declined" | "changed" | "blocked" | "failed";
+type BillingAnswer<T> = { ok: true; value: T } | { ok: false; why: BillingFailure };
+
+async function billingStep<T>(
+  step: string,
+  answer: z.ZodType<T>,
+  body?: object,
+): Promise<BillingAnswer<T>> {
+  try {
+    const res = await write("POST", `/account/billing/${step}`, body);
+    if (!res.ok) {
+      const why = res.status === 402 ? "declined" : res.status === 409 ? "changed" : "failed";
+      return { ok: false, why };
+    }
+    const parsed = answer.safeParse(await res.json());
+    return parsed.success ? { ok: true, value: parsed.data } : { ok: false, why: "failed" };
+  } catch {
+    return { ok: false, why: "failed" };
+  }
+}
+
+const accepted = z.object({ status: z.literal("accepted") });
+/** The transaction Paddle's checkout opens. */
+export const startCheckout = (plan: string) =>
+  billingStep(
+    "checkout",
+    z.object({ transactionId: z.string() }).transform((a) => a.transactionId),
+    {
+      plan,
+    },
+  );
+/** What moving to `plan` now costs or gives back; null: neither. */
+export const previewPlan = (plan: string) =>
+  billingStep(
+    "preview",
+    z.object({ change: planChange.nullable() }).transform((a) => a.change),
+    {
+      plan,
+    },
+  );
+export const changePlan = (plan: string) => billingStep("change", accepted, { plan });
+export const keepPlan = () => billingStep("keep", accepted);
+/** Paddle's own page for the card, the invoices and cancelling. */
+export const billingPortal = () =>
+  billingStep(
+    "portal",
+    z.object({ url: z.url({ protocol: /^https$/ }) }).transform((a) => a.url),
+  );

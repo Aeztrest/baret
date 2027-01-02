@@ -11,7 +11,7 @@ import { isTokenPath, projectKey } from "./privacy.js";
 const HOST: string = import.meta.env.VITE_POSTHOG_HOST ?? "https://eu.i.posthog.com";
 
 type Client = ReturnType<typeof import("./client.js").connect>;
-type Event = "signed_in" | "api_key_created";
+type Event = "signed_in" | "api_key_created" | "subscribed";
 
 let client: Promise<Client> | null = null;
 /** Who is signed in, kept so that a yes given later still knows. */

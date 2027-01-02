@@ -54,6 +54,12 @@ export {
 export { type PgOptions, PgSql, type Queryable, type Sql } from "./sql.js";
 export { openStore, Store } from "./store.js";
 export {
+  SUBSCRIPTION_STATUSES,
+  type SubscriptionEvent,
+  type SubscriptionRow,
+  type SubscriptionStatus,
+} from "./subscriptions.js";
+export {
   type ConfidenceLevel,
   decodeCursor,
   MAX_THREAT_DAYS,

@@ -140,6 +140,7 @@ export function Console({
   name,
   waiting,
   plan,
+  planName,
   live,
   onSignOut,
   children,
@@ -153,6 +154,7 @@ export function Console({
   waiting: number;
   /** This month's checks, once they are known. */
   plan: string | null;
+  planName: string;
   live: Live;
   onSignOut: () => void;
   children: ReactNode;
@@ -247,7 +249,7 @@ export function Console({
           <Profile name={name} current={view === "settings"} onSignOut={onSignOut} />
           {plan ? (
             <Link to={to("checks")} className="side-plan">
-              <span>{copy.nav.free}</span>
+              <span>{fill(copy.nav.plan, { plan: planName })}</span>
               <span>{plan}</span>
             </Link>
           ) : null}

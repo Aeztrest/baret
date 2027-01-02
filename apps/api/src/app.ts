@@ -37,6 +37,11 @@ import {
 } from "./approvals.js";
 import type { VerdictSigner } from "./attest.js";
 import { ACCOUNT_PREFIX, AUTH_PREFIX, type AuthDeps, registerAuth } from "./auth.js";
+import {
+  BILLING_WEBHOOK_PATH,
+  type BillingWebhookDeps,
+  registerBillingWebhook,
+} from "./billing.js";
 import { type CapAlertDeps, sendCapAlert } from "./cap-alert.js";
 import { clientOf, viaEdge } from "./client.js";
 import type { ApiConfig } from "./config.js";
@@ -65,6 +70,8 @@ export interface ApiDeps {
   commit?: string | null;
   /** NEAR Agent Market webhook (TN.13); absent: the route does not exist. */
   market?: MarketWebhookDeps | null;
+  /** Paddle's webhook (TP.10); absent: the route does not exist. */
+  billing?: BillingWebhookDeps | null;
   /** GitHub sign-in and the developer's own keys (ADR-0018); absent: the routes do not exist. */
   auth?: AuthDeps | null;
   /** Signs verdicts for the requests that ask (TB.7); absent: asking answers 503. */
@@ -252,7 +259,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
    * A store that cannot be read answers 503 (fail-closed): never "unknown", never let through.
    * Two keyless calls are let through: a check the site's edge marked with the shared secret,
    * and its explanation, so the live check on the site works where keys are required.
-   * Health stays open for uptime checks; the market's webhook is checked by its signature.
+   * Health stays open for uptime checks; the webhooks are checked by their signatures.
    */
   app.decorateRequest("caller", null);
   app.decorateRequest("siteDemo", false);
@@ -260,6 +267,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   app.addHook("onRequest", async (req, reply) => {
     if (req.url.startsWith("/health")) return;
     if (deps.market && req.url === MARKET_WEBHOOK_PATH) return;
+    if (deps.billing && req.url === BILLING_WEBHOOK_PATH) return;
     // Public reference data, like /docs: the API's description and the code catalogue.
     if (req.url === "/v1/openapi.json") return;
     if (req.url === "/.well-known/baret-keys.json") return;
@@ -371,6 +379,7 @@ export async function buildApp(deps: ApiDeps): Promise<FastifyInstance> {
   });
 
   if (deps.market) await registerMarketWebhook(app, deps.market, sendError);
+  if (deps.billing) await registerBillingWebhook(app, deps.billing, sendError);
   if (deps.auth)
     await registerAuth(app, deps.auth, sendError, (req) => clientOf(req, config.proxyTrust));
   if (deps.threats) await registerThreats(app, deps.threats, sendError);

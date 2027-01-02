@@ -18,6 +18,7 @@ import {
   createSession,
   deleteSession,
   findSession,
+  hasIdentity,
   listAccountKeys,
   ownsKey,
   type Provider,
@@ -69,6 +70,12 @@ import {
   reviewStats,
 } from "./review.js";
 import { PgSql, type Sql } from "./sql.js";
+import {
+  accountSubscription,
+  applySubscription,
+  type SubscriptionEvent,
+  type SubscriptionRow,
+} from "./subscriptions.js";
 import {
   type ThreatPage,
   type ThreatQuery,
@@ -153,6 +160,14 @@ export class Store {
 
   accountPlan(accountId: string, now: Date = new Date()): Promise<PlanRow & { used: number }> {
     return accountPlan(this.sql, accountId, now);
+  }
+
+  applySubscription(e: SubscriptionEvent): Promise<"applied" | "stale" | "unknown_account"> {
+    return applySubscription(this.sql, e);
+  }
+
+  accountSubscription(accountId: string): Promise<SubscriptionRow | null> {
+    return accountSubscription(this.sql, accountId);
   }
 
   /** Verdicts counted for a key this UTC calendar month. */
@@ -390,6 +405,10 @@ export class Store {
     email: string | null = null,
   ): Promise<AccountRow & { created: boolean }> {
     return signIn(this.sql, provider, subject, name, email);
+  }
+
+  hasIdentity(accountId: string, identities: readonly string[]): Promise<boolean> {
+    return hasIdentity(this.sql, accountId, identities);
   }
 
   createSession(accountId: string, now: Date = new Date()): Promise<string> {

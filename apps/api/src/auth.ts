@@ -23,6 +23,7 @@ import {
 } from "@baret/store";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { type Billing, type BillingStore, billingView, registerBilling } from "./billing.js";
 import { cookie, readCookie, SESSION_COOKIE, STATE_COOKIE } from "./cookies.js";
 import { type DashboardStore, registerDashboard } from "./dashboard.js";
 import { type OAuthProvider, ProviderSignInError } from "./oauth.js";
@@ -58,6 +59,7 @@ export type AccountStore = Pick<
   | "approvalEmail"
   | "clearApprovalEmail"
 > &
+  BillingStore &
   DashboardStore;
 
 export interface AuthDeps {
@@ -70,6 +72,8 @@ export interface AuthDeps {
   secureCookies: boolean;
   /** Sends the approval address's confirmation (TB.24g-2); null: 503 email_unavailable. */
   mailer?: Mailer | null;
+  /** Paid plans (TP.10); null: none can be bought here, and the page shows no way to. */
+  billing?: Billing | null;
 }
 
 type SendError = (reply: FastifyReply, status: number, code: string, message: string) => unknown;
@@ -230,11 +234,12 @@ export async function registerAuth(
   app.get(ACCOUNT_PREFIX, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account || !store) return;
-    const [keys, plan, approvalEmail, acceptedAt] = await Promise.all([
+    const [keys, plan, approvalEmail, acceptedAt, billing] = await Promise.all([
       store.listAccountKeys(account.id),
       store.accountPlan(account.id),
       store.approvalEmail(account.id),
       store.termsAcceptedAt(account.id, TERMS_VERSION),
+      deps.billing ? billingView(deps.billing, store, account.id) : null,
     ]);
     return {
       account: {
@@ -250,6 +255,7 @@ export async function registerAuth(
         usedThisMonth: plan.used,
         resetsAt: nextMonthStart(new Date()).toISOString(),
       },
+      billing,
       keys: keys.map(publicKey),
       maxKeys: MAX_ACCOUNT_KEYS,
     };
@@ -441,5 +447,8 @@ export async function registerAuth(
     return { chain: chain.id, policy };
   });
 
+  if (store && deps.billing) {
+    registerBilling(app, { store, billing: deps.billing, signedIn, fromSite }, sendError);
+  }
   if (store) registerDashboard(app, { store, signedIn, fromSite, clientOf }, sendError);
 }

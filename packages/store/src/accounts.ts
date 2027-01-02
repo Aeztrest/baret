@@ -71,6 +71,19 @@ export function signIn(
   });
 }
 
+/** Whether the account is reached through one of these identities (`<provider>:<subject>`). */
+export async function hasIdentity(
+  q: Queryable,
+  accountId: string,
+  identities: readonly string[],
+): Promise<boolean> {
+  const { rows } = await q.query(
+    "SELECT 1 FROM identities WHERE account_id = $1 AND provider || ':' || subject = ANY($2)",
+    [accountId, [...identities]],
+  );
+  return rows.length > 0;
+}
+
 /** A new session token, returned once; only its hash is stored. */
 export async function createSession(q: Queryable, accountId: string, now: Date): Promise<string> {
   const token = randomBytes(32).toString("base64url");

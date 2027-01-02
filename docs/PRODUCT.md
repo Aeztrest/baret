@@ -64,6 +64,7 @@ Counted on 2026-12-30: the benchmark's cases through a local API, a proxy counti
 
 - QuickNode takes 20 credits an EVM call and twice that for a trace (its credits page, 2026-12-30): about 400 credits a check on Base, 650 on Monad. Beyond the plan's credits a million costs $0.62 on Build (its pricing page as quoted by a search, not opened). So **$0.00025 to $0.0004 a check; the plans use $0.0004**.
 - Paddle takes 5% and $0.50 a payment (its pricing page, 2026-12-30).
+- Prices are before tax (owner, 2026-12-30): Paddle adds the buyer's sales tax or VAT and pays it to the state. Its fee is taken from the total with tax, so a taxed sale leaves a little less than the table says: in the sandbox a Builder sale in Turkey was $49.00 + $9.80 tax, the fee $3.44 and not $2.95.
 - Fixed: QuickNode Build $49 (its 80M credits cover about 120,000 checks) and production on Render $13.30, about $62 a month.
 
 | Plan | Price a month | Checks a month | A minute | Cost if all are used | Paddle | Left |
