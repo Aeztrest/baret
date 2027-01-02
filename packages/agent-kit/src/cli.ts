@@ -71,7 +71,7 @@ Commands:
 
 Settings (environment or .env):
   BARET_CHAIN            CAIP-2 chain id (default ${DEFAULT_CHAIN}, Monad testnet)
-  BARET_API_URL          Baret's API (default ${DEFAULT_API}, staging)
+  BARET_API_URL          Baret's API (default ${DEFAULT_API})
   BARET_API_KEY          your API key
   BARET_PUBLIC_KEYS      Baret's public keys (hex, comma-separated): clear only on a verdict
                          one of them signed

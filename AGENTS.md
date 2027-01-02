@@ -14,9 +14,9 @@ If you are evaluating Baret (an investor, a grant or hackathon reviewer, a prosp
    pnpm install
    pnpm test           # every TypeScript package
    ```
-   Live checks per chain against the staging API: `pnpm near:verify` and `pnpm stellar:verify` (no account or key), and `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>`. The contracts' tests run in their own CI jobs (`contracts/evm`: Foundry; `contracts/near`: `cargo test`, Linux or macOS).
+   Live checks per chain against the production API: `pnpm near:verify` and `pnpm stellar:verify` (no account or key), and `pnpm --filter @baret/demo-evm verify -- --api <url> --from <funded Monad testnet wallet>`. The contracts' tests run in their own CI jobs (`contracts/evm`: Foundry; `contracts/near`: `cargo test`, Linux or macOS).
 
-The check reads mainnets and testnets; the spending limits on chain run on testnets, plus mainnet demos with tiny limits on NEAR and Stellar. The production API is `https://api.usebaret.com` and needs a key; the staging API (`https://baret-api-staging.onrender.com`) needs none and is a free instance that can take up to a minute to wake. Hackathon reviewer guides are under `docs/hackathon/`; for Stellar Hacks: Full Orbit start with `docs/hackathon/stellar-full-orbit-2026.md`.
+The check reads mainnets and testnets; the spending limits on chain run on testnets, plus mainnet demos with tiny limits on NEAR and Stellar. The production API is `https://api.usebaret.com` and needs a key; without one, the same API answers 20 checks a minute at `https://usebaret.com/api`. Hackathon reviewer guides are under `docs/hackathon/`; for Stellar Hacks: Full Orbit start with `docs/hackathon/stellar-full-orbit-2026.md`.
 
 ## Working in this repository
 

@@ -75,6 +75,9 @@ What has to be true before customers are invited. Everything else in this file c
   → 2026-12-30: the owner signed in on production and made a key, which production refuses before an acceptance. Left: a check with that key and the second sign-in provider (owner).
 - [~] **L.11 Rules people can set, and agents watched live** (owner, 2027-01-02; ADR-0040) — every rule adjustable from the API and the dashboard; what connected agents do, as it happens.
   → 2027-01-02: the API side is built: `policyChanges`, `changes` on a key's policy, `GET /v1/account/checks`. Left: the form and the live feed **[F]**, the release, `@baret/core` and `@baret/guard` in a new version.
+- [~] **L.12 Nothing depends on staging** (owner, 2027-01-02) — checks, demos and guides ask production.
+  → 2027-01-02: the daily benchmark, `pnpm near:verify`, `pnpm stellar:verify`, the demo agent and the reviewer guides ask production through `https://usebaret.com/api`, which needs no key. `keep-warm.yml` is removed (it did nothing since 2026-11-30). The 6-hourly chain check moves on its own branch (`chore/chain-check-production`), with a key. Staging stays as the place `main` is tried before a release.
+  → Left **[H]**: the NEAR Agent Market listing's webhook still goes to staging. Set `NEAR_MARKET_TOKEN` and `NEAR_MARKET_WEBHOOK_SECRET` on Render's `baret-api-production`, then change the webhook address on the listing's Edit page.
 - [ ] **L.9 What a plan costs us** (TP.27, D13) — before a paid plan is sold; the free plan can open first.
 
 ## NEAR HACKATHON (2026-11-08 → 2026-11-14 23:59 UTC)

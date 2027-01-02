@@ -74,7 +74,7 @@ The command produces three things:
 
 The matrix and the rates ignore `expect` on purpose. A benign case that the policy is meant to stop still counts as *benign blocked*, because that is what the user meets. One example: an unlimited approval to Permit2 under `balanced` (`eth-usdc-approve-permit2-unlimited`). The per-case labels say whether such a block was intended.
 
-The report (`--out`) holds `bench: [{ split, fingerprint, matrix, rates }]` beside the per-case results. `only` is recorded too: a result made with `--only` is not a result for the whole set. The daily run against staging (`.github/workflows/benchmark.yml`) writes the matrix and the rates to its summary.
+The report (`--out`) holds `bench: [{ split, fingerprint, matrix, rates }]` beside the per-case results. `only` is recorded too: a result made with `--only` is not a result for the whole set. The daily run against production (`.github/workflows/benchmark.yml`) writes the matrix and the rates to its summary.
 
 ## Known limits
 

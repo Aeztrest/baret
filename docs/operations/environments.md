@@ -87,7 +87,7 @@ The NEAR demo's scripts and agent (`packages/demo-near/README.md`). Testnet; the
 |---|---|
 | `NEAR_NETWORK` | `testnet` (default; nothing else runs) |
 | `NEAR_RPC_URL` | default FastNEAR (`https://test.rpc.fastnear.com`, mainnet `https://free.rpc.fastnear.com`) |
-| `BARET_API_URL` | the API the agent asks (default staging) |
+| `BARET_API_URL` | the API the agent asks (default production through the site, `https://usebaret.com/api`, no key) |
 | `NEAR_OWNER_ID`, `NEAR_OWNER_KEY` | the funded testnet owner and its full access key (secret) |
 | `NEAR_VAULT_ID/KEY`, `NEAR_AGENT_ID/KEY`, `NEAR_SHOP_ID/KEY`, `NEAR_AGENT_FC_KEY` | written by `pnpm keys` (secrets) |
 | `NEAR_ATTACKER_ID` | optional: the account a prompt injection names |
@@ -127,7 +127,7 @@ The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A
 | Variable | Description |
 |---|---|
 | `BARET_CHAIN` | CAIP-2 chain id; default `eip155:10143` (Monad testnet). EVM and Stellar chains sign |
-| `BARET_API_URL` | the API the CLI asks; default staging |
+| `BARET_API_URL` | the API the CLI asks; default production through the site, `https://usebaret.com/api`, no key |
 | `BARET_API_KEY` | optional: the caller's API key |
 | `BARET_POLICY_TEMPLATE` | `strict`, `balanced` (default) or `permissive` |
 | `BARET_PUBLIC_KEYS` | Baret's public keys (hex, comma-separated); set: clear only on a verdict one of them signed (TB.7) |
@@ -145,7 +145,7 @@ The `baret` agent wallet CLI (`packages/agent-kit/README.md`, `.env.example`). A
 | `SENTRY_DSN` | Render dashboard (per service; Sentry → `baret-api` → Client Keys). It can only send events, not read them |
 | `GITHUB_CLIENT_SECRET` (and its id) | Render dashboard (per service; from the GitHub OAuth App of that environment, owned by the owner's GitHub account) |
 | `GOOGLE_CLIENT_SECRET` (and its id) | Render dashboard (per service; from the Google OAuth client of that environment, in the owner's Google Cloud project) |
-| `NEAR_MARKET_TOKEN`, `NEAR_MARKET_WEBHOOK_SECRET` | Render dashboard (staging); the token also as the GitHub repository secret `NEAR_MARKET_TOKEN` (the fallback poller) |
+| `NEAR_MARKET_TOKEN`, `NEAR_MARKET_WEBHOOK_SECRET` | Render dashboard: on `baret-api-staging` until the owner sets both on `baret-api-production` and points the listing's webhook at `https://api.usebaret.com/v1/market/webhook` (L.12) |
 | npm publish (or trusted publishing) | GitHub Environment `production` |
 | Deployer keys | developer machine / hardware wallet; never in any service |
 | Relayer / demo agent keys (testnet only) | Render dashboard, staging only |

@@ -47,7 +47,7 @@ Baret also looks at the other side of the payment: how old the receiver's accoun
 Ask Baret about a payment from the demo agent through the demo vault (testnet). 0.1 NEAR to the shop:
 
 ```bash
-curl -s https://baret-api-staging.onrender.com/v1/analyze -H 'content-type: application/json' -d '{
+curl -s https://usebaret.com/api/v1/analyze -H 'content-type: application/json' -d '{
   "chain": "near:testnet", "policyTemplate": "balanced",
   "request": { "kind": "transaction", "tx": {
     "signerId": "baret-agent.aeztrest-baret.testnet",
@@ -58,7 +58,7 @@ curl -s https://baret-api-staging.onrender.com/v1/analyze -H 'content-type: appl
       "gas": "30000000000000", "deposit": "0" }] } } }'
 ```
 
-**You see** `"decision":"safe"`. Change `amount` to `5000000000000000000000000` (5 NEAR) and **you see** `"decision":"blocked"` with `SIMULATION_FAILED` and `"reason":"E_PER_TRANSFER_LIMIT"`: Baret read the vault's policy and predicted its refusal. Change `receiver` to any other account and **you see** `E_RECEIVER_NOT_ALLOWED`. (The staging API sleeps when idle: the first call can take up to a minute.)
+**You see** `"decision":"safe"`. Change `amount` to `5000000000000000000000000` (5 NEAR) and **you see** `"decision":"blocked"` with `SIMULATION_FAILED` and `"reason":"E_PER_TRANSFER_LIMIT"`: Baret read the vault's policy and predicted its refusal. Change `receiver` to any other account and **you see** `E_RECEIVER_NOT_ALLOWED`.
 
 ## Check every claim with one command
 
